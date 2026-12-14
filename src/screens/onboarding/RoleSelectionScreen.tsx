@@ -101,7 +101,7 @@ export const RoleSelectionScreen: React.FC = () => {
           {/* Lower sheet content: overlaps bottom fade per Figma top 465 vs hero height 478 (-13px) */}
           <SafeAreaView style={styles.contentSection} edges={['bottom']}>
             <View style={styles.innerColumn}>
-              <Text style={styles.heading}>How can we help you?</Text>
+              <Text style={styles.heading}>Select Option</Text>
 
               <View style={styles.optionsList}>
                 {ROLE_OPTIONS.map((option) => {
@@ -190,8 +190,8 @@ const styles = StyleSheet.create({
       default: 'DMSans_600SemiBold',
     }),
     fontWeight: '600',
-    fontSize: 32,
-    lineHeight: 36,
+    fontSize: 24,
+    lineHeight: 32,
     letterSpacing: 0.4,
     color: 'rgba(0, 8, 20, 0.96)',
     includeFontPadding: false,
