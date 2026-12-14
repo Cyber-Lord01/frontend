@@ -96,6 +96,7 @@ export function buildLiveMapHtml(channel: string): string {
     map.fitBounds(L.latLngBounds(pts), opts);
   }
 
+  var pinClickedAt = 0;
   function renderPins() {
     pinLayer.clearLayers();
     state.pins.forEach(function (p) {
@@ -104,10 +105,18 @@ export function buildLiveMapHtml(channel: string): string {
       var cls = 'pin' + (sel ? ' sel' : '') + (p.variant === 'salon' ? ' salon' : '');
       var html = '<div class="' + cls + '"><div class="bub">' + esc(p.label) + '</div><div class="tri"></div>' + (p.variant === 'salon' ? '<div class="dot"></div>' : '') + '</div>';
       var m = L.marker([p.lat, p.lng], { icon: icon(html), zIndexOffset: sel || p.variant === 'salon' ? 1000 : 0, keyboard: false });
-      m.on('click', function () { post({ type: 'pinPress', id: p.id }); });
+      m.on('click', function (ev) {
+        pinClickedAt = Date.now();
+        if (ev && ev.originalEvent && ev.originalEvent.stopPropagation) ev.originalEvent.stopPropagation();
+        post({ type: 'pinPress', id: p.id });
+      });
       pinLayer.addLayer(m);
     });
   }
+  map.on('click', function () {
+    if (Date.now() - pinClickedAt < 250) return;
+    post({ type: 'mapPress' });
+  });
 
   function renderUser() {
     if (!valid(state.user)) { if (userMarker) { map.removeLayer(userMarker); userMarker = null; } return; }

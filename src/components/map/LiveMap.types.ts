@@ -28,6 +28,7 @@ export interface LiveMapProps {
   /** Pixels of the map covered by the bottom sheet */
   bottomInset?: number;
   onPinPress?: (id: string) => void;
+  onMapPress?: () => void;
   onRouteInfo?: (info: LiveMapRouteInfo | null) => void;
   /** Static image used on native builds (until react-native-webview ships) or if map tiles fail */
   fallbackImage: ImageSourcePropType;

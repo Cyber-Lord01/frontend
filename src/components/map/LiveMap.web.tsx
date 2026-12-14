@@ -56,6 +56,8 @@ export const LiveMap = forwardRef<LiveMapHandle, LiveMapProps>(function LiveMap(
         send(latestState.current);
       } else if (d.type === 'pinPress' && typeof d.id === 'string') {
         latestProps.current.onPinPress?.(d.id);
+      } else if (d.type === 'mapPress') {
+        latestProps.current.onMapPress?.();
       } else if (d.type === 'route') {
         latestProps.current.onRouteInfo?.(d.info ?? null);
       } else if (d.type === 'error') {

@@ -888,6 +888,51 @@ export default function ExploreScreen() {
     })
   ).current;
 
+  // ── Collapsible Search Bar on Scroll (slides Search + Filter up, pinning Suggested Filters at top) ──
+  const SEARCH_ROW_COLLAPSE_DIST = 60; // 48px search bar + 12px gap
+  const headerCollapse = useRef(new Animated.Value(0)).current;
+  const [isHeaderCollapsed, setIsHeaderCollapsed] = useState(false);
+  const headerCollapsedRef = useRef(false);
+  const lastScrollY = useRef(0);
+
+  const setHeaderCollapsed = (collapsed: boolean) => {
+    if (headerCollapsedRef.current === collapsed) return;
+    headerCollapsedRef.current = collapsed;
+    setIsHeaderCollapsed(collapsed);
+    Animated.timing(headerCollapse, {
+      toValue: collapsed ? 1 : 0,
+      duration: 220,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const headerTranslateY = headerCollapse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -SEARCH_ROW_COLLAPSE_DIST],
+  });
+  const searchRowOpacity = headerCollapse.interpolate({
+    inputRange: [0, 0.75, 1],
+    outputRange: [1, 0.15, 0],
+  });
+
+  const handlePlacesScroll = (e: any) => {
+    const y = e?.nativeEvent?.contentOffset?.y ?? 0;
+    const dy = y - lastScrollY.current;
+    lastScrollY.current = y;
+    if (y <= 10) {
+      setHeaderCollapsed(false);
+    } else if (dy > 6 && y > 24) {
+      setHeaderCollapsed(true);
+    } else if (dy < -6) {
+      setHeaderCollapsed(false);
+    }
+  };
+
+  const handleMapPress = () => {
+    setHeaderCollapsed(false);
+    animateToTranslateY(snapAnchors.current.collapsed);
+  };
+
   if (isLoading) {
     return <ExploreSkeleton />;
   }
@@ -904,6 +949,7 @@ export default function ExploreScreen() {
           topInset={Math.max(insets.top, 14) + 136}
           bottomInset={DEFAULT_HEIGHT}
           onPinPress={handlePricePinPress}
+          onMapPress={handleMapPress}
           fallbackImage={require('../../../assets/images/map_bg.png')}
         />
 
@@ -939,10 +985,35 @@ export default function ExploreScreen() {
         )}
       </View>
 
-      {/* ─── Map Search Bar & Filter Header (Figma: Map search bar and sort, 136px height) ─── */}
-      <View style={[styles.headerContainer, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
+      {/* ─── Solid Top Safe-Area Mask so sliding Search Bar hides cleanly behind it ─── */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: Math.max(insets.top, 14) + 6,
+          backgroundColor: '#FFFFFF',
+          zIndex: 110,
+        }}
+      />
+
+      {/* ─── Map Search Bar & Filter Header (Search + Filter slide up on scroll, leaving Suggested Filters pinned) ─── */}
+      <Animated.View
+        style={[
+          styles.headerContainer,
+          {
+            paddingTop: Math.max(insets.top, 14) + 6,
+            transform: [{ translateY: headerTranslateY }],
+          },
+        ]}
+      >
         {/* Search Bar & Independent Filter Button Row */}
-        <View style={styles.searchRow}>
+        <Animated.View
+          pointerEvents={isHeaderCollapsed ? 'none' : 'auto'}
+          style={[styles.searchRow, { opacity: searchRowOpacity }]}
+        >
           {/* Search Bar (flex-expanded) */}
           <TouchableOpacity
             style={styles.searchBar}
@@ -976,7 +1047,7 @@ export default function ExploreScreen() {
               </View>
             )}
           </TouchableOpacity>
-        </View>
+        </Animated.View>
 
         {/* Filter Option Horizontal Scroll (height: 40px) */}
         <ScrollView
@@ -1052,7 +1123,7 @@ export default function ExploreScreen() {
             onPress={() => handleAmenityFilter('Wheel Chair Accessible')}
           />
         </ScrollView>
-      </View>
+      </Animated.View>
 
       {/* ─── Bottom Sheet / Hover Cards (GPU-accelerated translateY for smooth 60fps drag) ── */}
       <Animated.View
@@ -1087,6 +1158,8 @@ export default function ExploreScreen() {
           ref={placesScrollRef}
           style={styles.placesList}
           showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={handlePlacesScroll}
           contentContainerStyle={{ paddingBottom: bottomNavHeight + 40, gap: 10 }}
         >
           {filteredPlaces.length === 0 ? (
