@@ -339,13 +339,13 @@ export const WebInstallPrompt: React.FC = () => {
           },
         ]}
       >
-        {/* Top Row: Circular Brand Icon · Title & Subtitle · Close X */}
+        {/* Top Row: Left-aligned Title & Support Text · Close X */}
         <View style={styles.topRow}>
-          <TrendMonogramBadge />
-
           <View style={styles.copyCol}>
             <Text style={styles.title}>Add TREND to your home screen</Text>
-            <Text style={styles.subtitle}>Open us in one tap, like an app.</Text>
+            <Text style={styles.subtitle}>
+              Save your Logins &amp; continue from where you stopped.
+            </Text>
           </View>
 
           <TouchableOpacity

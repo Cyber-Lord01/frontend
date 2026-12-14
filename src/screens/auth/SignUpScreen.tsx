@@ -16,7 +16,8 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeRouter } from '../../utils/safeNavigation';
-import { Check, ChevronDown, X, Eye, EyeOff } from 'lucide-react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Check, ChevronDown, Eye, EyeOff } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import { SearchablePicker } from '../../components/SearchablePicker';
 import { setPendingAuthDraft, clearAuthToken, trendApi } from '../../api/trendApi';
@@ -75,6 +76,7 @@ export const SignUpScreen = ({ navigation }: { navigation?: any }) => {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [saveLogins, setSaveLogins] = useState(true);
   const [selectedCountry, setSelectedCountry] = useState({
     code: '+234',
     flag: '🇳🇬',
@@ -165,13 +167,24 @@ export const SignUpScreen = ({ navigation }: { navigation?: any }) => {
         password,
       });
 
+      try {
+        if (saveLogins) {
+          await AsyncStorage.setItem(
+            '@trend_saved_login_v1',
+            JSON.stringify({ saveLogins: true, identifier: normalizedPhone })
+          );
+        } else {
+          await AsyncStorage.removeItem('@trend_saved_login_v1');
+        }
+      } catch {}
+
       await updateProfile({ phone: formattedPhone, signupMethod: 'phone' });
 
       safeRouter.push('/user-location');
     } finally {
       setIsSubmitting(false);
     }
-  }, [formValid, isSubmitting, selectedCountry, phone, password, updateProfile, safeRouter]);
+  }, [formValid, isSubmitting, selectedCountry, phone, password, saveLogins, updateProfile, safeRouter]);
 
   const handleSkip = useCallback(async () => {
     try {
@@ -243,20 +256,6 @@ export const SignUpScreen = ({ navigation }: { navigation?: any }) => {
   return (
     <WebMobileViewport>
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        {/* ── Top-Right Skip / X Button (hidden on web where Guest button handles guest mode) ── */}
-        {!isWeb && (
-          <TouchableOpacity
-            style={[styles.skipButton, { top: skipButtonTop }]}
-            onPress={handleSkip}
-            activeOpacity={0.7}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            accessibilityLabel="Skip Sign Up"
-            accessibilityRole="button"
-          >
-            <X size={20} color="#141A33" strokeWidth={1.8} />
-          </TouchableOpacity>
-        )}
-
       <KeyboardAvoidingView
         style={styles.keyboardContainer}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -347,7 +346,7 @@ export const SignUpScreen = ({ navigation }: { navigation?: any }) => {
           </View>
 
           {/* ── Input 2: Create Password (Figma: width 358px, height 80px, gap 8px, placeholder John1983) ── */}
-          <View style={styles.inputGroup}>
+          <View style={[styles.inputGroup, { marginBottom: 16 }]}>
             <Text style={styles.inputLabel}>Create Password</Text>
             <View
               style={[
@@ -393,11 +392,27 @@ export const SignUpScreen = ({ navigation }: { navigation?: any }) => {
             )}
           </View>
 
+          {/* ── Save Logins Checkbox (left-aligned above Sign Up button) ── */}
+          <View style={styles.saveLoginsRow}>
+            <TouchableOpacity
+              style={styles.saveLoginsButton}
+              activeOpacity={0.75}
+              onPress={() => setSaveLogins((prev) => !prev)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: saveLogins }}
+              accessibilityLabel="Save logins"
+            >
+              <View style={[styles.checkboxBox, saveLogins && styles.checkboxBoxChecked]}>
+                {saveLogins && <Check size={13} color="#FFFFFF" strokeWidth={3} />}
+              </View>
+              <Text style={styles.saveLoginsText}>Save logins</Text>
+            </TouchableOpacity>
+          </View>
+
           {/* ── Filled Action Button: Sign Up (Figma: 358x48px, radius 24px, bg rgba(0, 8, 20, 0.96)) ── */}
           <TouchableOpacity
             style={[
               styles.actionButton,
-              isWeb ? styles.actionButtonWebSpacing : null,
               !formValid ? styles.actionButtonDisabled : null,
             ]}
             onPress={handleSignUp}
@@ -418,19 +433,6 @@ export const SignUpScreen = ({ navigation }: { navigation?: any }) => {
               </Text>
             )}
           </TouchableOpacity>
-
-          {/* ── Guest Button (Figma: 360x48px, top 499px, radius 24px, rgba(247, 247, 247, 0.96)) ── */}
-          {isWeb && (
-            <TouchableOpacity
-              style={styles.guestButton}
-              onPress={handleSkip}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel="Sign in as Guest"
-            >
-              <Text style={styles.guestButtonText}>Sign in as Guest</Text>
-            </TouchableOpacity>
-          )}
 
           {/* ── Divider: Sign up with (Figma: width 311px, gap 16px) ── */}
           <View style={styles.dividerRow}>
@@ -683,6 +685,42 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
 
+  // ── Save Logins Checkbox Row ──
+  saveLoginsRow: {
+    width: '100%',
+    maxWidth: 358,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  saveLoginsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  checkboxBox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: 'rgba(192, 192, 204, 0.96)',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxBoxChecked: {
+    backgroundColor: 'rgba(0, 8, 20, 0.96)',
+    borderColor: 'rgba(0, 8, 20, 0.96)',
+  },
+  saveLoginsText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '500',
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#141A33',
+  },
+
   // ── Action Button (Figma: 358x48px, radius 24px, bg rgba(0, 8, 20, 0.96)) ──
   actionButton: {
     width: '100%',
@@ -692,7 +730,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 8, 20, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 56,
+    marginBottom: 32,
     shadowColor: 'rgba(133, 139, 148, 1)',
     shadowOffset: { width: 8, height: 16 },
     shadowOpacity: 0.08,

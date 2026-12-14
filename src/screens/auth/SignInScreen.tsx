@@ -24,6 +24,8 @@ import {
   Keyboard,
   BackHandler,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Check } from 'lucide-react-native';
 import { colors, typography, spacing } from '../../constants/theme';
 import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -66,6 +68,8 @@ const onSignIn = async (
   return { success: true }; // Mock: always succeeds
 };
 
+const SAVED_LOGIN_KEY = '@trend_saved_login_v1';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // COMPONENT
 // ─────────────────────────────────────────────────────────────────────────────
@@ -87,6 +91,29 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
   // ── Form State ──────────────────────────────────────────────────────────
   const [usernameOrPhone, setUsernameOrPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [saveLogins, setSaveLogins] = useState(true);
+
+  // Hydrate saved login identifier if user previously opted into Save logins
+  useEffect(() => {
+    let mounted = true;
+    AsyncStorage.getItem(SAVED_LOGIN_KEY)
+      .then((raw) => {
+        if (!mounted || !raw) return;
+        try {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed?.saveLogins === 'boolean') {
+            setSaveLogins(parsed.saveLogins);
+          }
+          if (parsed?.saveLogins !== false && typeof parsed?.identifier === 'string' && parsed.identifier.trim()) {
+            setUsernameOrPhone(parsed.identifier);
+          }
+        } catch {}
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // ── Validation State ────────────────────────────────────────────────────
   const [usernameError, setUsernameError] = useState<string | null>(null);
@@ -190,6 +217,16 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
 
       const user = res.data?.user || res.data || {};
       const looksLikePhone = /^[+\d\s()-]{7,}$/.test(identifier);
+      try {
+        if (saveLogins) {
+          await AsyncStorage.setItem(
+            SAVED_LOGIN_KEY,
+            JSON.stringify({ saveLogins: true, identifier })
+          );
+        } else {
+          await AsyncStorage.removeItem(SAVED_LOGIN_KEY);
+        }
+      } catch {}
       await updateProfile({
         isLoggedIn: true,
         phone: user.phone || (looksLikePhone ? identifier : null),
@@ -207,7 +244,7 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [formValid, isSubmitting, usernameOrPhone, password, navigation, safeRouter, updateProfile]);
+  }, [formValid, isSubmitting, usernameOrPhone, password, saveLogins, navigation, safeRouter, updateProfile]);
 
   const finishGoogleAuth = useCallback(
     async (res: Awaited<ReturnType<typeof signInWithGoogle>>) => {
@@ -344,13 +381,30 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
             onBlur={handlePasswordBlur}
           />
 
-          {/* ─── Forgotten Password Link (right-aligned, below password) ── */}
-          <TouchableOpacity
-            onPress={handleForgotPassword}
-            style={styles.forgotPasswordContainer}
-          >
-            <Text style={styles.forgotPasswordText}>Forgotten password?</Text>
-          </TouchableOpacity>
+          {/* ─── Save Logins Checkbox & Forgotten Password Link Row ────── */}
+          <View style={styles.optionsRow}>
+            <TouchableOpacity
+              style={styles.saveLoginsButton}
+              activeOpacity={0.75}
+              onPress={() => setSaveLogins((prev) => !prev)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: saveLogins }}
+              accessibilityLabel="Save logins"
+            >
+              <View style={[styles.checkboxBox, saveLogins && styles.checkboxBoxChecked]}>
+                {saveLogins && <Check size={13} color="#FFFFFF" strokeWidth={3} />}
+              </View>
+              <Text style={styles.saveLoginsText}>Save logins</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={handleForgotPassword}
+              style={styles.forgotPasswordContainer}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.forgotPasswordText}>Forgotten password?</Text>
+            </TouchableOpacity>
+          </View>
 
           {/* ─── Sign In Button ─────────────────────────────────────────── */}
           <PrimaryButton
@@ -402,13 +456,13 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: spacing.buttonPadding,
-    paddingTop: 83,
+    paddingTop: Platform.OS === 'web' ? 32 : 48,
     paddingBottom: 40,
   },
 
   // ── Header ──────────────────────────────────────────────────────────────
   headerContainer: {
-    marginBottom: 32,
+    marginBottom: 24,
     alignItems: 'center',
   },
   headerTitle: {
@@ -424,11 +478,40 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // ── Forgotten Password Link ─────────────────────────────────────────────
+  // ── Save Logins & Forgotten Password Row ───────────────────────────────
+  optionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: -12,
+    marginBottom: 24,
+  },
+  saveLoginsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  checkboxBox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: 'rgba(192, 192, 204, 0.96)',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxBoxChecked: {
+    backgroundColor: 'rgba(0, 8, 20, 0.96)',
+    borderColor: 'rgba(0, 8, 20, 0.96)',
+  },
+  saveLoginsText: {
+    ...typography.label,
+    color: '#141A33',
+  },
   forgotPasswordContainer: {
-    alignSelf: 'flex-end',
-    marginTop: -16, // Pull up closer to the password field
-    marginBottom: 28,
+    paddingVertical: 4,
   },
   forgotPasswordText: {
     ...typography.label,
