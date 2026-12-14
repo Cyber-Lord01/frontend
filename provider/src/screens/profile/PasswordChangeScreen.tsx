@@ -18,6 +18,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { DEV_WRONG_CURRENT_PASSWORDS } from '../../constants/passwordVerification.config';
 import { useProviderProfile } from '../../context/ProviderProfileContext';
+import { trendApi } from '../../api/trendApi';
 import { AccountVerificationFlow } from '../verification/AccountVerificationFlow';
 
 // ── Platform Typography Standards ──
@@ -157,22 +158,22 @@ export const PasswordChangeScreen: React.FC = () => {
     if (isAccepted) setIsAccepted(false);
   };
 
-  const handleSavePress = () => {
+  const handleSavePress = async () => {
     if (!hasAnyInput) return;
 
     let hasError = false;
 
-    // 1. Check wrong current password (dev test or backend stub)
-    // TODO (Backend): check current password
-    if (DEV_WRONG_CURRENT_PASSWORDS.includes(currentPassword)) {
-      setCurrentError('Incorrect password input');
+    // 1. Require current password
+    if (currentPassword.length === 0) {
+      setCurrentError('Please enter your current password');
       hasError = true;
     } else {
       setCurrentError('');
     }
 
-    // 2. Check new password (any non-empty password allowed; must differ from current)
-    if (newPassword.length === 0) {
+    // 2. Check new password (min 4 chars; must differ from current)
+    if (newPassword.length < 4) {
+      setNewError('New password must be at least 4 characters');
       hasError = true;
     } else if (newPassword === currentPassword) {
       setNewError('New password must differ from current password');
@@ -183,7 +184,6 @@ export const PasswordChangeScreen: React.FC = () => {
 
     // 3. Check confirm password match
     if (confirmPassword !== newPassword || confirmPassword.length === 0) {
-      // Design typo corrected from "Password dose not match"
       setConfirmError('Password does not match');
       hasError = true;
     } else {
@@ -195,13 +195,27 @@ export const PasswordChangeScreen: React.FC = () => {
       return;
     }
 
-    // 3. Accepted: show green borders and checkmarks on Current & Confirm
-    setIsAccepted(true);
+    // 4. Call live authenticated password change endpoint
+    const res = await trendApi.auth.changePassword(
+      { current_password: currentPassword, new_password: newPassword },
+      'business'
+    );
+    if (!res.ok) {
+      setIsAccepted(false);
+      const errMsg = res.error || 'Could not update password. Please try again.';
+      if (errMsg.toLowerCase().includes('current')) {
+        setCurrentError(errMsg);
+      } else {
+        setNewError(errMsg);
+      }
+      return;
+    }
 
-    // After brief acceptance indicator, transition into Account Verification
+    // Accepted: show green checkmarks then navigate cleanly back to Profile
+    setIsAccepted(true);
     setTimeout(() => {
-      setIsVerifying(true);
-    }, 300);
+      safeRouter.replace('/profile' as any);
+    }, 500);
   };
 
   const handleVerified = async () => {

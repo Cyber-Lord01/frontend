@@ -11,6 +11,7 @@ import {
   Modal,
   Platform,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -43,7 +44,13 @@ import { useStaffStore as useStaffContextStore } from '../../context/StaffContex
 import { useWorkPhotos } from '../../context/WorkPhotosContext';
 import { useReviews } from '../../context/ReviewsContext';
 import { useServices } from '../../hooks/useServices';
-import { useAppointments, useOngoingAppointments } from '../../store/appointmentStore';
+import { useAppointments, useOngoingAppointments, resetProviderBookingsHydration } from '../../store/appointmentStore';
+import { trendApi } from '../../api/trendApi';
+import {
+  getAlertPermissionState,
+  requestAlertPermission,
+  playNotificationChime,
+} from '../../utils/providerAlerts';
 import { useBusinessStore } from '../../store/businessStore';
 import { useStaffStore } from '../../store/staffStore';
 import { useBottomInset } from '../../utils/bottomInset';
@@ -317,8 +324,79 @@ export const ProviderDashboardScreen: React.FC = () => {
   // With native dock: sits comfortably above it with DOCK_GAP (24px).
   const { tabBottomOffset, tabScrollPadding, bottomFadeHeight } = useBottomInset();
   const { business, toggleIsOpen, updateProfile } = useBusinessStore();
-  const { appointments } = useAppointments();
+  const { appointments, cancelAppointment } = useAppointments();
   const { ongoingAppointments } = useOngoingAppointments();
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [alertPerm, setAlertPerm] = useState(() => getAlertPermissionState());
+  const [quickActionBusy, setQuickActionBusy] = useState<'accept' | 'decline' | null>(null);
+
+  const handleShareSalonLink = useCallback(async () => {
+    const salonUrl = business.id
+      ? `https://trend.org.ng/salon/${encodeURIComponent(business.id)}`
+      : 'https://trend.org.ng';
+    const message = `Book your next appointment at ${business.name || 'my salon'} on TREND: ${salonUrl}`;
+    triggerLightHaptic();
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
+      try {
+        if ((navigator as any).share) {
+          await (navigator as any).share({
+            title: business.name || 'TREND Salon',
+            text: message,
+            url: salonUrl,
+          });
+          return;
+        }
+      } catch {
+        // User cancelled share sheet or unsupported — fall through to clipboard
+      }
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(salonUrl);
+          setLinkCopied(true);
+          setTimeout(() => setLinkCopied(false), 2500);
+          return;
+        }
+      } catch {
+        // ignore clipboard fallback
+      }
+    }
+    try {
+      await Share.share({ message, url: salonUrl, title: business.name || 'TREND Salon' });
+    } catch {
+      // ignore
+    }
+  }, [business.id, business.name]);
+
+  const handleEnableAlerts = useCallback(async () => {
+    const next = await requestAlertPermission();
+    setAlertPerm(next);
+    if (next === 'granted') {
+      playNotificationChime('booking');
+    }
+  }, []);
+
+  const handleQuickBookingAction = useCallback(
+    async (bookingId: string, action: 'accept' | 'decline') => {
+      if (quickActionBusy) return;
+      setQuickActionBusy(action);
+      try {
+        const res =
+          action === 'accept'
+            ? await trendApi.bookings.accept(bookingId)
+            : await trendApi.bookings.decline(bookingId);
+        if (res.ok) {
+          cancelAppointment(bookingId);
+          resetProviderBookingsHydration();
+          triggerLightHaptic();
+        }
+      } finally {
+        setQuickActionBusy(null);
+      }
+    },
+    [quickActionBusy, cancelAppointment]
+  );
+
+  const latestPendingBooking = appointments.length > 0 ? appointments[0] : null;
   const { staffList } = useStaffStore();
 
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
@@ -642,6 +720,72 @@ export const ProviderDashboardScreen: React.FC = () => {
               />
             </TutorialTarget>
           </View>
+
+          {/* ── Quick Actions Strip: 1-Tap Share Salon Link + Live Browser Alerts ── */}
+          <View style={styles.quickActionsRow}>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.shareLinkPill}
+              onPress={handleShareSalonLink}
+              disabled={phase === 'tour'}
+            >
+              <Text style={styles.shareLinkPillText}>
+                {linkCopied ? 'Salon link copied!' : 'Share My Salon Link'}
+              </Text>
+            </TouchableOpacity>
+
+            {Platform.OS === 'web' && alertPerm === 'default' && (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={styles.enableAlertsPill}
+                onPress={handleEnableAlerts}
+                disabled={phase === 'tour'}
+              >
+                <Text style={styles.enableAlertsPillText}>Enable Alerts</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* ── Inline Pending Booking Quick-Action Card (when a new request arrives) ── */}
+          {latestPendingBooking && phase !== 'tour' && (
+            <View style={styles.pendingQuickCard}>
+              <View style={styles.pendingQuickHeader}>
+                <View style={styles.pendingPulseDot} />
+                <Text style={styles.pendingQuickBadge}>
+                  New Booking Request {appointments.length > 1 ? `(${appointments.length})` : ''}
+                </Text>
+              </View>
+              <Text style={styles.pendingQuickTitle} numberOfLines={1}>
+                {latestPendingBooking.title} · {latestPendingBooking.price}
+              </Text>
+              <Text style={styles.pendingQuickMeta} numberOfLines={1}>
+                {latestPendingBooking.clientName}
+                {latestPendingBooking.time ? ` · ${latestPendingBooking.time}` : ''}
+              </Text>
+              <View style={styles.pendingQuickButtons}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  disabled={quickActionBusy !== null}
+                  style={styles.pendingAcceptBtn}
+                  onPress={() => handleQuickBookingAction(latestPendingBooking.id, 'accept')}
+                >
+                  <Text style={styles.pendingAcceptBtnText}>
+                    {quickActionBusy === 'accept' ? 'Accepting...' : 'Accept'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  disabled={quickActionBusy !== null}
+                  style={styles.pendingDeclineBtn}
+                  onPress={() => handleQuickBookingAction(latestPendingBooking.id, 'decline')}
+                >
+                  <Text style={styles.pendingDeclineBtnText}>
+                    {quickActionBusy === 'decline' ? 'Declining...' : 'Decline'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
 
           {/* ── Staff Dashboard Section (width: 358px) ── */}
           <View style={styles.sectionContainer}>
@@ -1140,7 +1284,126 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 48,
+    marginBottom: 14,
+  },
+  quickActionsRow: {
+    width: 358,
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 24,
+  },
+  shareLinkPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0, 8, 20, 0.96)',
+  },
+  shareLinkPillText: {
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
+    fontWeight: '500',
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#FFFFFF',
+  },
+  enableAlertsPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(26, 130, 255, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(26, 130, 255, 0.35)',
+  },
+  enableAlertsPillText: {
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
+    fontWeight: '500',
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#1A82FF',
+  },
+  pendingQuickCard: {
+    width: 358,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 8, 20, 0.1)',
+    marginBottom: 24,
+    gap: 6,
+    shadowColor: '#000814',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  pendingQuickHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  pendingPulseDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#CC2929',
+  },
+  pendingQuickBadge: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '500',
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#CC2929',
+  },
+  pendingQuickTitle: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '500',
+    fontSize: 16,
+    lineHeight: 22,
+    color: 'rgba(0, 8, 20, 0.96)',
+  },
+  pendingQuickMeta: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
+    fontWeight: '400',
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(96, 96, 102, 0.96)',
+  },
+  pendingQuickButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 6,
+  },
+  pendingAcceptBtn: {
+    flex: 1,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(0, 8, 20, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pendingAcceptBtnText: {
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
+    fontWeight: '500',
+    fontSize: 14,
+    color: '#FFFFFF',
+  },
+  pendingDeclineBtn: {
+    flex: 1,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
+    borderWidth: 1,
+    borderColor: 'rgba(192, 192, 204, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pendingDeclineBtnText: {
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
+    fontWeight: '500',
+    fontSize: 14,
+    color: 'rgba(0, 8, 20, 0.96)',
   },
 
   businessInfoColumn: {

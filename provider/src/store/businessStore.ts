@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { trendApi, getAuthToken } from '../api/trendApi';
 
 export interface BusinessProfile {
+  id?: string;
   name: string;
   address: string;
   isOpen: boolean;
@@ -93,6 +94,20 @@ export function useBusinessStore() {
       setBusiness({ ...businessState });
     };
     businessListeners.add(handleUpdate);
+    if (!businessState.id) {
+      getAuthToken('business')
+        .then((token) => (token ? trendApi.business.getMe() : null))
+        .then((res) => {
+          if (res && res.ok && res.data?.id) {
+            businessStore.updateProfile({
+              id: String(res.data.id),
+              name: businessState.name || res.data.name || '',
+              address: businessState.address || res.data.address || '',
+            });
+          }
+        })
+        .catch(() => {});
+    }
     return () => {
       businessListeners.delete(handleUpdate);
     };

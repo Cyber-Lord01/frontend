@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { trendApi } from '../../api/trendApi';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
@@ -80,11 +81,43 @@ export function ProviderStaffReviewsScreen() {
   const safeRouter = useSafeRouter();
   const params = useLocalSearchParams();
 
+  const staffId = (params.id as string) || (params.staffId as string) || '';
   const staffName = (params.name as string) || 'Specialist';
   const firstName = staffName.split(' ')[0] || 'Specialist';
   const headerTitle = (params.title as string) || `${firstName} Reviews`;
 
-  const reviewsList: ReviewItem[] = [];
+  const [reviewsList, setReviewsList] = useState<ReviewItem[]>([]);
+
+  useEffect(() => {
+    if (!staffId) return;
+    let active = true;
+    trendApi.business
+      .getStaffReviews(staffId)
+      .then((res) => {
+        if (!active || !res.ok || !Array.isArray(res.data?.reviews)) return;
+        const mapped: ReviewItem[] = res.data.reviews.map((r: any, i: number) => {
+          const ratingNum = Math.max(0, Math.min(5, Number(r.rating) || 0));
+          const stars = Math.floor(ratingNum);
+          const hasHalfStar = ratingNum - stars >= 0.5;
+          const dt = r.created_at ? new Date(r.created_at) : null;
+          return {
+            id: String(r.id || i),
+            name: r.client_name || 'Client',
+            avatar: r.client_image ? { uri: r.client_image } : null,
+            comment: r.comment || '',
+            stars,
+            hasHalfStar,
+            time: dt && !isNaN(dt.getTime()) ? dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+            date: dt && !isNaN(dt.getTime()) ? dt.toLocaleDateString() : '',
+          };
+        });
+        setReviewsList(mapped);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [staffId]);
 
   const handlePreviewAttachment = (attachments: any[], index: number) => {
     previewStore.setPreviewImages(attachments, 'Review Photos', undefined, index);
@@ -130,10 +163,30 @@ export function ProviderStaffReviewsScreen() {
         style={{ flex: 1 }}
         contentContainerStyle={styles.scrollContent}
       >
-        {reviewsList.map((review) => (
-          <View key={review.id} style={styles.reviewItem}>
-            {/* Avatar */}
-            <Image source={review.avatar} style={styles.reviewerAvatar} resizeMode="cover" />
+        {reviewsList.length === 0 ? (
+          <View style={{ paddingVertical: 48, alignItems: 'center' }}>
+            <Text style={{ fontSize: 15, color: 'rgba(96, 96, 102, 0.96)' }}>
+              No customer reviews yet.
+            </Text>
+          </View>
+        ) : (
+          reviewsList.map((review) => (
+            <View key={review.id} style={styles.reviewItem}>
+              {/* Avatar */}
+              {review.avatar ? (
+                <Image source={review.avatar} style={styles.reviewerAvatar} resizeMode="cover" />
+              ) : (
+                <View
+                  style={[
+                    styles.reviewerAvatar,
+                    { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' },
+                  ]}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
+                    {(review.name || 'C').charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
 
             {/* Content Column */}
             <View style={styles.reviewContent}>
@@ -181,7 +234,8 @@ export function ProviderStaffReviewsScreen() {
               </View>
             </View>
           </View>
-        ))}
+          ))
+        )}
       </ScrollView>
 
       <NativeDockSpacer />

@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
 import { trendApi, getAuthToken, extractArray } from '../api/trendApi';
+import { notifyProviderAlert } from '../utils/providerAlerts';
+
+let seenPendingBookingIds: Set<string> | null = null;
+let bookingPollTimer: ReturnType<typeof setInterval> | null = null;
 
 export const PENDING_ACCEPT_WINDOW_SECONDS = 180; // 3 minutes
 
@@ -283,6 +287,20 @@ export async function hydrateProviderBookingsFromApi(force = false): Promise<voi
 
     const allLiveIds = new Set(rows.map((r: any) => String(r.id || '')));
 
+    // Fire real-time browser push + chime when a brand-new pending booking arrives after initial load
+    if (seenPendingBookingIds !== null) {
+      const newlyArrived = pending.filter((p) => !seenPendingBookingIds!.has(p.id));
+      if (newlyArrived.length > 0) {
+        const first = newlyArrived[0];
+        notifyProviderAlert({
+          title: newlyArrived.length > 1 ? `${newlyArrived.length} New Booking Requests` : 'New Booking Request',
+          body: `${first.clientName} booked ${first.title} (${first.price})`,
+          kind: 'booking',
+        });
+      }
+    }
+    seenPendingBookingIds = new Set(pending.map((p) => p.id));
+
     appointmentsState = [
       ...pending,
       ...appointmentsState.filter((a) => !allLiveIds.has(a.id)),
@@ -546,6 +564,11 @@ export function useAppointments() {
 
   useEffect(() => {
     hydrateProviderBookingsFromApi();
+    if (!bookingPollTimer) {
+      bookingPollTimer = setInterval(() => {
+        hydrateProviderBookingsFromApi(true).catch(() => {});
+      }, 15000);
+    }
     const handleUpdate = () => {
       setAppointments([...appointmentsState]);
     };

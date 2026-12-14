@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { trendApi, getAuthToken } from '../api/trendApi';
 
 export const PROFILE_STORAGE_KEY = '@trend_provider_profile_data';
 
@@ -25,17 +26,17 @@ export interface ProviderProfileState {
 
 const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000;
 
-// Default initial state matching Figma design handoff
+// Clean production defaults (hydrated from live /api/auth/me)
 const defaultProfile = {
-  ownerName: 'James Kalba',
-  ownerEmail: 'Ghost99@gmail.com',
-  ownerPhone: '+234 90 786 850 68',
+  ownerName: '',
+  ownerEmail: '',
+  ownerPhone: '',
   ownerRole: 'Business Owner',
-  ownerPhoto: null,
-  unreadNotificationsCount: 1,
-  pushNotificationsEnabled: false,
-  emailNotificationsEnabled: false,
-  nameChangedAt: null,
+  ownerPhoto: null as string | null,
+  unreadNotificationsCount: 0,
+  pushNotificationsEnabled: true,
+  emailNotificationsEnabled: true,
+  nameChangedAt: null as number | null,
 };
 
 const ProviderProfileContext = createContext<ProviderProfileState>({
@@ -61,7 +62,7 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
   const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState<boolean>(defaultProfile.emailNotificationsEnabled);
   const [nameChangedAt, setNameChangedAt] = useState<number | null>(defaultProfile.nameChangedAt);
 
-  // Load persisted profile on mount
+  // Load persisted profile & hydrate live from backend /api/auth/me on mount
   useEffect(() => {
     (async () => {
       try {
@@ -78,8 +79,51 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
           if (typeof parsed.emailNotificationsEnabled === 'boolean') setEmailNotificationsEnabled(parsed.emailNotificationsEnabled);
           if (parsed.nameChangedAt) setNameChangedAt(parsed.nameChangedAt);
         }
-      } catch (err) {
+      } catch {
         // Fallback to defaults
+      }
+
+      try {
+        const token = await getAuthToken('business');
+        if (!token) return;
+        const meRes = await trendApi.auth.me('business');
+        if (meRes.ok && meRes.data) {
+          const u = meRes.data;
+          const updates: Record<string, any> = {};
+          if (u.name) {
+            setOwnerName(u.name);
+            updates.ownerName = u.name;
+          }
+          if (u.email) {
+            setOwnerEmail(u.email);
+            updates.ownerEmail = u.email;
+          }
+          if (u.phone) {
+            setOwnerPhone(u.phone);
+            updates.ownerPhone = u.phone;
+          }
+          if (u.image) {
+            setOwnerPhoto(u.image);
+            updates.ownerPhoto = u.image;
+          }
+          if (u.settings && typeof u.settings === 'object') {
+            if (typeof u.settings.push === 'boolean') {
+              setPushNotificationsEnabled(u.settings.push);
+              updates.pushNotificationsEnabled = u.settings.push;
+            }
+            if (typeof u.settings.email === 'boolean') {
+              setEmailNotificationsEnabled(u.settings.email);
+              updates.emailNotificationsEnabled = u.settings.email;
+            }
+          }
+          if (Object.keys(updates).length > 0) {
+            const existing = await AsyncStorage.getItem(PROFILE_STORAGE_KEY);
+            const current = existing ? JSON.parse(existing) : {};
+            await AsyncStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ ...current, ...updates }));
+          }
+        }
+      } catch {
+        // Non-fatal offline fallback
       }
     })();
   }, []);
@@ -125,6 +169,14 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
       setOwnerName(trimmed);
       setNameChangedAt(now);
       await persistState({ ownerName: trimmed, nameChangedAt: now });
+      try {
+        const token = await getAuthToken('business');
+        if (token) {
+          await trendApi.profile.update({ name: trimmed }, 'business');
+        }
+      } catch {
+        // Local persistence already updated
+      }
       return { success: true };
     },
     [ownerName, persistState]
@@ -132,8 +184,23 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
 
   const updateOwnerPhoto = useCallback(
     async (uri: string) => {
-      setOwnerPhoto(uri);
-      await persistState({ ownerPhoto: uri });
+      let finalUri = uri;
+      try {
+        const token = await getAuthToken('business');
+        if (token && uri && !/^https?:\/\//i.test(uri)) {
+          const up = await trendApi.uploads.uploadMedia(uri, `owner_${Date.now()}.jpg`, 'image/jpeg', 'business', 'avatar');
+          if (up.ok && up.data?.url) {
+            finalUri = up.data.url;
+          }
+        }
+        if (token && finalUri) {
+          await trendApi.profile.update({ image: finalUri }, 'business');
+        }
+      } catch {
+        // Keep local URI fallback
+      }
+      setOwnerPhoto(finalUri);
+      await persistState({ ownerPhoto: finalUri });
     },
     [persistState]
   );
@@ -143,6 +210,14 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
       const trimmed = newPhone.trim();
       setOwnerPhone(trimmed);
       await persistState({ ownerPhone: trimmed });
+      try {
+        const token = await getAuthToken('business');
+        if (token && trimmed) {
+          await trendApi.profile.update({ phone: trimmed }, 'business');
+        }
+      } catch {
+        // Local persistence already updated
+      }
     },
     [persistState]
   );
@@ -152,6 +227,14 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
       const trimmed = newEmail.trim();
       setOwnerEmail(trimmed);
       await persistState({ ownerEmail: trimmed });
+      try {
+        const token = await getAuthToken('business');
+        if (token && trimmed) {
+          await trendApi.profile.update({ email: trimmed }, 'business');
+        }
+      } catch {
+        // Local persistence already updated
+      }
     },
     [persistState]
   );
@@ -164,6 +247,14 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
         pushNotificationsEnabled: push,
         emailNotificationsEnabled: email,
       });
+      try {
+        const token = await getAuthToken('business');
+        if (token) {
+          await trendApi.settings.updateNotifications({ sms: push, email, push } as any);
+        }
+      } catch {
+        // Local persistence already updated
+      }
     },
     [persistState]
   );

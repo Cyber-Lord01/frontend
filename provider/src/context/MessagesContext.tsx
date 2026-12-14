@@ -7,6 +7,7 @@ import {
 import { useStaffStore } from './StaffContext';
 import { loadFromStorage, saveToStorage, STORAGE_KEYS } from '../utils/providerStorage';
 import { trendApi, getAuthToken, extractArray } from '../api/trendApi';
+import { notifyProviderAlert } from '../utils/providerAlerts';
 
 export interface MessagesContextType {
   conversations: Conversation[];
@@ -58,10 +59,22 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ...(c.image ? { partnerImage: c.image } : {}),
         }));
 
+        let prevUnreadTotal = -1;
         setConversations((prev) => {
+          prevUnreadTotal = prev.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
           const ids = new Set(mapped.map((m) => m.id));
           return [...mapped, ...prev.filter((p) => !ids.has(p.id))];
         });
+        const nextUnreadTotal = mapped.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+        if (prevUnreadTotal >= 0 && nextUnreadTotal > prevUnreadTotal) {
+          const newest = mapped.find((c) => c.unreadCount > 0) || mapped[0];
+          const senderLabel = (newest as any)?.partnerName;
+          notifyProviderAlert({
+            title: senderLabel ? `Message from ${senderLabel}` : 'New Message on TREND',
+            body: newest?.lastMessagePreview || 'You have a new message.',
+            kind: 'message',
+          });
+        }
       } catch {
         // Keep local conversations intact
       }

@@ -236,11 +236,63 @@ export const PayoutsFormScreen: React.FC = () => {
   const [isFailedModalOpen, setIsFailedModalOpen] = useState<boolean>(false);
   const [hasErrorsBeenReceived, setHasErrorsBeenReceived] = useState<boolean>(false);
 
-  // Resolved dummy account holder name
+  // Live bank account name resolution via /api/payments/resolve-account (active once PAYSTACK_SECRET_KEY is configured)
+  const [resolvedAccountName, setResolvedAccountName] = useState<string | null>(null);
+
+  useEffect(() => {
+    const acct = accountNumber.trim();
+    if (acct.length !== ACCOUNT_NUMBER_LENGTH || !selectedBank) {
+      setResolvedAccountName(null);
+      return;
+    }
+    const BANK_CODE_MAP: Array<[RegExp, string]> = [
+      [/access/i, '044'],
+      [/gtb|guaranty/i, '058'],
+      [/zenith/i, '057'],
+      [/first\s*bank/i, '011'],
+      [/uba|united bank/i, '033'],
+      [/opay/i, '999992'],
+      [/palmpay/i, '999991'],
+      [/kuda/i, '50211'],
+      [/moniepoint/i, '50515'],
+      [/fidelity/i, '070'],
+      [/stanbic/i, '221'],
+      [/sterling/i, '232'],
+      [/union/i, '032'],
+      [/wema|alat/i, '035'],
+      [/fcmb/i, '214'],
+      [/ecobank/i, '050'],
+      [/polaris/i, '076'],
+      [/keystone/i, '082'],
+    ];
+    const bankLabel = String((selectedBank as any)?.name || (selectedBank as any)?.label || '');
+    const matchedCode =
+      (selectedBank as any)?.code ||
+      BANK_CODE_MAP.find(([re]) => re.test(bankLabel))?.[1] ||
+      '';
+    if (!matchedCode) return;
+
+    let cancelled = false;
+    trendApi.business
+      .resolveBankAccount(acct, matchedCode)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.ok && res.data?.resolved && res.data?.account_name) {
+          setResolvedAccountName(res.data.account_name);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [accountNumber, selectedBank]);
+
+  // Resolved account holder name (live Paystack lookup when configured, otherwise owner's real profile name)
   const dummyAccountName =
-    ownerProfile?.fullName && ownerProfile.fullName.trim().length > 0
+    resolvedAccountName ||
+    (ownerProfile?.fullName && ownerProfile.fullName.trim().length > 0
       ? ownerProfile.fullName.trim()
-      : 'Emmanuel Obinna';
+      : 'Account Holder');
 
   const isAccountNumberValid =
     accountNumber.trim().length === ACCOUNT_NUMBER_LENGTH &&

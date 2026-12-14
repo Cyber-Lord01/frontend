@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ import { useSafeRouter } from '../../utils/safeNavigation';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { getStaffById, StaffStatusCode } from '../../store/staffStore';
+import { trendApi } from '../../api/trendApi';
 import { useSkeletonCadence } from '../../hooks/useSkeletonCadence';
 import { TextSkeleton } from '../../components/TextSkeleton';
 import { previewStore } from '../../utils/previewStore';
@@ -480,9 +481,38 @@ export function ProviderStaffProfileScreen() {
     : 'rgba(12, 121, 12, 0.96)';
 
   // First name for header title: e.g. "Godwin" -> "Godwin Profile"
-  const firstName = staffName.split(' ')[0] || 'Godwill';
+  const firstName = staffName.split(' ')[0] || 'Specialist';
 
-  // Dynamic specialist portfolio (reflects exact portfolio items, first 6 previewed)
+  // Live specialist reviews & portfolio fetched from backend D1/R2
+  const resolvedStaffId = params.id || storeStaff?.id || '';
+  const [liveReviews, setLiveReviews] = useState<any[]>([]);
+  const [livePortfolio, setLivePortfolio] = useState<Array<{ id: string; image: any }>>([]);
+
+  useEffect(() => {
+    if (!resolvedStaffId) return;
+    let active = true;
+    Promise.all([
+      trendApi.business.getStaffReviews(resolvedStaffId).catch(() => ({ ok: false, data: null })),
+      trendApi.business.getStaffPortfolio(resolvedStaffId).catch(() => ({ ok: false, data: null })),
+    ]).then(([revRes, portRes]) => {
+      if (!active) return;
+      if (revRes.ok && Array.isArray((revRes as any).data?.reviews)) {
+        setLiveReviews((revRes as any).data.reviews);
+      }
+      if (portRes.ok && Array.isArray((portRes as any).data?.items)) {
+        setLivePortfolio(
+          (portRes as any).data.items
+            .filter((it: any) => it?.url)
+            .map((it: any) => ({ id: String(it.id), image: { uri: it.url } }))
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [resolvedStaffId]);
+
+  // Dynamic specialist portfolio (live backend items first, fallback to store items)
   const specialistPortfolio = getSpecialistPortfolio(staffName);
   const portfolioPreviewItems = specialistPortfolio.slice(0, 6);
 
@@ -707,40 +737,52 @@ export function ProviderStaffProfileScreen() {
           </View>
 
           {/* 3x2 Grid of 103.33 x 103.33px images (total 358 x 238.67px) */}
-          <View style={styles.portfolioGrid}>
-            <View style={styles.portfolioRow}>
-              {portfolioPreviewItems.slice(0, 3).map((item, index) => (
-                <TouchableOpacity
-                  key={item.id || index}
-                  activeOpacity={0.85}
-                  onPress={() => handlePortfolioThumbPress(index)}
-                  style={styles.portfolioCell}
-                >
-                  <Image
-                    source={item.image}
-                    style={styles.portfolioThumb}
-                    resizeMode="cover"
-                  />
-                </TouchableOpacity>
-              ))}
+          {livePortfolio.length === 0 && portfolioPreviewItems.length === 0 ? (
+            <Text style={{ fontSize: 14, color: 'rgba(96, 96, 102, 0.96)', paddingVertical: 8 }}>
+              No portfolio photos uploaded yet.
+            </Text>
+          ) : (
+            <View style={styles.portfolioGrid}>
+              <View style={styles.portfolioRow}>
+                {(livePortfolio.length > 0 ? livePortfolio : portfolioPreviewItems)
+                  .slice(0, 3)
+                  .map((item, index) => (
+                    <TouchableOpacity
+                      key={item.id || index}
+                      activeOpacity={0.85}
+                      onPress={() => handlePortfolioThumbPress(index)}
+                      style={styles.portfolioCell}
+                    >
+                      <Image
+                        source={item.image}
+                        style={styles.portfolioThumb}
+                        resizeMode="cover"
+                      />
+                    </TouchableOpacity>
+                  ))}
+              </View>
+              {(livePortfolio.length > 0 ? livePortfolio : portfolioPreviewItems).length > 3 && (
+                <View style={styles.portfolioRow}>
+                  {(livePortfolio.length > 0 ? livePortfolio : portfolioPreviewItems)
+                    .slice(3, 6)
+                    .map((item, index) => (
+                      <TouchableOpacity
+                        key={item.id || index + 3}
+                        activeOpacity={0.85}
+                        onPress={() => handlePortfolioThumbPress(index + 3)}
+                        style={styles.portfolioCell}
+                      >
+                        <Image
+                          source={item.image}
+                          style={styles.portfolioThumb}
+                          resizeMode="cover"
+                        />
+                      </TouchableOpacity>
+                    ))}
+                </View>
+              )}
             </View>
-            <View style={styles.portfolioRow}>
-              {portfolioPreviewItems.slice(3, 6).map((item, index) => (
-                <TouchableOpacity
-                  key={item.id || index + 3}
-                  activeOpacity={0.85}
-                  onPress={() => handlePortfolioThumbPress(index + 3)}
-                  style={styles.portfolioCell}
-                >
-                  <Image
-                    source={item.image}
-                    style={styles.portfolioThumb}
-                    resizeMode="cover"
-                  />
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
+          )}
         </View>
 
         {/* ── 1:1 Figma Customer Review Tags (user efficiency tag, top: 997px) ── */}
@@ -762,15 +804,69 @@ export function ProviderStaffProfileScreen() {
           </ScrollView>
         </View>
 
-        {/* ── 1:1 Figma Reviews & Rating (bisola review and rate, top: 1125px) ── */}
+        {/* ── Live Reviews & Rating ── */}
         <View style={styles.reviewsSection}>
           <Text style={styles.sectionTitle}>Review & Rating</Text>
 
-          <View style={{ paddingVertical: 16 }}>
-            <Text style={{ fontSize: 14, color: 'rgba(96, 96, 102, 0.96)' }}>
-              No reviews yet for this specialist.
-            </Text>
-          </View>
+          {liveReviews.length === 0 ? (
+            <View style={{ paddingVertical: 16 }}>
+              <Text style={{ fontSize: 14, color: 'rgba(96, 96, 102, 0.96)' }}>
+                No reviews yet for this specialist.
+              </Text>
+            </View>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.reviewsScroll}
+            >
+              {liveReviews.map((rev, idx) => {
+                const name = rev.client_name || 'Client';
+                const ratingNum = Math.max(0, Math.min(5, Number(rev.rating) || 0));
+                const fullStars = Math.floor(ratingNum);
+                const dateObj = rev.created_at ? new Date(rev.created_at) : null;
+                const dateStr = dateObj && !isNaN(dateObj.getTime()) ? dateObj.toLocaleDateString() : '';
+                return (
+                  <React.Fragment key={rev.id || idx}>
+                    {idx > 0 && <View style={styles.reviewDivider} />}
+                    <View style={styles.reviewCard}>
+                      {rev.client_image ? (
+                        <Image source={{ uri: rev.client_image }} style={styles.reviewerAvatar} />
+                      ) : (
+                        <View
+                          style={[
+                            styles.reviewerAvatar,
+                            { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' },
+                          ]}
+                        >
+                          <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
+                            {name.charAt(0).toUpperCase()}
+                          </Text>
+                        </View>
+                      )}
+                      <View style={styles.reviewContent}>
+                        <View style={styles.reviewerTopRow}>
+                          <Text style={styles.reviewerName}>{name}</Text>
+                          <View style={styles.reviewDot} />
+                          <View style={styles.starsRow}>
+                            {Array.from({ length: fullStars }).map((_, sIdx) => (
+                              <StarGoldIcon key={sIdx} size={16} />
+                            ))}
+                          </View>
+                        </View>
+                        <Text style={styles.reviewComment}>{rev.comment || 'Great service!'}</Text>
+                        {dateStr ? (
+                          <View style={styles.reviewDateRow}>
+                            <Text style={styles.reviewDateText}>{dateStr}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    </View>
+                  </React.Fragment>
+                );
+              })}
+            </ScrollView>
+          )}
         </View>
 
         <View style={{ height: 40 }} />

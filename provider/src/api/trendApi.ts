@@ -428,6 +428,17 @@ export const trendApi = {
         body: { role: 'business', ...payload },
       }),
 
+    changePassword: (
+      payload: { current_password?: string; new_password: string },
+      role: ProviderAuthRole = 'business'
+    ) =>
+      apiRequest<any>('/api/auth/change-password', {
+        method: 'POST',
+        auth: true,
+        role,
+        body: payload,
+      }),
+
     me: (role?: ProviderAuthRole) =>
       apiRequest<any>('/api/auth/me', { method: 'GET', auth: true, role }),
 
@@ -736,6 +747,30 @@ export const trendApi = {
         auth: true,
         role: 'business',
       }),
+
+    getStaffReviews: (staffId: string) =>
+      apiRequest<{ reviews: any[] }>(`/api/staff/${encodeURIComponent(staffId)}/reviews`, {
+        method: 'GET',
+        auth: true,
+        role: 'business',
+      }),
+
+    getStaffPortfolio: (staffId: string) =>
+      apiRequest<{ items: any[] }>(`/api/staff/${encodeURIComponent(staffId)}/portfolio`, {
+        method: 'GET',
+        auth: true,
+        role: 'business',
+      }),
+
+    resolveBankAccount: (accountNumber: string, bankCode: string) =>
+      apiRequest<{ resolved: boolean; configured?: boolean; account_name?: string; error?: string }>(
+        `/api/payments/resolve-account?account_number=${encodeURIComponent(accountNumber)}&bank_code=${encodeURIComponent(bankCode)}`,
+        {
+          method: 'GET',
+          auth: true,
+          role: 'business',
+        }
+      ),
   },
 
   staff: {
