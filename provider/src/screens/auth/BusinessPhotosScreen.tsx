@@ -781,23 +781,11 @@ export const BusinessPhotosScreen: React.FC = () => {
         }
       }
 
-      if (!isGoogleAuthFlow && rawPhone) {
-        trendApi.auth.otpSend({ target: rawPhone }).catch(() => {});
-      }
-
-      // Google users already have a verified Google email; phone signups verify via OTP
-      if (isGoogleAuthFlow) {
-        safeRouter.replace('/congratulations' as any);
-      } else {
-        safeRouter.push('/business-otp' as any);
-      }
+      // Number OTP temporarily disabled — proceed straight to completion screen
+      safeRouter.replace('/congratulations' as any);
     } catch {
       // Keep onboarding navigable if offline
-      if (isGoogleAuthFlow) {
-        safeRouter.replace('/congratulations' as any);
-      } else {
-        safeRouter.push('/business-otp' as any);
-      }
+      safeRouter.replace('/congratulations' as any);
     } finally {
       setIsSubmitting(false);
     }

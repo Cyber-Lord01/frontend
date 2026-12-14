@@ -154,8 +154,8 @@ export const PhoneNumberChangeScreen: React.FC = () => {
     }
 
     setErrorMessage('');
-    // Valid: advance to Account Verification
-    setIsVerifying(true);
+    // Number OTP temporarily disabled — save updated phone directly
+    handleVerified();
   };
 
   const handleVerified = async () => {

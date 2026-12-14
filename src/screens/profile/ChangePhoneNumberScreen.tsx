@@ -15,6 +15,7 @@ import { ArrowLeft, Check } from 'lucide-react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import { useUserContext } from '../../store/UserContext';
+import { toastStore } from '../../utils/toastStore';
 
 // ── Circular Nigeria Flag Icon (Figma Vector Spec) ──
 const NigeriaFlagCircle = ({ size = 24 }: { size?: number }) => (
@@ -26,7 +27,7 @@ const NigeriaFlagCircle = ({ size = 24 }: { size?: number }) => (
 
 export const ChangePhoneNumberScreen: React.FC = () => {
   const safeRouter = useSafeRouter();
-  const { profileData } = useUserContext();
+  const { profileData, updateProfile } = useUserContext();
 
   const currentCountryCode = '+234';
   const currentPhoneNumber = profileData.phone ? profileData.phone.replace('+234', '').trim() : '08110783610';
@@ -80,12 +81,11 @@ export const ChangePhoneNumberScreen: React.FC = () => {
 
     setPhoneError(null);
 
-    // Navigate to in-app account verification selection screen (user signed up with phone)
+    // Number OTP temporarily disabled — save updated phone directly
     const fullPhone = `${currentCountryCode} ${newPhone}`;
-    safeRouter.push({
-      pathname: '/profile-verification-method',
-      params: { signupMethod: 'phone', type: 'phone', targetPhone: fullPhone },
-    });
+    updateProfile({ phone: fullPhone });
+    toastStore.showToast({ message: 'Phone number updated', type: 'success' });
+    safeRouter.replace('/profile' as any);
   };
 
   return (

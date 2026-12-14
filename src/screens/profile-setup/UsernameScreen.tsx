@@ -190,18 +190,8 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
 
     if (success) {
       setContextUsername(trimmed);
-      if (isGoogleSignup) {
-        safeRouter.replace('/sign-up-success' as any);
-        return;
-      }
-      const target = rawPhone || profileData?.email || '';
-      if (target) {
-        trendApi.auth.otpSend({ target }).catch(() => {});
-      }
-      safeRouter.push({
-        pathname: '/phone-verification',
-        params: { phone: profileData?.phone || rawPhone || '' },
-      } as any);
+      // Number OTP temporarily disabled — proceed straight to signup completion
+      safeRouter.replace('/sign-up-success' as any);
     }
   }, [username, setContextUsername, profileData, safeRouter]);
 
