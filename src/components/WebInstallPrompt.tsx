@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  Image,
   Platform,
   Pressable,
   StyleSheet,
@@ -339,8 +340,16 @@ export const WebInstallPrompt: React.FC = () => {
           },
         ]}
       >
-        {/* Top Row: Left-aligned Title & Support Text · Close X */}
+        {/* Top Row: TREND Logo · Title & Support Text · Close X */}
         <View style={styles.topRow}>
+          <View style={styles.logoOuterRing}>
+            <Image
+              source={require('../../assets/images/trend-beauty-logo.jpg')}
+              style={styles.logoImage}
+              resizeMode="cover"
+            />
+          </View>
+
           <View style={styles.copyCol}>
             <Text style={styles.title}>Add TREND to your home screen</Text>
             <Text style={styles.subtitle}>
@@ -477,13 +486,18 @@ const styles = StyleSheet.create({
   logoOuterRing: {
     width: 48,
     height: 48,
-    borderRadius: 24,
-    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    backgroundColor: '#FAF9F6',
     borderWidth: 1,
-    borderColor: 'rgba(0, 8, 20, 0.1)',
+    borderColor: 'rgba(0, 8, 20, 0.08)',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
     marginTop: 2,
+  },
+  logoImage: {
+    width: 48,
+    height: 48,
   },
   logoInnerCircle: {
     width: 40,
