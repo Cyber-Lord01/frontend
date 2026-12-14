@@ -11,7 +11,7 @@ import { StaffMember } from '../context/StaffContext';
  * Set to `false` (default) to test the "No Staff Found" empty state (M1 / M2).
  * Set to `true` to test the Staff List with existing staff (M3).
  */
-export const DEV_SAMPLE_STAFF = true;
+export const DEV_SAMPLE_STAFF = false;
 
 /**
  * Mock duration (ms) for skeleton loader on screen entry (800-1200ms per spec)

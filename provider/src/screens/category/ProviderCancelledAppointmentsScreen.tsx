@@ -146,62 +146,7 @@ function CancelCircleIcon({ size = 16 }: { size?: number }) {
 }
 
 // ── Sample Cancelled Appointments Data (Matching Figma & Real Provider DB) ──
-const CANCELLED_APPOINTMENTS_DATA = [
-  {
-    id: 'canc-201',
-    title: 'Full Men Grooming Package',
-    duration: '1hr 30m',
-    rating: '4.2',
-    price: '₦35,000',
-    image: require('../../../assets/images/appointments/hair_cut.jpg'),
-    cancelledDate: '9 May, 2024',
-    time: '11:00 AM',
-    clientName: 'Ibrahim Danjuma',
-    clientStatus: 'New Client',
-    gender: 'Male',
-    membership: 'Joined 2 wks ago',
-    specialist: 'Tunde Adebayo',
-    specialistRole: 'Master Barber',
-    type: 'In-Person',
-    paymentType: 'Inter - Bank Transfer',
-  },
-  {
-    id: 'canc-202',
-    title: 'Deluxe Pedicure & Foot Scrub',
-    duration: '50m',
-    rating: '3.8',
-    price: '₦25,000',
-    image: require('../../../assets/images/appointments/nail_art.png'),
-    cancelledDate: '9 May, 2024',
-    time: '01:30 PM',
-    clientName: 'Zainab Aliyu',
-    clientStatus: 'Non Subscriber',
-    gender: 'Female',
-    membership: 'Joined 1 mo ago',
-    specialist: 'Adaeze Nwosu',
-    specialistRole: 'Pedicurist',
-    type: 'Home Service',
-    paymentType: 'Cash Payment',
-  },
-  {
-    id: 'canc-203',
-    title: 'Men Braids & Styling',
-    duration: '2hrs',
-    rating: '4.6',
-    price: '₦32,000',
-    image: require('../../../assets/images/appointments/men_braids.jpg'),
-    cancelledDate: '9 May, 2024',
-    time: '04:00 PM',
-    clientName: 'Kelechi Amadi',
-    clientStatus: 'Subscriber Client',
-    gender: 'Male',
-    membership: 'Joined 4 months ago',
-    specialist: 'Aisha Bello',
-    specialistRole: 'Braider',
-    type: 'In-Person',
-    paymentType: 'Card Payment',
-  },
-];
+const CANCELLED_APPOINTMENTS_DATA: any[] = [];
 
 export default function ProviderCancelledAppointmentsScreen() {
   const safeRouter = useSafeRouter();

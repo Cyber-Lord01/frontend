@@ -293,7 +293,7 @@ export function BusinessProfilePreviewScreen() {
       return draftContext.workingCopy;
     }
     return {
-      businessName: onboarding.businessName || business.name || 'Luminous Lux',
+      businessName: onboarding.businessName || business.name || 'My Salon',
       operatingHours: onboarding.salonDetails.operatingHours || business.operatingHours || '8am - 12am',
       operatingDays: onboarding.salonDetails.operatingDays || business.operatingDays || 'Monday - Sunday',
       address: onboarding.location.address || business.address || 'Street 11 adamu cresent, off nnpc tower, maitama abuja.',

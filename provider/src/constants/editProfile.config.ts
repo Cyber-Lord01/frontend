@@ -40,7 +40,7 @@ export const PREVIEW_PLACEHOLDER_ROUTE = '/edit-business-profile/preview';
  * Set to true to view V1-V4 Figma preview fidelity.
  * Set to false to test hidden states (rating: null, distance: null, unverified).
  */
-export const DEV_SAMPLE_PREVIEW = true;
+export const DEV_SAMPLE_PREVIEW = false;
 
 /**
  * Dev-only toggle for preview services list.
@@ -48,14 +48,14 @@ export const DEV_SAMPLE_PREVIEW = true;
  * and sample services ("Spiky" @ ₦13,750.00).
  * Set to false to test the minimal "No services yet" explicit empty block.
  */
-export const DEV_SAMPLE_SERVICES = true;
+export const DEV_SAMPLE_SERVICES = false;
 
 /**
  * Dev-only toggle to populate sample salon photos if business has none.
  * When true and photo count is 0, supplies 11 sample salon photos
  * so the 3x2 grid and "6+" extra photos overlay can be visually inspected.
  */
-export const DEV_SAMPLE_SALON_PHOTOS = true;
+export const DEV_SAMPLE_SALON_PHOTOS = false;
 
 /**
  * Dev-only manual override for photo count:

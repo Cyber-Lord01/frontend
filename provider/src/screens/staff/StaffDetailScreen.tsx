@@ -64,7 +64,7 @@ const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
 
-const DEFAULT_STAFF_HEADSHOT = require('../../../assets/images/staff/annabelle_gideon.png');
+const DEFAULT_STAFF_HEADSHOT: any = null;
 
 export const StaffDetailScreen: React.FC = () => {
   const safeRouter = useSafeRouter();

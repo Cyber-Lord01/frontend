@@ -612,11 +612,11 @@ export function ProviderStaffSearchScreen() {
                 // Busy Card
                 if (derived.status === 'busy') {
                   const serviceInfo = derived.ongoingService || {
-                    title: 'Hair wash',
-                    photo: require('../../../assets/images/appointments/hair_cut.jpg'),
-                    rating: '3.5',
-                    duration: '1hr',
-                    price: '₦22,700',
+                    title: 'Ongoing Service',
+                    photo: null,
+                    rating: '0.0',
+                    duration: '--',
+                    price: '₦0',
                   };
 
                   return (
@@ -627,7 +627,15 @@ export function ProviderStaffSearchScreen() {
                       onPress={() => handleBusyCardPress(member.id, member.name)}
                     >
                       <View style={styles.busyTopRow}>
-                        <Image source={photo} style={styles.busyAvatar} resizeMode="cover" />
+                        {photo ? (
+                          <Image source={photo} style={styles.busyAvatar} resizeMode="cover" />
+                        ) : (
+                          <View style={[styles.busyAvatar, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
+                              {(member.name || 'S').trim().charAt(0).toUpperCase()}
+                            </Text>
+                          </View>
+                        )}
                         <View style={styles.busyNameCol}>
                           <Text style={styles.busyNameText} numberOfLines={1}>
                             {member.name}
@@ -643,7 +651,11 @@ export function ProviderStaffSearchScreen() {
                       </View>
                       <View style={styles.cardDivider} />
                       <View style={styles.busyServiceRow}>
-                        <Image source={serviceInfo.photo} style={styles.servicePhoto} resizeMode="cover" />
+                        {serviceInfo.photo ? (
+                          <Image source={serviceInfo.photo} style={styles.servicePhoto} resizeMode="cover" />
+                        ) : (
+                          <View style={[styles.servicePhoto, { backgroundColor: '#F2F3F7' }]} />
+                        )}
                         <View style={styles.serviceInfoCol}>
                           <Text style={styles.serviceTitle} numberOfLines={1}>
                             {serviceInfo.title}
@@ -676,7 +688,15 @@ export function ProviderStaffSearchScreen() {
                     activeOpacity={0.85}
                     onPress={() => handleStaffCardPress(member.id, member.name)}
                   >
-                    <Image source={photo} style={styles.compactAvatar} resizeMode="cover" />
+                    {photo ? (
+                      <Image source={photo} style={styles.compactAvatar} resizeMode="cover" />
+                    ) : (
+                      <View style={[styles.compactAvatar, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '600' }}>
+                          {(member.name || 'S').trim().charAt(0).toUpperCase()}
+                        </Text>
+                      </View>
+                    )}
                     <View style={styles.compactInfoCol}>
                       <Text style={styles.compactName} numberOfLines={1}>
                         {member.name}

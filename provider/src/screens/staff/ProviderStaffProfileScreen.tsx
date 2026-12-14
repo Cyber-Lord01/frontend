@@ -457,7 +457,7 @@ export function ProviderStaffProfileScreen() {
   const avatarSource =
     (params as any).avatar ||
     storeStaff?.avatar ||
-    require('../../../assets/images/profile/1007604717.jpg');
+    null;
 
   const isLunchBreak =
     staffStatusCode === 'on_break' ||
@@ -572,11 +572,28 @@ export function ProviderStaffProfileScreen() {
             <View style={styles.staffLeftCol}>
               {/* 104x104px Avatar Frame with Shield Check Badge */}
               <View style={styles.avatarWrap}>
-                <Image
-                  source={avatarSource}
-                  style={styles.avatarImage}
-                  resizeMode="cover"
-                />
+                {avatarSource ? (
+                  <Image
+                    source={typeof avatarSource === 'string' ? { uri: avatarSource } : avatarSource}
+                    style={styles.avatarImage}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View
+                    style={[
+                      styles.avatarImage,
+                      {
+                        backgroundColor: '#000814',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      },
+                    ]}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontSize: 32, fontWeight: '600' }}>
+                      {(staffName || 'S').trim().charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                )}
                 <View style={styles.shieldBadgeWrap}>
                   <ShieldCheckBadge size={32} />
                 </View>
@@ -749,86 +766,11 @@ export function ProviderStaffProfileScreen() {
         <View style={styles.reviewsSection}>
           <Text style={styles.sectionTitle}>Review & Rating</Text>
 
-          {/* Horizontal Swipeable Review Cards */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.reviewsScroll}
-          >
-            {/* Review Card 1 */}
-            <View style={styles.reviewCard}>
-              <Image
-                source={require('../../../assets/images/profile/samuel_obanuju_avatar.png')}
-                style={styles.reviewerAvatar}
-              />
-
-              <View style={styles.reviewContent}>
-                {/* Username & Star Rating */}
-                <View style={styles.reviewerTopRow}>
-                  <Text style={styles.reviewerName}>Samuel Obanuju</Text>
-                  <View style={styles.reviewDot} />
-                  <View style={styles.starsRow}>
-                    <StarGoldIcon size={16} />
-                    <StarGoldIcon size={16} />
-                    <StarGoldIcon size={16} />
-                    <StarGoldIcon size={16} />
-                    <StarHalfGoldIcon size={16} />
-                  </View>
-                </View>
-
-                {/* Comment */}
-                <TextSkeleton loading={isSkeletonLoading} width={220} height={16} borderRadius={4}>
-                  <Text style={styles.reviewComment}>
-                    The service was premium, love the good work guys keep it up.
-                  </Text>
-                </TextSkeleton>
-
-                {/* Date & Time */}
-                <View style={styles.reviewDateRow}>
-                  <Text style={styles.reviewDateText}>12/02/2026</Text>
-                  <View style={styles.reviewDot} />
-                  <Text style={styles.reviewDateText}>12:04:20</Text>
-                </View>
-              </View>
-            </View>
-
-            {/* Vertical Divider */}
-            <View style={styles.reviewDivider} />
-
-            {/* Review Card 2 */}
-            <View style={styles.reviewCard}>
-              <Image
-                source={require('../../../assets/images/profile/samuel_obanuju_avatar.png')}
-                style={styles.reviewerAvatar}
-              />
-
-              <View style={styles.reviewContent}>
-                <View style={styles.reviewerTopRow}>
-                  <Text style={styles.reviewerName}>Jessica Amadi</Text>
-                  <View style={styles.reviewDot} />
-                  <View style={styles.starsRow}>
-                    <StarGoldIcon size={16} />
-                    <StarGoldIcon size={16} />
-                    <StarGoldIcon size={16} />
-                    <StarGoldIcon size={16} />
-                    <StarGoldIcon size={16} />
-                  </View>
-                </View>
-
-                <TextSkeleton loading={isSkeletonLoading} width={220} height={16} borderRadius={4}>
-                  <Text style={styles.reviewComment}>
-                    Very patient and clean nail extensions. Highly recommend!
-                  </Text>
-                </TextSkeleton>
-
-                <View style={styles.reviewDateRow}>
-                  <Text style={styles.reviewDateText}>10/02/2026</Text>
-                  <View style={styles.reviewDot} />
-                  <Text style={styles.reviewDateText}>15:20:10</Text>
-                </View>
-              </View>
-            </View>
-          </ScrollView>
+          <View style={{ paddingVertical: 16 }}>
+            <Text style={{ fontSize: 14, color: 'rgba(96, 96, 102, 0.96)' }}>
+              No reviews yet for this specialist.
+            </Text>
+          </View>
         </View>
 
         <View style={{ height: 40 }} />

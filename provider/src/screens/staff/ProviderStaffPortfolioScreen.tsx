@@ -41,8 +41,8 @@ export function ProviderStaffPortfolioScreen() {
   const safeRouter = useSafeRouter();
   const params = useLocalSearchParams();
 
-  const staffName = (params.name as string) || 'Bisola Olarewaju';
-  const firstName = staffName.split(' ')[0] || 'Bisola';
+  const staffName = (params.name as string) || 'Specialist';
+  const firstName = staffName.split(' ')[0] || 'Specialist';
   const headerTitle = (params.title as string) || `${firstName} Portfolio`;
 
   // Dynamic portfolio items from unified specialist portfolio data

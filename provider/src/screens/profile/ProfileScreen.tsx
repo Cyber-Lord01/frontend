@@ -403,11 +403,20 @@ export function ProviderProfileScreen() {
                   resizeMode="cover"
                 />
               ) : (
-                <Image
-                  source={require('../../../assets/images/profile/cont1.jpg')}
-                  style={styles.avatarImage}
-                  resizeMode="cover"
-                />
+                <View
+                  style={[
+                    styles.avatarImage,
+                    {
+                      backgroundColor: '#000814',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    },
+                  ]}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 36, fontWeight: '600' }}>
+                    {(ownerName || 'B').trim().charAt(0).toUpperCase()}
+                  </Text>
+                </View>
               )}
             </View>
 

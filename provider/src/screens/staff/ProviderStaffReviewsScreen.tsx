@@ -80,52 +80,11 @@ export function ProviderStaffReviewsScreen() {
   const safeRouter = useSafeRouter();
   const params = useLocalSearchParams();
 
-  const staffName = (params.name as string) || 'Godwin Thomas';
-  const firstName = staffName.split(' ')[0] || 'Godwin';
+  const staffName = (params.name as string) || 'Specialist';
+  const firstName = staffName.split(' ')[0] || 'Specialist';
   const headerTitle = (params.title as string) || `${firstName} Reviews`;
 
-  const reviewsList: ReviewItem[] = [
-    {
-      id: '1',
-      name: 'Samuel Obanuju',
-      avatar: require('../../../assets/images/profile/samuel_obanuju_avatar.png'),
-      comment: 'The service was premium, love the good work guys keep it up.',
-      stars: 4,
-      hasHalfStar: true,
-      time: '12:04:20',
-      date: '12/02/2026',
-    },
-    {
-      id: '2',
-      name: 'Jessica Amadi',
-      avatar: require('../../../assets/images/profile/samuel_obanuju_avatar.png'),
-      comment: 'The service was premium, love the good work guys keep it up.',
-      stars: 4,
-      hasHalfStar: true,
-      time: '12:04:20',
-      date: '12/02/2026',
-    },
-    {
-      id: '3',
-      name: 'Fabulous Jude',
-      avatar: require('../../../assets/images/profile/samuel_obanuju_avatar.png'),
-      comment: 'The service was premium, love the good work guys keep it up.',
-      stars: 5,
-      hasHalfStar: false,
-      time: '12:04:20',
-      date: '12/02/2026',
-    },
-    {
-      id: '4',
-      name: 'Chinedu Eze',
-      avatar: require('../../../assets/images/profile/samuel_obanuju_avatar.png'),
-      comment: 'The service was premium, love the good work guys keep it up.',
-      stars: 5,
-      hasHalfStar: false,
-      time: '12:04:20',
-      date: '12/02/2026',
-    },
-  ];
+  const reviewsList: ReviewItem[] = [];
 
   const handlePreviewAttachment = (attachments: any[], index: number) => {
     previewStore.setPreviewImages(attachments, 'Review Photos', undefined, index);

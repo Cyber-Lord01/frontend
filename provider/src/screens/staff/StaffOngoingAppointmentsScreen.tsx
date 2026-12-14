@@ -182,14 +182,19 @@ export function StaffOngoingAppointmentsScreen() {
               <View style={styles.cardBody}>
                 {/* Image Box */}
                 <View style={styles.imagePlaceholderBox}>
-                  <Image
-                    source={
-                      appointment.service.image ||
-                      require('../../../assets/images/appointments/nail_art.png')
-                    }
-                    style={styles.serviceImage}
-                    resizeMode="cover"
-                  />
+                  {appointment.service.image ? (
+                    <Image
+                      source={
+                        typeof appointment.service.image === 'string'
+                          ? { uri: appointment.service.image }
+                          : appointment.service.image
+                      }
+                      style={styles.serviceImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={[styles.serviceImage, { backgroundColor: '#F2F3F7' }]} />
+                  )}
                 </View>
 
                 {/* Info Column */}

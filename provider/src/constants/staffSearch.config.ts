@@ -14,28 +14,7 @@ export interface RecentSearchStaffItem {
 /**
  * Initial sample recent searches seeded for demonstration.
  */
-export const INITIAL_RECENT_SEARCHES: RecentSearchStaffItem[] = [
-  {
-    id: 'recent_1',
-    staffId: 'staff_1',
-    name: 'Godwill Thomas',
-    role: 'Nail Artist',
-    hours: '8am - 10pm',
-    avatar: require('../../assets/images/profile/godwin_profile_avatar.png'),
-    rating: '4.1',
-    timestamp: Date.now() - 3600000,
-  },
-  {
-    id: 'recent_2',
-    staffId: 'staff_2',
-    name: 'Ibrahim Musa',
-    role: 'Barber',
-    hours: '9am - 8pm',
-    avatar: require('../../assets/images/profile/gavin_nwosis_avatar.png'),
-    rating: '4.5',
-    timestamp: Date.now() - 7200000,
-  },
-];
+export const INITIAL_RECENT_SEARCHES: RecentSearchStaffItem[] = [];
 
 /**
  * Simple string distance helper (Levenshtein distance) for fuzzy matching.

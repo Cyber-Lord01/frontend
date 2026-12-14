@@ -332,11 +332,15 @@ export function StaffHistoryDetailScreen() {
             {/* Service item row */}
             <View style={styles.serviceItemRow}>
               <View style={styles.serviceImageBox}>
-                <Image
-                  source={appointment.service.image || require('../../../assets/images/profile/dry_wow_pedicure.jpg')}
-                  style={styles.serviceImage}
-                  resizeMode="cover"
-                />
+                {appointment.service.image ? (
+                  <Image
+                    source={typeof appointment.service.image === 'string' ? { uri: appointment.service.image } : appointment.service.image}
+                    style={styles.serviceImage}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={[styles.serviceImage, { backgroundColor: '#F2F3F7' }]} />
+                )}
               </View>
 
               <View style={styles.serviceInfoCol}>
@@ -367,11 +371,19 @@ export function StaffHistoryDetailScreen() {
             <View style={styles.specialistSection}>
               <Text style={styles.specialistHeaderLabel}>Specialist</Text>
               <View style={styles.specialistRow}>
-                <Image
-                  source={appointment.specialist.photo || require('../../../assets/images/profile/cont2.jpg')}
-                  style={styles.specialistAvatarImage}
-                  resizeMode="cover"
-                />
+                {appointment.specialist.photo ? (
+                  <Image
+                    source={typeof appointment.specialist.photo === 'string' ? { uri: appointment.specialist.photo } : appointment.specialist.photo}
+                    style={styles.specialistAvatarImage}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={[styles.specialistAvatarImage, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
+                      {(appointment.specialist.name || 'S').trim().charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                )}
 
                 <View style={styles.specialistInfoCol}>
                   <Text style={styles.specialistNameText} numberOfLines={1}>

@@ -5,13 +5,13 @@ import { formatDetailDate } from '../utils/staffAppointmentFormatters';
  * Dev override to seed sample appointments matching the Figma frames.
  * STRICT DEFAULT: true (store provides sample reference appointments across all 4 screens).
  */
-export const DEV_SAMPLE_STAFF_APPOINTMENTS = true;
+export const DEV_SAMPLE_STAFF_APPOINTMENTS = false;
 
 /**
  * Dev-only toggle for staff member's own services chips in the filter sheet.
  * When true, useStaffOwnServices() returns sample services chips.
  */
-export const DEV_SAMPLE_STAFF_SERVICES = true;
+export const DEV_SAMPLE_STAFF_SERVICES = false;
 
 /**
  * 6 services from the Figma filter sheet frame.

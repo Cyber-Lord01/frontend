@@ -474,11 +474,15 @@ export function StaffHistoryListScreen({ kind }: StaffHistoryListScreenProps) {
                 <View style={styles.cardBody}>
                   {/* Image with white frame & shadow */}
                   <View style={styles.imageBox}>
-                    <Image
-                      source={item.service.image || require('../../../assets/images/profile/cont1.jpg')}
-                      style={styles.serviceImage}
-                      resizeMode="cover"
-                    />
+                    {item.service.image ? (
+                      <Image
+                        source={typeof item.service.image === 'string' ? { uri: item.service.image } : item.service.image}
+                        style={styles.serviceImage}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={[styles.serviceImage, { backgroundColor: '#F2F3F7' }]} />
+                    )}
                   </View>
 
                   {/* Information Column */}

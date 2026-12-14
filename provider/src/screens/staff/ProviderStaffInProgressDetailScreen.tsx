@@ -249,14 +249,13 @@ export function ProviderStaffInProgressDetailScreen() {
   const staffName = currentStaff.name || 'Ayobami Isaac';
   const staffRole = currentStaff.role || 'Nail artist';
 
-  const defaultAvatar = require('../../../assets/images/profile/godwin_profile_avatar.png');
   const rawAvatar = currentStaff.avatarUri || currentStaff.photoUri;
   const staffAvatar = rawAvatar
     ? (typeof rawAvatar === 'string' ? { uri: rawAvatar } : rawAvatar)
-    : defaultAvatar;
+    : null;
 
-  const clientAvatar = require('../../../assets/images/appointments/jude_fabulous.png');
-  const servicePhoto = require('../../../assets/images/appointments/hair_cut.jpg');
+  const clientAvatar: any = null;
+  const servicePhoto: any = null;
 
   const handleMessageStaff = () => {
     triggerLightHaptic();
@@ -317,9 +316,20 @@ export function ProviderStaffInProgressDetailScreen() {
         >
           {/* Top Row: Avatar + Name + New Client Tag */}
           <View style={styles.clientTopRow}>
-            <Image source={clientAvatar} style={styles.clientAvatar} resizeMode="cover" />
+            {clientAvatar ? (
+              <Image source={clientAvatar} style={styles.clientAvatar} resizeMode="cover" />
+            ) : (
+              <View
+                style={[
+                  styles.clientAvatar,
+                  { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' },
+                ]}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '600' }}>C</Text>
+              </View>
+            )}
             <View style={styles.clientInfoCol}>
-              <Text style={styles.clientName}>Jude Fabulous</Text>
+              <Text style={styles.clientName}>Client</Text>
               <View style={styles.clientTagRow}>
                 <AddMaleIcon size={18} color="rgba(10, 95, 10, 0.8)" />
                 <Text style={styles.clientTagText}>New Client</Text>
@@ -381,7 +391,20 @@ export function ProviderStaffInProgressDetailScreen() {
         <View style={styles.sectionBlock}>
           <Text style={styles.sectionTitle}>Specialist</Text>
           <View style={styles.specialistCard}>
-            <Image source={staffAvatar} style={styles.specialistAvatar} resizeMode="cover" />
+            {staffAvatar ? (
+              <Image source={staffAvatar} style={styles.specialistAvatar} resizeMode="cover" />
+            ) : (
+              <View
+                style={[
+                  styles.specialistAvatar,
+                  { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' },
+                ]}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
+                  {(staffName || 'S').trim().charAt(0).toUpperCase()}
+                </Text>
+              </View>
+            )}
             <View style={styles.specialistInfoCol}>
               <Text style={styles.specialistName}>{staffName}</Text>
               <Text style={styles.specialistRole}>{staffRole}</Text>
@@ -418,7 +441,11 @@ export function ProviderStaffInProgressDetailScreen() {
         <View style={styles.sectionBlock}>
           <Text style={styles.sectionTitle}>Add-Ons</Text>
           <View style={styles.addOnCard}>
-            <Image source={servicePhoto} style={styles.addOnPhoto} resizeMode="cover" />
+            {servicePhoto ? (
+              <Image source={servicePhoto} style={styles.addOnPhoto} resizeMode="cover" />
+            ) : (
+              <View style={[styles.addOnPhoto, { backgroundColor: '#F2F3F7' }]} />
+            )}
             <View style={styles.addOnInfoCol}>
               <Text style={styles.addOnTitle}>Anti-Dandruff Scalp Treatment</Text>
               <Text style={styles.addOnDuration}>15 mins</Text>

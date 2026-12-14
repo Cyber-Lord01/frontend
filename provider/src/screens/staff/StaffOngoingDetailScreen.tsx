@@ -220,15 +220,10 @@ export function StaffOngoingDetailScreen() {
   const elapsedSeconds = Math.max(0, Math.floor((now - startedAt) / 1000));
   const timerText = formatElapsedTime(elapsedSeconds);
 
-  // Package data fallback matching Figma Frame: 3 images, ₦4,500, 3 items
   const pkg = appointment.package || {
-    price: 4500,
-    includedItems: ['Hair Washing', 'Conditioning & Wash', 'Manicure'],
-    images: [
-      require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
-      require('../../../assets/images/profile/cont3.jpg'),
-      require('../../../assets/images/profile/men_braids.jpg'),
-    ],
+    price: 0,
+    includedItems: [],
+    images: [],
   };
 
   const handleCompletedPress = () => {
@@ -316,11 +311,19 @@ export function StaffOngoingDetailScreen() {
           {/* Top Row: Avatar, Name, New Client Pill */}
           <View style={styles.clientHeaderRow}>
             <View style={styles.clientAvatarBox}>
-              <Image
-                source={appointment.client.photo || require('../../../assets/images/profile/cont1.jpg')}
-                style={styles.clientAvatarImage}
-                resizeMode="cover"
-              />
+              {appointment.client.photo ? (
+                <Image
+                  source={typeof appointment.client.photo === 'string' ? { uri: appointment.client.photo } : appointment.client.photo}
+                  style={styles.clientAvatarImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={[styles.clientAvatarImage, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '600' }}>
+                    {(appointment.client.name || 'C').trim().charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
             </View>
 
             <View style={styles.clientNameCol}>
@@ -378,11 +381,15 @@ export function StaffOngoingDetailScreen() {
             {/* Service Item Row */}
             <View style={styles.serviceItemRow}>
               <View style={styles.serviceImageBox}>
-                <Image
-                  source={appointment.service.image || require('../../../assets/images/profile/dry_wow_pedicure.jpg')}
-                  style={styles.serviceImage}
-                  resizeMode="cover"
-                />
+                {appointment.service.image ? (
+                  <Image
+                    source={typeof appointment.service.image === 'string' ? { uri: appointment.service.image } : appointment.service.image}
+                    style={styles.serviceImage}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={[styles.serviceImage, { backgroundColor: '#F2F3F7' }]} />
+                )}
               </View>
 
               <View style={styles.serviceInfoCol}>
@@ -413,11 +420,19 @@ export function StaffOngoingDetailScreen() {
             <View style={styles.specialistSection}>
               <Text style={styles.specialistHeaderLabel}>Specialist</Text>
               <View style={styles.specialistRow}>
-                <Image
-                  source={appointment.specialist.photo || require('../../../assets/images/profile/cont2.jpg')}
-                  style={styles.specialistAvatarImage}
-                  resizeMode="cover"
-                />
+                {appointment.specialist.photo ? (
+                  <Image
+                    source={typeof appointment.specialist.photo === 'string' ? { uri: appointment.specialist.photo } : appointment.specialist.photo}
+                    style={styles.specialistAvatarImage}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={[styles.specialistAvatarImage, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
+                      {(appointment.specialist.name || 'S').trim().charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                )}
 
                 <View style={styles.specialistInfoCol}>
                   <Text style={styles.specialistNameText} numberOfLines={1}>
@@ -490,31 +505,36 @@ export function StaffOngoingDetailScreen() {
           <Text style={styles.sectionTitle}>Package</Text>
 
           <View style={styles.packageCard}>
-            {/* 2-Column Image Grid: Row 1 has 2 images, Row 2 has 1 alone */}
-            <View style={styles.packageImagesGrid}>
-              <View style={styles.packageImageRow}>
-                <Image
-                  source={pkg.images[0] || require('../../../assets/images/profile/dry_wow_pedicure.jpg')}
-                  style={styles.packageGridImage}
-                  resizeMode="cover"
-                />
-                <Image
-                  source={pkg.images[1] || require('../../../assets/images/profile/cont3.jpg')}
-                  style={styles.packageGridImage}
-                  resizeMode="cover"
-                />
-              </View>
-
-              {pkg.images[2] && (
+            {pkg.images.length > 0 && (
+              <View style={styles.packageImagesGrid}>
                 <View style={styles.packageImageRow}>
-                  <Image
-                    source={pkg.images[2]}
-                    style={styles.packageGridImage}
-                    resizeMode="cover"
-                  />
+                  {pkg.images[0] && (
+                    <Image
+                      source={typeof pkg.images[0] === 'string' ? { uri: pkg.images[0] } : pkg.images[0]}
+                      style={styles.packageGridImage}
+                      resizeMode="cover"
+                    />
+                  )}
+                  {pkg.images[1] && (
+                    <Image
+                      source={typeof pkg.images[1] === 'string' ? { uri: pkg.images[1] } : pkg.images[1]}
+                      style={styles.packageGridImage}
+                      resizeMode="cover"
+                    />
+                  )}
                 </View>
-              )}
-            </View>
+
+                {pkg.images[2] && (
+                  <View style={styles.packageImageRow}>
+                    <Image
+                      source={typeof pkg.images[2] === 'string' ? { uri: pkg.images[2] } : pkg.images[2]}
+                      style={styles.packageGridImage}
+                      resizeMode="cover"
+                    />
+                  </View>
+                )}
+              </View>
+            )}
 
             {/* Package Price: bold 24px */}
             <Text style={styles.packagePriceText}>{formatNaira(pkg.price)}</Text>

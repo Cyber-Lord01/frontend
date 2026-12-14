@@ -82,14 +82,7 @@ function StarGoldIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-const DEFAULT_GALLERY_IMAGES = [
-  require('../../../assets/images/profile/14dcc3440340f9f140251ac160473457c89b198c.jpg'),
-  require('../../../assets/images/profile/30b9a5ab22324bd8357f666111d5584ad2e3c83e.jpg'),
-  require('../../../assets/images/profile/eb3281d09659fdef5e45647cf5529f61e83190f1.jpg'),
-  require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
-  require('../../../assets/images/profile/ee549b1ea85771de4cd8695943af94f474fedf19.jpg'),
-  require('../../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg'),
-];
+const DEFAULT_GALLERY_IMAGES: any[] = [];
 
 export function ProviderGalleryPreviewScreen() {
   const safeRouter = useSafeRouter();
@@ -97,7 +90,7 @@ export function ProviderGalleryPreviewScreen() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
-  const pageTitle = (params.title as string) || 'Godwin Portfolio';
+  const pageTitle = (params.title as string) || 'Portfolio';
 
   let images = DEFAULT_GALLERY_IMAGES;
   const customImgs = previewStore.getPreviewImages();

@@ -12,15 +12,7 @@ export interface WorkPhoto {
   flaggedNotice?: string;
 }
 
-// Sample haircut asset matching Figma frames S1-S3
-const SAMPLE_HAIRCUT_IMAGE = require('../../assets/images/appointments/hair_cut.jpg');
-
-const INITIAL_DEV_PHOTOS: WorkPhoto[] = [
-  { id: 'sample-1', uri: SAMPLE_HAIRCUT_IMAGE, isNew: false },
-  { id: 'sample-2', uri: SAMPLE_HAIRCUT_IMAGE, isNew: false },
-  { id: 'sample-3', uri: SAMPLE_HAIRCUT_IMAGE, isNew: false },
-  { id: 'sample-4', uri: SAMPLE_HAIRCUT_IMAGE, isNew: false },
-];
+const INITIAL_DEV_PHOTOS: WorkPhoto[] = [];
 
 export interface WorkPhotosContextType {
   photos: WorkPhoto[];

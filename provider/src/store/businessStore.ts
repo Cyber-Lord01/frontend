@@ -21,21 +21,21 @@ export interface BusinessProfile {
 }
 
 const DEFAULT_BUSINESS_PROFILE: BusinessProfile = {
-  name: 'Luminous Lux',
-  address: 'Street 11 adamu cresent, off nnpc tower, maitama abuja.',
-  isOpen: true, // Starts as open by default
-  servicesCount: 8,
-  photosCount: 24,
-  reviewsCount: 14,
-  performanceStake: '12%',
-  notificationBadgeCount: 102,
+  name: '',
+  address: '',
+  isOpen: true,
+  servicesCount: 0,
+  photosCount: 0,
+  reviewsCount: 0,
+  performanceStake: '0%',
+  notificationBadgeCount: 0,
   photos: [],
-  operatingDays: 'Monday, Thursday, Sunday',
-  operatingHours: '9:00am - 9:00pm',
+  operatingDays: '',
+  operatingHours: '',
   gender: 'Unisex',
   country: 'Nigeria',
   countryCode: '+234',
-  state: 'F.C.T Abuja',
+  state: '',
   nameChangedAt: null,
 };
 

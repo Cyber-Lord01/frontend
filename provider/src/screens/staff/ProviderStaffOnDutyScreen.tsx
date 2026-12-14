@@ -335,19 +335,11 @@ function Home03Icon({
 }
 
 const NO_STAFF_IMAGE = require('../../../assets/images/staff/no_staff_illustration.png');
-const DEFAULT_AVATARS = [
-  require('../../../assets/images/profile/1007604716.jpg'),
-  require('../../../assets/images/profile/1007643877.jpg'),
-  require('../../../assets/images/profile/1007604717.jpg'),
-  require('../../../assets/images/profile/gavin_nwosis_avatar.png'),
-  require('../../../assets/images/profile/1007618600.jpg'),
-  require('../../../assets/images/profile/1007655253.jpg'),
-];
 
-function getStaffPhotoSource(member: StaffMember, index: number) {
+function getStaffPhotoSource(member: StaffMember, _index: number) {
   const photo = member.photoUri ?? member.avatarUri;
   if (!photo) {
-    return DEFAULT_AVATARS[index % DEFAULT_AVATARS.length];
+    return null;
   }
   if (typeof photo === 'number') {
     return photo;
@@ -358,7 +350,7 @@ function getStaffPhotoSource(member: StaffMember, index: number) {
   if (typeof photo === 'object' && photo !== null && 'uri' in photo) {
     return photo;
   }
-  return DEFAULT_AVATARS[index % DEFAULT_AVATARS.length];
+  return null;
 }
 
 // ── Screen Component ────────────────────────────────────────────────────────
@@ -709,11 +701,11 @@ export function ProviderStaffOnDutyScreen({}: ProviderStaffOnDutyScreenProps = {
               // ── 1. BUSY CARD (Large 358×208) ──
               if (derived.status === 'busy') {
                 const serviceInfo = derived.ongoingService || {
-                  title: 'Hair wash',
-                  photo: require('../../../assets/images/appointments/hair_cut.jpg'),
-                  rating: '3.5',
-                  duration: '1hr',
-                  price: '₦22,700',
+                  title: 'Ongoing Service',
+                  photo: null,
+                  rating: '0.0',
+                  duration: '--',
+                  price: '₦0',
                 };
 
                 const handleBusyPress = () => {
@@ -734,7 +726,15 @@ export function ProviderStaffOnDutyScreen({}: ProviderStaffOnDutyScreenProps = {
                     {/* Header Row: User Tag (326x42) */}
                     <View style={styles.busyHeaderRow}>
                       <View style={styles.busyUserInfo}>
-                        <Image source={photo} style={styles.busyAvatar} />
+                        {photo ? (
+                          <Image source={photo} style={styles.busyAvatar} />
+                        ) : (
+                          <View style={[styles.busyAvatar, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
+                              {(member.name || 'S').trim().charAt(0).toUpperCase()}
+                            </Text>
+                          </View>
+                        )}
                         <View style={styles.busyUserText}>
                           <Text style={styles.busyUserName} numberOfLines={1}>
                             {member.name}
@@ -764,11 +764,15 @@ export function ProviderStaffOnDutyScreen({}: ProviderStaffOnDutyScreenProps = {
                       <View style={styles.busyBookedItem}>
                         {/* Photo frame 80x80 with shadow & 72x72 inner image */}
                         <View style={styles.busyPhotoFrame}>
-                          <Image
-                            source={serviceInfo.photo}
-                            style={styles.busyServiceImage}
-                            resizeMode="cover"
-                          />
+                          {serviceInfo.photo ? (
+                            <Image
+                              source={serviceInfo.photo}
+                              style={styles.busyServiceImage}
+                              resizeMode="cover"
+                            />
+                          ) : (
+                            <View style={[styles.busyServiceImage, { backgroundColor: '#F2F3F7' }]} />
+                          )}
                         </View>
 
                         {/* Service details column */}
@@ -847,7 +851,15 @@ export function ProviderStaffOnDutyScreen({}: ProviderStaffOnDutyScreenProps = {
                   onPress={handleCompactPress}
                 >
                   {/* Photo 80x80 radius 16 */}
-                  <Image source={photo} style={styles.compactPhoto} resizeMode="cover" />
+                  {photo ? (
+                    <Image source={photo} style={styles.compactPhoto} resizeMode="cover" />
+                  ) : (
+                    <View style={[styles.compactPhoto, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                      <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: '600' }}>
+                        {(member.name || 'S').trim().charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                  )}
 
                   {/* Information column (width 230, height 84) */}
                   <View style={styles.compactInfoCol}>

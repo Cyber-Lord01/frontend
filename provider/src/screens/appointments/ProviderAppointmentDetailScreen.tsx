@@ -380,9 +380,9 @@ function OpayIcon({ size = 24 }: { size?: number }) {
 // ── Default Mock / Figma Data ────────────────────────────────────────────────
 
 const DEFAULT_APPOINTMENT_DATA = {
-  headerTitle: 'All Back Dreadlock',
+  headerTitle: 'Appointment',
   client: {
-    name: 'Jude Fabulous',
+    name: 'Client',
     badge: 'New Client',
     avatar: null as any,
     gender: 'Male',
@@ -390,13 +390,13 @@ const DEFAULT_APPOINTMENT_DATA = {
     membership: '5 Days ago',
   },
   service: {
-    title: 'All Back Dreadlock',
+    title: 'Service',
     price: '₦14,200',
     duration: '1hr',
     rating: '3.6',
     image: null as any,
     specialist: {
-      name: 'Bisola Olarewaju',
+      name: 'Specialist',
       role: 'Nail Artist',
       rating: '5.1',
       avatar: '',
@@ -412,21 +412,14 @@ const DEFAULT_APPOINTMENT_DATA = {
     price: '₦32,700',
     duration: '24min',
     rating: '5.1',
-    image: require('../../../assets/images/appointments/nail_art.png'),
+    image: null as any,
     specialists: [
       {
         id: 'spec_1',
-        name: 'Bisola Olarewaju',
-        role: 'Nail Artist',
-        rating: '5.1',
+        name: 'Specialist',
+        role: 'Specialist',
+        rating: '0.0',
         avatar: '',
-      },
-      {
-        id: 'spec_2',
-        name: 'Femi Johnson',
-        role: 'Nail Artist',
-        rating: '4.1',
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80',
       },
     ],
   },
@@ -436,11 +429,7 @@ const DEFAULT_APPOINTMENT_DATA = {
   },
   package: {
     price: '₦4,500',
-    images: [
-      require('../../../assets/images/packages/shampoo_wash.png'),
-      require('../../../assets/images/packages/men_manicure.png'),
-      require('../../../assets/images/packages/facial_sheet_mask.png'),
-    ],
+    images: [] as any[],
     items: ['Hair Washing', 'Conditioning & Wash', 'Manicure'],
   },
   summary: {
@@ -507,7 +496,7 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
   // Use dynamic overrides if supplied through params or store
   const clientName =
     isAwaiting
-      ? 'Jude Fabulous'
+      ? 'Client'
       : isRequest
         ? (params.clientName || DEFAULT_APPOINTMENT_DATA.client.name)
         : params.clientName ||
@@ -580,7 +569,7 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
     params.staff ||
     params.specialist ||
     appointment?.staff ||
-    (isAwaiting ? 'Bisola Olarewaju' : DEFAULT_APPOINTMENT_DATA.service.specialist.name);
+    (isAwaiting ? 'Specialist' : DEFAULT_APPOINTMENT_DATA.service.specialist.name);
 
   const specialistRole =
     params.specialistRole ||
@@ -825,13 +814,13 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
       numericPrice: rawNumeric,
       duration: appointmentDuration || '1hr',
       rating: String(appointmentRating || '3.6'),
-      image: serviceImage || require('../../../assets/images/appointments/men_braids.jpg'),
-      clientName: clientName || 'Jude Fabulous',
+      image: serviceImage || null,
+      clientName: clientName || 'Client',
       clientStatus: clientStatus || 'Returning Client',
       gender: clientGender || 'Male',
-      specialist: specialistName || 'Bisola Olarewaju',
+      specialist: specialistName || 'Specialist',
       specialistRole: specialistRole || 'Hair Stylist',
-      staff: specialistName || 'Bisola Olarewaju',
+      staff: specialistName || 'Specialist',
     });
     safeRouter.push('/ongoing-appointments');
   };
@@ -1386,7 +1375,7 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
                     pathname: '/chat' as any,
                     params: {
                       id: (params.id as string) || '1',
-                      name: clientName || 'Jude Fabulous',
+                      name: clientName || 'Client',
                       role: 'Customer',
                     },
                   } as any);

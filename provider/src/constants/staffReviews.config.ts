@@ -10,7 +10,7 @@ import { Review } from './reviews.config';
  * Dev-only constant controlling whether sample reviews are seeded for staff.
  * Default is strictly false. Set to true to test the Figma frame reviews.
  */
-export const DEV_SAMPLE_STAFF_REVIEWS = true;
+export const DEV_SAMPLE_STAFF_REVIEWS = false;
 
 // ── Sample Assets for Mock Reviews ──
 const SAMPLE_PHOTO_1 = require('../../assets/images/portfolio/staff_portfolio_1.png');

@@ -223,11 +223,18 @@ export function ProviderChangeProfilePhotoScreen() {
                 resizeMode="cover"
               />
             ) : (
-              <Image
-                source={require('../../../assets/images/profile/cont1.jpg')}
-                style={styles.avatarImage}
-                resizeMode="cover"
-              />
+              <View
+                style={[
+                  styles.avatarImage,
+                  {
+                    backgroundColor: '#F2F3F7',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  },
+                ]}
+              >
+                <CameraIcon size={36} color="rgba(96, 96, 102, 0.7)" />
+              </View>
             )}
 
             {/* Camera Floating Badge (40x40px, radius 20px) */}

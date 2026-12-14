@@ -251,45 +251,45 @@ function OpayIcon({ size = 24 }: { size?: number }) {
 // ── Default Mock / Figma Data ────────────────────────────────────────────────
 
 const DEFAULT_STAFF_DETAIL = {
-  staffName: 'Ayobami Isaac',
+  staffName: 'Specialist',
   client: {
-    name: 'Jude Fabulous',
-    badge: 'New Client',
-    avatar: require('../../../assets/images/appointments/jude_fabulous.png'),
-    gender: 'Male',
-    badgeStatus: 'Non',
-    membership: '5 Days ago',
+    name: 'Client',
+    badge: 'Client',
+    avatar: null as any,
+    gender: '--',
+    badgeStatus: '--',
+    membership: '--',
   },
   service: {
-    title: 'Men Brade',
-    price: '₦14,200',
-    duration: '1hr',
-    rating: '3.6',
-    image: require('../../../assets/images/appointments/men_braids.jpg'),
+    title: 'Service',
+    price: '₦0',
+    duration: '--',
+    rating: '0.0',
+    image: null as any,
     specialist: {
-      name: 'Bisola Olarewaju',
-      role: 'Nail Artist',
-      rating: '5.1',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80',
+      name: 'Specialist',
+      role: 'Specialist',
+      rating: '0.0',
+      avatar: null as any,
     },
   },
   appointmentInfo: {
-    date: 'Nov 19, 2026',
-    time: '9:30am',
-    type: 'Home Service',
+    date: '--',
+    time: '--',
+    type: 'In-Shop Service',
   },
   addOn: {
-    title: 'Nail Repair',
-    price: '₦22,700',
-    duration: '24min',
-    rating: '5.1',
-    image: require('../../../assets/images/appointments/nail_art.png'),
+    title: '',
+    price: '₦0',
+    duration: '--',
+    rating: '0.0',
+    image: null as any,
     specialist: {
-      name: 'Bisola Olarewaju',
-      role: 'Nail Artist',
-      duration: '24min',
-      rating: '5.1',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80',
+      name: 'Specialist',
+      role: 'Specialist',
+      duration: '--',
+      rating: '0.0',
+      avatar: null as any,
     },
   },
   note: {
@@ -297,18 +297,14 @@ const DEFAULT_STAFF_DETAIL = {
     count: '0/120',
   },
   package: {
-    price: '₦4,500',
-    images: [
-      require('../../../assets/images/packages/shampoo_wash.png'),
-      require('../../../assets/images/packages/men_manicure.png'),
-      require('../../../assets/images/packages/facial_sheet_mask.png'),
-    ],
-    items: ['Hair Washing', 'Conditioning & Wash', 'Manicure'],
+    price: '₦0',
+    images: [] as any[],
+    items: [] as string[],
   },
   summary: {
-    appointmentCost: '₦50,000',
-    paymentType: 'Opay (Transfer)',
-    total: '₦50,000',
+    appointmentCost: '₦0',
+    paymentType: '--',
+    total: '₦0',
   },
 };
 
@@ -349,7 +345,7 @@ export function ProviderStaffDetailScreen() {
   const staffRole = params.role || storeStaff?.role || 'Barber';
   const staffStatus = params.status || storeStaff?.status || 'Attending to client';
   const staffStatusCode = (params.statusCode || storeStaff?.statusCode || 'attending') as string;
-  const staffAvatar = storeStaff?.avatar || require('../../../assets/images/profile/1007604716.jpg');
+  const staffAvatar = storeStaff?.avatar || null;
   const staffGender = params.gender || storeStaff?.gender || 'Male';
   const staffBadge = params.badge || storeStaff?.badge || staffRole;
   const staffExperience = params.experience || storeStaff?.experience || storeStaff?.hours || '2 Years';
@@ -528,11 +524,19 @@ export function ProviderStaffDetailScreen() {
           <View style={styles.profileTopRow}>
             {/* Image frame (64x64px, radius 56px, border 1px solid #FFFFFF) */}
             <View style={styles.avatarContainer}>
-              <Image
-                source={typeof staffAvatar === 'string' ? { uri: staffAvatar } : staffAvatar}
-                style={styles.avatarImage}
-                resizeMode="cover"
-              />
+              {staffAvatar ? (
+                <Image
+                  source={typeof staffAvatar === 'string' ? { uri: staffAvatar } : staffAvatar}
+                  style={styles.avatarImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={[styles.avatarImage, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '600' }}>
+                    {(staffName || 'S').trim().charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
             </View>
 
             {/* Staff name and profession/role (238x60px, gap: 8px) */}
@@ -601,11 +605,15 @@ export function ProviderStaffDetailScreen() {
             {/* Top item: Service Details */}
             <View style={styles.cardItemRow}>
               <View style={styles.serviceImageFrame}>
-                <Image
-                  source={typeof serviceImage === 'string' ? { uri: serviceImage } : serviceImage}
-                  style={styles.cardItemThumb16}
-                  resizeMode="cover"
-                />
+                {serviceImage ? (
+                  <Image
+                    source={typeof serviceImage === 'string' ? { uri: serviceImage } : serviceImage}
+                    style={styles.cardItemThumb16}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={[styles.cardItemThumb16, { backgroundColor: '#F2F3F7' }]} />
+                )}
               </View>
               <View style={styles.cardItemInfoCol}>
                 <Text style={styles.cardItemTitle}>{serviceName}</Text>
@@ -628,11 +636,19 @@ export function ProviderStaffDetailScreen() {
 
             {/* Specialist item - Reflects staff member on duty */}
             <View style={styles.cardItemRow}>
-              <Image
-                source={typeof staffAvatar === 'string' ? { uri: staffAvatar } : staffAvatar}
-                style={styles.cardItemThumb24}
-                resizeMode="cover"
-              />
+              {staffAvatar ? (
+                <Image
+                  source={typeof staffAvatar === 'string' ? { uri: staffAvatar } : staffAvatar}
+                  style={styles.cardItemThumb24}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={[styles.cardItemThumb24, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '600' }}>
+                    {(staffName || 'S').trim().charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
               <View style={styles.cardItemInfoCol}>
                 <Text style={styles.cardItemTitle}>{staffName}</Text>
                 <Text style={styles.cardItemRole}>{staffRole}</Text>
@@ -702,11 +718,15 @@ export function ProviderStaffDetailScreen() {
           <View style={styles.cardContainer}>
             {/* Top item: Add-on */}
             <View style={styles.cardItemRow}>
-              <Image
-                source={typeof addOnImage === 'string' ? { uri: addOnImage } : addOnImage}
-                style={styles.cardItemThumb24}
-                resizeMode="cover"
-              />
+              {addOnImage ? (
+                <Image
+                  source={typeof addOnImage === 'string' ? { uri: addOnImage } : addOnImage}
+                  style={styles.cardItemThumb24}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={[styles.cardItemThumb24, { backgroundColor: '#F2F3F7' }]} />
+              )}
               <View style={styles.cardItemInfoCol}>
                 <Text style={styles.cardItemTitle}>{addOnTitle}</Text>
                 <Text style={styles.cardItemPrice}>{addOnPrice}</Text>
@@ -728,11 +748,19 @@ export function ProviderStaffDetailScreen() {
 
             {/* Specialist item */}
             <View style={styles.cardItemRow}>
-              <Image
-                source={typeof staffAvatar === 'string' ? { uri: staffAvatar } : staffAvatar}
-                style={styles.cardItemThumb24}
-                resizeMode="cover"
-              />
+              {staffAvatar ? (
+                <Image
+                  source={typeof staffAvatar === 'string' ? { uri: staffAvatar } : staffAvatar}
+                  style={styles.cardItemThumb24}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={[styles.cardItemThumb24, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '600' }}>
+                    {(staffName || 'S').trim().charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
               <View style={styles.cardItemInfoCol}>
                 <Text style={styles.cardItemTitle}>{staffName}</Text>
                 <Text style={styles.cardItemRole}>{staffRole}</Text>

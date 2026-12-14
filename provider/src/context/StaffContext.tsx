@@ -9,7 +9,7 @@ function syncMemberToStore(member: StaffMember) {
     const rawPhoto = member.photoUri ?? member.avatarUri;
     const avatar = rawPhoto
       ? (typeof rawPhoto === 'string' ? { uri: rawPhoto } : rawPhoto)
-      : require('../../assets/images/profile/1007604716.jpg');
+      : null;
 
     addStoreStaffMember({
       id: member.id,

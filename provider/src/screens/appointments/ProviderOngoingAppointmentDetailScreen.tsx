@@ -317,9 +317,9 @@ function OpayIcon({ size = 24 }: { size?: number }) {
 const DEFAULT_ONGOING_DETAIL = {
   headerTitle: 'Men Brade',
   client: {
-    name: 'Jude Fabulous',
+    name: 'Client',
     badge: 'New Client',
-    avatar: require('../../../assets/images/appointments/jude_fabulous.png'),
+    avatar: null as any,
     gender: 'Male',
     badgeStatus: 'Non',
     membership: '5 Days ago',
@@ -329,12 +329,12 @@ const DEFAULT_ONGOING_DETAIL = {
     price: '₦14,200',
     duration: '1hr',
     rating: '3.6',
-    image: require('../../../assets/images/appointments/men_braids.jpg'),
+    image: null as any,
     specialist: {
-      name: 'Bisola Olarewaju',
-      role: 'Nail Artist',
-      rating: '5.1',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80',
+      name: 'Specialist',
+      role: 'Specialist',
+      rating: '0.0',
+      avatar: '',
     },
   },
   appointmentInfo: {
@@ -347,13 +347,13 @@ const DEFAULT_ONGOING_DETAIL = {
     price: '₦22,700',
     duration: '24min',
     rating: '5.1',
-    image: require('../../../assets/images/appointments/nail_art.png'),
+    image: null as any,
     specialist: {
-      name: 'Bisola Olarewaju',
-      role: 'Nail Artist',
-      duration: '24min',
-      rating: '5.1',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80',
+      name: 'Specialist',
+      role: 'Specialist',
+      duration: '--',
+      rating: '0.0',
+      avatar: '',
     },
   },
   note: {
@@ -362,11 +362,7 @@ const DEFAULT_ONGOING_DETAIL = {
   },
   package: {
     price: '₦4,500',
-    images: [
-      require('../../../assets/images/packages/shampoo_wash.png'),
-      require('../../../assets/images/packages/men_manicure.png'),
-      require('../../../assets/images/packages/facial_sheet_mask.png'),
-    ],
+    images: [] as any[],
     items: ['Hair Washing', 'Conditioning & Wash', 'Manicure'],
   },
   summary: {

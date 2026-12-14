@@ -684,7 +684,7 @@ export const BusinessPhotosScreen: React.FC = () => {
 
       // Hydrate business store with onboarding data (matching the customer salon profile flow)
       businessStore.updateProfile({
-        name: businessName || 'Luminous Lux',
+        name: businessName || 'My Salon',
         address: location.address || 'Street 11, off okiki road abuja.',
         photos: filledPhotos,
         photosCount: filledPhotos.length > 0 ? filledPhotos.length : 24,
@@ -763,7 +763,7 @@ export const BusinessPhotosScreen: React.FC = () => {
         }
 
         const bizPayload = {
-          name: businessName || 'Luminous Lux',
+          name: businessName || 'My Salon',
           category: 'Beauty & Grooming',
           description: amenities || '',
           address: location.address || '',

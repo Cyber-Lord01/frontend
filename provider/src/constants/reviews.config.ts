@@ -28,7 +28,7 @@ export interface Review {
  * Dev-only constant controlling whether sample reviews are seeded.
  * Default is strictly false. Set to true to test the 4 design reviews.
  */
-export const DEV_SAMPLE_REVIEWS = true;
+export const DEV_SAMPLE_REVIEWS = false;
 
 /**
  * Mock duration (ms) for skeleton loader on screen entry (800-1200ms per spec)
