@@ -46,17 +46,16 @@ export function openGoogleMapsDirections(
   }
 }
 
-export function useUserGeo(): { coords: GeoCoords | null } {
-  const [coords, setCoords] = useState<GeoCoords | null>(cachedCoords);
+export function requestUserGeo(
+  options?: { highAccuracy?: boolean }
+): Promise<{ coords: GeoCoords | null; error?: string }> {
+  return new Promise((resolve) => {
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      resolve({ coords: cachedCoords, error: 'Location is not supported in this browser.' });
+      return;
+    }
 
-  useEffect(() => {
-    const listener = (next: GeoCoords | null) => setCoords(next);
-    geoListeners.add(listener);
-
-    if (cachedCoords) {
-      setCoords(cachedCoords);
-    } else if (!geoRequested && typeof navigator !== 'undefined' && 'geolocation' in navigator) {
-      geoRequested = true;
+    const attempt = (enableHighAccuracy: boolean, timeout: number) => {
       try {
         navigator.geolocation.getCurrentPosition(
           (pos) => {
@@ -66,15 +65,50 @@ export function useUserGeo(): { coords: GeoCoords | null } {
             };
             cachedCoords = next;
             geoListeners.forEach((fn) => fn(next));
+            resolve({ coords: next });
           },
-          () => {
-            // Permission denied or unavailable — fail silently
+          (err) => {
+            // If high accuracy timed out or failed (not permission denied), retry fast network fix
+            if (enableHighAccuracy && err && err.code !== 1) {
+              attempt(false, 8000);
+              return;
+            }
+            const msg =
+              err?.code === 1
+                ? 'Location permission denied. Enable location in browser settings to see your position.'
+                : 'Unable to determine your live location right now.';
+            resolve({ coords: cachedCoords, error: msg });
           },
-          { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+          { enableHighAccuracy, timeout, maximumAge: enableHighAccuracy ? 15000 : 120000 }
         );
       } catch {
-        // Ignore geolocation errors in restricted webviews
+        resolve({ coords: cachedCoords, error: 'Location unavailable in this browser.' });
       }
+    };
+
+    attempt(options?.highAccuracy ?? true, 9000);
+  });
+}
+
+export function useUserGeo(): {
+  coords: GeoCoords | null;
+  locating: boolean;
+  locationError: string | null;
+  requestLocation: () => Promise<{ coords: GeoCoords | null; error?: string }>;
+} {
+  const [coords, setCoords] = useState<GeoCoords | null>(cachedCoords);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const listener = (next: GeoCoords | null) => setCoords(next);
+    geoListeners.add(listener);
+
+    if (cachedCoords) {
+      setCoords(cachedCoords);
+    } else if (!geoRequested && typeof navigator !== 'undefined' && 'geolocation' in navigator) {
+      geoRequested = true;
+      requestUserGeo({ highAccuracy: false }).catch(() => {});
     }
 
     return () => {
@@ -82,5 +116,16 @@ export function useUserGeo(): { coords: GeoCoords | null } {
     };
   }, []);
 
-  return { coords };
+  const requestLocation = async () => {
+    setLocating(true);
+    setLocationError(null);
+    const result = await requestUserGeo({ highAccuracy: true });
+    setLocating(false);
+    if (result.error && !result.coords) {
+      setLocationError(result.error);
+    }
+    return result;
+  };
+
+  return { coords, locating, locationError, requestLocation };
 }

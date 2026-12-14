@@ -18,6 +18,7 @@ import {
 } from 'lucide-react-native';
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Animated,
   Dimensions,
   Image,
@@ -527,13 +528,31 @@ export default function ExploreScreen() {
 
   // ── Live OpenStreetMap (Leaflet) — real streets, real salon coordinates ──
   const mapRef = useRef<LiveMapHandle>(null);
-  const { coords: userCoords } = useUserGeo();
+  const { coords: userCoords, locating: isLocating, requestLocation } = useUserGeo();
+  const [geoToast, setGeoToast] = useState<string | null>(null);
+  const geoToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const placesScrollRef = useRef<ScrollView>(null);
   const cardOffsets = useRef<Record<string, number>>({});
 
+  const showGeoToast = (msg: string) => {
+    setGeoToast(msg);
+    if (geoToastTimer.current) clearTimeout(geoToastTimer.current);
+    geoToastTimer.current = setTimeout(() => setGeoToast(null), 4000);
+  };
+
   const handleZoomIn = () => mapRef.current?.zoomIn();
   const handleZoomOut = () => mapRef.current?.zoomOut();
-  const handleRecenter = () => mapRef.current?.recenter();
+  const handleRecenter = async () => {
+    if (userCoords) {
+      mapRef.current?.recenter(userCoords);
+    }
+    const res = await requestLocation();
+    if (res.coords) {
+      mapRef.current?.recenter(res.coords);
+    } else if (res.error) {
+      showGeoToast(res.error);
+    }
+  };
 
   const [filterState, setFilterState] = useState<FilterState>({
     recentFilters: [],
@@ -667,20 +686,81 @@ export default function ExploreScreen() {
     return list;
   }, [liveExplorePlaces, activeAmenity, activePricePin, selectedFilters, filterMode]);
 
-  // Real map pins mirror exactly what the list shows (chips / search / filters apply to both)
-  const mapPins = useMemo<LiveMapPin[]>(
-    () =>
-      filteredPlaces
-        .filter((place) => place.lat != null && place.lng != null)
-        .map((place) => ({
-          id: place.id,
-          lat: Number(place.lat),
-          lng: Number(place.lng),
-          label: place.pinPrice,
-          variant: 'price' as const,
-        })),
-    [filteredPlaces]
-  );
+  // Real map pins mirror exactly what the list shows (chips / search / filters apply to both).
+  // Salons whose backend lat/lng hasn't been geocoded yet get a deterministic city/district fallback
+  // so every live salon renders a tappable ₦ price-tag pin on the map.
+  const mapPins = useMemo<LiveMapPin[]>(() => {
+    const CITY_CENTERS: Array<[RegExp, number, number]> = [
+      [/gwarinpa/i, 9.1099, 7.4042],
+      [/maitama/i, 9.0882, 7.4934],
+      [/asokoro/i, 9.0479, 7.5155],
+      [/wuse/i, 9.0765, 7.4759],
+      [/jahi/i, 9.0867, 7.4484],
+      [/kado/i, 9.0764, 7.4342],
+      [/utako/i, 9.0677, 7.4426],
+      [/garki/i, 9.0331, 7.4898],
+      [/kubwa/i, 9.1538, 7.3220],
+      [/lugbe/i, 8.9868, 7.3761],
+      [/abuja|fct/i, 9.0765, 7.3986],
+      [/lekki/i, 6.4698, 3.5852],
+      [/victoria island|\bvi\b/i, 6.4281, 3.4219],
+      [/ikoyi/i, 6.4549, 3.4346],
+      [/ikeja/i, 6.6018, 3.3515],
+      [/yaba/i, 6.5095, 3.3711],
+      [/surulere/i, 6.4969, 3.3553],
+      [/lagos/i, 6.5244, 3.3792],
+      [/anambra|awka|onitsha/i, 6.2107, 7.0741],
+      [/port harcourt|rivers/i, 4.8156, 7.0498],
+      [/enugu/i, 6.4584, 7.5464],
+      [/kano/i, 12.0022, 8.5920],
+      [/ibadan|oyo/i, 7.3775, 3.9470],
+      [/kaduna/i, 10.5105, 7.4165],
+      [/benin|edo/i, 6.3350, 5.6037],
+      [/uyo|akwa ibom/i, 5.0377, 7.9128],
+      [/owerri|imo/i, 5.4836, 7.0333],
+      [/asaba|delta/i, 6.2059, 6.6959],
+    ];
+
+    const resolveFallback = (place: ExplorePlace): { lat: number; lng: number } => {
+      const loc = place.location || '';
+      let baseLat = 9.0765;
+      let baseLng = 7.3986;
+      for (const [re, lat, lng] of CITY_CENTERS) {
+        if (re.test(loc)) {
+          baseLat = lat;
+          baseLng = lng;
+          break;
+        }
+      }
+      // Small deterministic offset per salon id so multiple salons in the same district don't overlap
+      let hash = 0;
+      for (let i = 0; i < place.id.length; i++) {
+        hash = (hash * 31 + place.id.charCodeAt(i)) | 0;
+      }
+      const dLat = (((hash & 0xff) / 255) - 0.5) * 0.018;
+      const dLng = ((((hash >> 8) & 0xff) / 255) - 0.5) * 0.018;
+      return { lat: baseLat + dLat, lng: baseLng + dLng };
+    };
+
+    return filteredPlaces.map((place) => {
+      const hasRealCoords =
+        place.lat != null &&
+        place.lng != null &&
+        Number.isFinite(Number(place.lat)) &&
+        Number.isFinite(Number(place.lng)) &&
+        !(Number(place.lat) === 0 && Number(place.lng) === 0);
+      const coords = hasRealCoords
+        ? { lat: Number(place.lat), lng: Number(place.lng) }
+        : resolveFallback(place);
+      return {
+        id: place.id,
+        lat: coords.lat,
+        lng: coords.lng,
+        label: place.pinPrice || place.currentPrice || 'Book',
+        variant: 'price' as const,
+      };
+    });
+  }, [filteredPlaces]);
 
   // Check if any filter is active
   const hasActiveFilter = Boolean(activeAmenity || activePricePin || selectedFilters.length > 0 || hasAppliedFilters || filterMode);
@@ -701,95 +781,109 @@ export default function ExploreScreen() {
   const bottomNavHeight = insets.bottom + tabBarHeight;
 
   const EXPANDED_TOP = Math.max(insets.top, 14) + 136;
-  const EXPANDED_HEIGHT = height - EXPANDED_TOP;
-  // Half-screen state: calibrated to 58% of screen height (min 490px, leaving ample map visible above)
-  const DEFAULT_HEIGHT = Math.min(EXPANDED_HEIGHT - 30, Math.max(490, Math.round(height * 0.58)));
+  const EXPANDED_HEIGHT = Math.max(360, height - EXPANDED_TOP);
+  // Half-screen state: calibrated to 54% of screen height so plenty of map & price pins stay visible
+  const DEFAULT_HEIGHT = Math.min(EXPANDED_HEIGHT - 30, Math.max(360, Math.round(height * 0.54)));
   // COLLAPSED_HEIGHT: Sheet rests safely at bottom with drag handle accessible above tab bar
   const COLLAPSED_HEIGHT = bottomNavHeight + 72;
 
-  const sheetHeight = useRef(new Animated.Value(DEFAULT_HEIGHT)).current;
-  const currentHeight = useRef(DEFAULT_HEIGHT);
-  const startDragHeight = useRef(DEFAULT_HEIGHT);
+  // GPU-accelerated translateY offsets (0 = expanded, larger = lower on screen)
+  const SNAP_EXPANDED = 0;
+  const SNAP_DEFAULT = Math.max(0, EXPANDED_HEIGHT - DEFAULT_HEIGHT);
+  const SNAP_COLLAPSED = Math.max(SNAP_DEFAULT, EXPANDED_HEIGHT - COLLAPSED_HEIGHT);
+
+  const sheetTranslateY = useRef(new Animated.Value(SNAP_DEFAULT)).current;
+  const currentTranslateY = useRef(SNAP_DEFAULT);
+  const startDragY = useRef(SNAP_DEFAULT);
+
+  // Keep refs to snap anchors so PanResponder always uses fresh screen dimensions
+  const snapAnchors = useRef({
+    expanded: SNAP_EXPANDED,
+    half: SNAP_DEFAULT,
+    collapsed: SNAP_COLLAPSED,
+  });
+  snapAnchors.current = {
+    expanded: SNAP_EXPANDED,
+    half: SNAP_DEFAULT,
+    collapsed: SNAP_COLLAPSED,
+  };
 
   React.useEffect(() => {
-    const id = sheetHeight.addListener((value) => {
-      currentHeight.current = value.value;
+    const id = sheetTranslateY.addListener(({ value }) => {
+      currentTranslateY.current = value;
     });
-    return () => sheetHeight.removeListener(id);
-  }, [sheetHeight]);
+    return () => sheetTranslateY.removeListener(id);
+  }, [sheetTranslateY]);
 
-  const animateToHeight = (toValue: number) => {
-    Animated.spring(sheetHeight, {
+  const animateToTranslateY = (toValue: number) => {
+    Animated.spring(sheetTranslateY, {
       toValue,
-      useNativeDriver: false,
-      friction: 8,
-      tension: 65,
+      useNativeDriver: true,
+      stiffness: 280,
+      damping: 30,
+      mass: 0.85,
     }).start();
+  };
+
+  const animateToHeight = (targetHeight: number) => {
+    const targetY = Math.max(0, EXPANDED_HEIGHT - targetHeight);
+    animateToTranslateY(targetY);
   };
 
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_, gestureState) =>
-        Math.abs(gestureState.dy) > 4,
+      onMoveShouldSetPanResponder: (_, gestureState) => Math.abs(gestureState.dy) > 3,
+      onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
-        sheetHeight.stopAnimation((val) => {
-          startDragHeight.current = typeof val === 'number' ? val : currentHeight.current;
+        sheetTranslateY.stopAnimation((val) => {
+          startDragY.current = typeof val === 'number' ? val : currentTranslateY.current;
         });
       },
       onPanResponderMove: (_, gestureState) => {
-        // Dragging up (dy < 0) increases height; dragging down (dy > 0) decreases height
-        let newH = startDragHeight.current - gestureState.dy;
-        const minH = COLLAPSED_HEIGHT - 20;
-        const maxH = EXPANDED_HEIGHT + 20;
-        if (newH < minH) newH = minH;
-        if (newH > maxH) newH = maxH;
-        sheetHeight.setValue(newH);
+        const { expanded, collapsed } = snapAnchors.current;
+        let nextY = startDragY.current + gestureState.dy;
+        if (nextY < expanded - 16) nextY = expanded - 16;
+        if (nextY > collapsed + 16) nextY = collapsed + 16;
+        sheetTranslateY.setValue(nextY);
       },
       onPanResponderRelease: (_, gestureState) => {
-        // Tap gesture: cycle states (collapsed -> half -> expanded -> half)
-        if (Math.abs(gestureState.dy) < 8 && Math.abs(gestureState.dx) < 8) {
-          const current = currentHeight.current;
-          const isNearCollapsed = Math.abs(current - COLLAPSED_HEIGHT) < 40;
-          const isNearExpanded = Math.abs(current - EXPANDED_HEIGHT) < 40;
+        const { expanded, half, collapsed } = snapAnchors.current;
+        const current = currentTranslateY.current;
 
-          if (isNearCollapsed) {
-            animateToHeight(DEFAULT_HEIGHT);
-          } else if (isNearExpanded) {
-            animateToHeight(DEFAULT_HEIGHT);
+        // Tap gesture: cycle smoothly (collapsed -> half -> expanded -> half)
+        if (Math.abs(gestureState.dy) < 8 && Math.abs(gestureState.dx) < 8) {
+          const isNearCollapsed = Math.abs(current - collapsed) < 40;
+          const isNearExpanded = Math.abs(current - expanded) < 40;
+          if (isNearCollapsed || isNearExpanded) {
+            animateToTranslateY(half);
           } else {
-            animateToHeight(EXPANDED_HEIGHT);
+            animateToTranslateY(collapsed);
           }
           return;
         }
 
-        const current = currentHeight.current;
-        // Invert velocity: upward flick (vy < 0) increases height
-        const projected = current - gestureState.vy * 80;
-
-        let targetHeight = DEFAULT_HEIGHT;
-        if (gestureState.vy < -0.6) {
+        const projected = current + gestureState.vy * 90;
+        let targetY = half;
+        if (gestureState.vy < -0.45) {
           // Upward flick -> expand
-          targetHeight = current < DEFAULT_HEIGHT ? DEFAULT_HEIGHT : EXPANDED_HEIGHT;
-        } else if (gestureState.vy > 0.6) {
+          targetY = current > half ? half : expanded;
+        } else if (gestureState.vy > 0.45) {
           // Downward flick -> collapse
-          targetHeight = current > DEFAULT_HEIGHT ? DEFAULT_HEIGHT : COLLAPSED_HEIGHT;
+          targetY = current < half ? half : collapsed;
         } else {
-          // Snap to closest anchor
-          const distToExpanded = Math.abs(projected - EXPANDED_HEIGHT);
-          const distToHalf = Math.abs(projected - DEFAULT_HEIGHT);
-          const distToCollapsed = Math.abs(projected - COLLAPSED_HEIGHT);
-
-          if (distToCollapsed <= distToHalf && distToCollapsed <= distToExpanded) {
-            targetHeight = COLLAPSED_HEIGHT;
-          } else if (distToExpanded <= distToHalf && distToExpanded <= distToCollapsed) {
-            targetHeight = EXPANDED_HEIGHT;
+          const distExpanded = Math.abs(projected - expanded);
+          const distHalf = Math.abs(projected - half);
+          const distCollapsed = Math.abs(projected - collapsed);
+          if (distCollapsed <= distHalf && distCollapsed <= distExpanded) {
+            targetY = collapsed;
+          } else if (distExpanded <= distHalf && distExpanded <= distCollapsed) {
+            targetY = expanded;
           } else {
-            targetHeight = DEFAULT_HEIGHT;
+            targetY = half;
           }
         }
-
-        animateToHeight(targetHeight);
+        animateToTranslateY(targetY);
       },
     })
   ).current;
@@ -823,10 +917,26 @@ export default function ExploreScreen() {
             <Minus size={18} color="#000814" strokeWidth={2} />
           </TouchableOpacity>
           <View style={styles.zoomDivider} />
-          <TouchableOpacity style={styles.zoomButton} onPress={handleRecenter} activeOpacity={0.8}>
-            <LocateFixed size={18} color="#1A82FF" strokeWidth={2} />
+          <TouchableOpacity
+            style={styles.zoomButton}
+            onPress={handleRecenter}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Center on my location"
+          >
+            {isLocating ? (
+              <ActivityIndicator size="small" color="#1A82FF" />
+            ) : (
+              <LocateFixed size={18} color="#1A82FF" strokeWidth={2} />
+            )}
           </TouchableOpacity>
         </View>
+
+        {geoToast && (
+          <View style={[styles.geoToast, { top: Math.max(insets.top, 14) + 144 }]}>
+            <Text style={styles.geoToastText}>{geoToast}</Text>
+          </View>
+        )}
       </View>
 
       {/* ─── Map Search Bar & Filter Header (Figma: Map search bar and sort, 136px height) ─── */}
@@ -944,16 +1054,25 @@ export default function ExploreScreen() {
         </ScrollView>
       </View>
 
-      {/* ─── Bottom Sheet / Hover Cards (Figma: hover, height 520px) ── */}
+      {/* ─── Bottom Sheet / Hover Cards (GPU-accelerated translateY for smooth 60fps drag) ── */}
       <Animated.View
         style={[
           styles.bottomSheetContainer,
           {
-            height: sheetHeight,
+            height: EXPANDED_HEIGHT,
+            transform: [{ translateY: sheetTranslateY }],
           },
         ]}
       >
-        <View style={styles.dragArea} {...panResponder.panHandlers}>
+        <View
+          style={[
+            styles.dragArea,
+            Platform.OS === 'web'
+              ? ({ touchAction: 'none', userSelect: 'none', cursor: 'grab' } as any)
+              : null,
+          ]}
+          {...panResponder.panHandlers}
+        >
           <View style={styles.dragHandleContainer}>
             <View style={styles.dragHandle} />
           </View>
@@ -1367,8 +1486,29 @@ const styles = StyleSheet.create({
   dragArea: {
     width: '100%',
     alignItems: 'center',
-    paddingTop: 8,
-    paddingBottom: 6,
+    paddingTop: 10,
+    paddingBottom: 10,
+  },
+  geoToast: {
+    position: 'absolute',
+    left: 16,
+    right: 68,
+    backgroundColor: 'rgba(0, 8, 20, 0.92)',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    zIndex: 120,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  geoToastText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#FFFFFF',
   },
   dragHandleContainer: {
     width: 72,

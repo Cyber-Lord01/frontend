@@ -37,6 +37,6 @@ export interface LiveMapProps {
 export interface LiveMapHandle {
   zoomIn: () => void;
   zoomOut: () => void;
-  /** Flies to the user's GPS location, or fits all pins when GPS is unavailable */
-  recenter: () => void;
+  /** Flies to the user's GPS location (optionally updating it immediately), or fits all pins when GPS is unavailable */
+  recenter: (user?: { lat: number; lng: number } | null) => void;
 }

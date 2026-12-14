@@ -191,9 +191,13 @@ export function buildLiveMapHtml(channel: string): string {
     else if (d.type === 'zoomIn') map.zoomIn(1);
     else if (d.type === 'zoomOut') map.zoomOut(1);
     else if (d.type === 'recenter') {
+      if (d.user && valid(d.user)) {
+        state.user = d.user;
+        renderUser();
+      }
       if (valid(state.user)) {
         var z = Math.max(map.getZoom(), 15);
-        map.flyTo(visibleCenter(L.latLng(state.user.lat, state.user.lng), z), z, { duration: 0.8 });
+        map.flyTo(visibleCenter(L.latLng(state.user.lat, state.user.lng), z), z, { duration: 0.7 });
       } else { fitAll(true); }
     }
   }

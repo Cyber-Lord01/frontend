@@ -81,7 +81,8 @@ export const LiveMap = forwardRef<LiveMapHandle, LiveMapProps>(function LiveMap(
     () => ({
       zoomIn: () => send({ type: 'zoomIn' }),
       zoomOut: () => send({ type: 'zoomOut' }),
-      recenter: () => send({ type: 'recenter' }),
+      recenter: (freshUser?: { lat: number; lng: number } | null) =>
+        send({ type: 'recenter', user: freshUser ?? undefined }),
     }),
     [send]
   );
