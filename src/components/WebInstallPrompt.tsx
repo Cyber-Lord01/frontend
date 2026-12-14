@@ -17,10 +17,41 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
-const DISMISS_STORAGE_KEY = 'trend_pwa_dismissed_at';
+const DISMISS_STORAGE_KEY = 'trend_pwa_dismiss_v2';
 const INSTALLED_STORAGE_KEY = 'trend_pwa_installed';
-const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const DISMISS_COOLDOWN_MS = 3 * 60 * 60 * 1000; // 3 hours between reminders
+const MAX_DISMISSALS_PER_DAY = 4; // Up to 4 appearances per day until installed
 const SHOW_DELAY_MS = 4000;
+
+function getTodayKey(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+}
+
+interface DismissRecord {
+  day: string;
+  count: number;
+  lastDismissedAt: number;
+}
+
+function readDismissRecord(): DismissRecord | null {
+  try {
+    const raw = window.localStorage.getItem(DISMISS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed.day === 'string' &&
+      typeof parsed.count === 'number' &&
+      typeof parsed.lastDismissedAt === 'number'
+    ) {
+      return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
 
 // Capture beforeinstallprompt early at module load so we never miss it before React mounts
 let cachedInstallPrompt: BeforeInstallPromptEvent | null = null;
@@ -144,12 +175,10 @@ function isDismissedOrInstalled(): boolean {
   if (isStandalonePwa()) return true;
   try {
     if (window.localStorage.getItem(INSTALLED_STORAGE_KEY) === '1') return true;
-    const raw = window.localStorage.getItem(DISMISS_STORAGE_KEY);
-    if (raw) {
-      const ts = Number(raw);
-      if (Number.isFinite(ts) && Date.now() - ts < DISMISS_COOLDOWN_MS) {
-        return true;
-      }
+    const rec = readDismissRecord();
+    if (rec && rec.day === getTodayKey()) {
+      if (rec.count >= MAX_DISMISSALS_PER_DAY) return true;
+      if (Date.now() - rec.lastDismissedAt < DISMISS_COOLDOWN_MS) return true;
     }
   } catch {
     // ignore storage errors
@@ -275,7 +304,15 @@ export const WebInstallPrompt: React.FC = () => {
 
   const handleDismiss = useCallback(() => {
     try {
-      window.localStorage.setItem(DISMISS_STORAGE_KEY, String(Date.now()));
+      const today = getTodayKey();
+      const prev = readDismissRecord();
+      const nextCount = prev && prev.day === today ? prev.count + 1 : 1;
+      const nextRecord: DismissRecord = {
+        day: today,
+        count: nextCount,
+        lastDismissedAt: Date.now(),
+      };
+      window.localStorage.setItem(DISMISS_STORAGE_KEY, JSON.stringify(nextRecord));
     } catch {
       // ignore
     }
