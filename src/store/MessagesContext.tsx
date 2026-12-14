@@ -195,7 +195,7 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } catch {
         // Non-fatal background sync
       }
-    }, 20000);
+    }, 8000);
     return () => clearInterval(timer);
   }, [profileData?.isLoggedIn]);
 
@@ -390,11 +390,12 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             }
             const sendRes = await trendApi.messages.send({
               to: actualConvId,
-              body: message.text || previewText,
+              body: message.text || '',
               media_url: mediaUrl,
             });
             if (sendRes.ok) {
               sentToBackend = true;
+              fetchMessages(actualConvId).catch(() => {});
             }
           }
         } catch {
@@ -402,8 +403,8 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
       }
 
-      // If sent by user while offline/guest, simulate realistic salon specialist response using functional state updates
-      if (message.sender !== 'salon' && !sentToBackend) {
+      // Only simulate salon reply for unauthenticated preview/guest sessions
+      if (message.sender !== 'salon' && !sentToBackend && !profileData?.isLoggedIn) {
         setTimeout(() => {
           const userLower = (message.text || '').toLowerCase();
           let salonReply =
@@ -469,25 +470,41 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [conversations, getConversation, messagesMap, saveState]
   );
 
+  const cachedUserIdRef = React.useRef<string | null>(null);
+
   const fetchMessages = useCallback(async (conversationId: string) => {
-    if (!conversationId || conversationId.startsWith('c') && conversationId.length <= 3) return;
+    if (!conversationId || (conversationId.startsWith('c') && conversationId.length <= 3)) return;
     try {
       const token = await getAuthToken();
       if (!token) return;
+      if (!cachedUserIdRef.current) {
+        const meRes = await trendApi.auth.me().catch(() => null);
+        const meId = meRes?.ok ? String(meRes.data?.id || meRes.data?.user?.id || '') : '';
+        if (meId) cachedUserIdRef.current = meId;
+      }
       const res = await trendApi.messages.list(conversationId);
       if (!res.ok || !res.data) return;
       const rows = extractArray<any>(res.data, ['messages']);
-      if (rows.length === 0) return;
-      const mapped: MessageItem[] = rows.map((m: any, idx: number) => ({
-        id: String(m.id || `msg_${idx}`),
-        type: m.media_url ? 'image' : 'text',
-        text: m.body || undefined,
-        image: m.media_url ? { uri: m.media_url } : undefined,
-        sender: String(m.sender_id) === String(conversationId) ? 'salon' : 'user',
-        time: m.created_at
-          ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          : formatCurrentTime(),
-      }));
+      const myId = cachedUserIdRef.current;
+      const mapped: MessageItem[] = rows.map((m: any, idx: number) => {
+        const hasMedia = typeof m.media_url === 'string' && m.media_url.trim().length > 0;
+        const rawBody = typeof m.body === 'string' ? m.body.trim() : '';
+        const cleanCaption =
+          hasMedia && (rawBody === 'Photo' || rawBody === '📷 Photo') ? '' : rawBody;
+        const isMe = myId
+          ? String(m.sender_id || '') === myId
+          : String(m.sender_id || '') !== String(conversationId);
+        return {
+          id: String(m.id || `msg_${idx}`),
+          type: hasMedia ? 'image' : 'text',
+          text: cleanCaption || undefined,
+          image: hasMedia ? { uri: m.media_url.trim() } : undefined,
+          sender: isMe ? 'user' : 'salon',
+          time: m.created_at
+            ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : formatCurrentTime(),
+        };
+      });
       setMessagesMap((prev) => {
         const next = { ...prev, [conversationId]: mapped };
         AsyncStorage.setItem(MESSAGES_STORAGE_KEY, JSON.stringify(next)).catch(() => {});

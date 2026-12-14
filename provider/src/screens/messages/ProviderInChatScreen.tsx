@@ -122,8 +122,8 @@ export function ProviderInChatScreen() {
     fromNewChat?: string;
   }>();
 
-  const { getConversation, sendMessage, markAsRead } = useProviderMessagesStore();
-  const { updateLastMessage } = useMessagesStore();
+  const { getConversation, fetchMessages, sendMessage, markAsRead } = useProviderMessagesStore();
+  const { updateLastMessage, markConversationRead } = useMessagesStore();
   const targetName = params.name || params.recipientName;
   const targetId = params.id || targetName || '1';
   const conversation = getConversation(targetId, {
@@ -134,6 +134,7 @@ export function ProviderInChatScreen() {
   const firstName = clientName.split(' ')[0] || conversation.firstName;
   const avatarSource = conversation.avatar;
   const messages = conversation.messages;
+  const [isInitialLoading, setIsInitialLoading] = useState(messages.length === 0);
 
   const handleBack = useCallback(() => {
     Keyboard.dismiss();
@@ -154,7 +155,26 @@ export function ProviderInChatScreen() {
 
   useEffect(() => {
     markAsRead(conversation.id);
-  }, [conversation.id]);
+    markConversationRead(conversation.id);
+    let active = true;
+    fetchMessages(conversation.id, { name: targetName, role: params.role })
+      .finally(() => {
+        if (active) setIsInitialLoading(false);
+      });
+    const poll = setInterval(() => {
+      fetchMessages(conversation.id, { name: targetName, role: params.role }).catch(() => {});
+    }, 3500);
+    return () => {
+      active = false;
+      clearInterval(poll);
+    };
+  }, [conversation.id, targetName, params.role, fetchMessages, markAsRead, markConversationRead]);
+
+  useEffect(() => {
+    if (messages.length > 0) {
+      setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 80);
+    }
+  }, [messages.length]);
 
   const [inputText, setInputText] = useState(params.prefilledMessage || params.initialMessage || '');
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
@@ -180,13 +200,19 @@ export function ProviderInChatScreen() {
 
   const handleOpenPhotoSheet = () => {
     Keyboard.dismiss();
+    if (Platform.OS === 'web') {
+      handleChoosePhotos();
+      return;
+    }
     setPhotoSheetVisible(true);
   };
 
   const handleSendImage = (imageSource: any) => {
     triggerLightHaptic();
-    sendMessage(conversation.id, '', 'image', imageSource);
-    updateLastMessage(conversation.id, 'Photo');
+    const caption = inputText.trim();
+    if (caption) setInputText('');
+    sendMessage(conversation.id, caption, 'image', imageSource);
+    updateLastMessage(conversation.id, caption || 'Photo');
     setTimeout(() => {
       scrollViewRef.current?.scrollToEnd({ animated: true });
     }, 120);
@@ -216,14 +242,16 @@ export function ProviderInChatScreen() {
   const handleChoosePhotos = async () => {
     setPhotoSheetVisible(false);
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert('Permission Denied', 'Photo library permission is required to choose photos.');
-        return;
+      if (Platform.OS !== 'web') {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          Alert.alert('Permission Denied', 'Photo library permission is required to choose photos.');
+          return;
+        }
       }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
+        allowsEditing: Platform.OS !== 'web',
         quality: 0.85,
       });
       if (!result.canceled && result.assets && result.assets.length > 0) {
@@ -359,7 +387,7 @@ export function ProviderInChatScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
         >
-          {messages.length === 0 ? (
+          {messages.length === 0 && !isInitialLoading ? (
             /* ── 1:1 Figma Empty Message In-Chat State ── */
             <View style={styles.emptyStateContainer}>
               <View style={styles.illustrationFrame}>
@@ -415,7 +443,27 @@ export function ProviderInChatScreen() {
                           style={styles.photoMessage}
                           resizeMode="cover"
                         />
-                        <Text style={styles.photoTimeText}>{item.time}</Text>
+                        {!!item.text && (
+                          <View
+                            style={[
+                              styles.messageBubble,
+                              isOutgoing ? styles.bubbleRight : styles.bubbleLeft,
+                              { marginTop: 6 },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.messageText,
+                                isOutgoing ? styles.messageTextRight : styles.messageTextLeft,
+                              ]}
+                            >
+                              {item.text}
+                            </Text>
+                          </View>
+                        )}
+                        <Text style={styles.photoTimeText}>
+                          {item.pending ? 'Sending...' : item.time}
+                        </Text>
                       </TouchableOpacity>
                     </View>
                   );

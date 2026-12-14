@@ -106,9 +106,14 @@ export const InChatScreen = () => {
   };
 
   useEffect(() => {
+    if (!resolvedConvId) return;
     markAsRead(resolvedConvId);
     fetchMessages(resolvedConvId);
     scrollToBottom(200);
+    const poll = setInterval(() => {
+      fetchMessages(resolvedConvId).catch(() => {});
+    }, 3500);
+    return () => clearInterval(poll);
   }, [resolvedConvId, markAsRead, fetchMessages]);
 
   // Scroll to bottom when new messages arrive
@@ -330,6 +335,13 @@ export const InChatScreen = () => {
                         resizeMode="cover"
                       />
                     </TouchableOpacity>
+                    {!!msg.text && (
+                      <View style={[styles.outgoingBubbleWrapper, { marginTop: 4 }]}>
+                        <View style={styles.outgoingBubble}>
+                          <Text style={styles.outgoingText}>{msg.text}</Text>
+                        </View>
+                      </View>
+                    )}
                     <Text style={styles.outgoingTime}>{msg.time}</Text>
                   </View>
                 );
@@ -403,7 +415,33 @@ export const InChatScreen = () => {
               );
             }
 
-            // ── Incoming (Salon) Messages ──
+            // ── Incoming (Salon / Support) Messages ──
+            if (msg.type === 'image' && msg.image) {
+              return (
+                <View key={msg.id} style={styles.incomingMessageContainer}>
+                  <TouchableOpacity
+                    style={styles.outgoingPhotoWrapper}
+                    activeOpacity={0.9}
+                    onPress={() => openImagePreview(msg.image, 'Shared Image')}
+                  >
+                    <SafeImage
+                      source={msg.image}
+                      style={styles.sharedPhoto}
+                      resizeMode="cover"
+                    />
+                  </TouchableOpacity>
+                  {!!msg.text && (
+                    <View style={[styles.incomingBubbleWrapper, { marginTop: 4 }]}>
+                      <View style={styles.incomingBubble}>
+                        <Text style={styles.incomingText}>{msg.text}</Text>
+                      </View>
+                    </View>
+                  )}
+                  <Text style={styles.incomingTime}>{msg.time}</Text>
+                </View>
+              );
+            }
+
             if (msg.type === 'serviceCard' && msg.serviceCard) {
               const card = msg.serviceCard;
               return (

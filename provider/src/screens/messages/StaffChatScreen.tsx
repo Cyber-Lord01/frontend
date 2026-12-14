@@ -127,6 +127,10 @@ export function StaffChatScreen() {
 
   useEffect(() => {
     fetchMessages(convId, params.participantId).catch(() => {});
+    const poll = setInterval(() => {
+      fetchMessages(convId, params.participantId).catch(() => {});
+    }, 3500);
+    return () => clearInterval(poll);
   }, [convId, params.participantId, fetchMessages]);
 
   const [inputText, setInputText] = useState('');
@@ -200,14 +204,16 @@ export function StaffChatScreen() {
   const handleChoosePhotos = async () => {
     setPhotoSheetVisible(false);
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert('Permission Denied', 'Photo library permission is required to choose photos.');
-        return;
+      if (Platform.OS !== 'web') {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          Alert.alert('Permission Denied', 'Photo library permission is required to choose photos.');
+          return;
+        }
       }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
+        allowsEditing: Platform.OS !== 'web',
         quality: 0.85,
       });
       if (!result.canceled && result.assets && result.assets.length > 0) {
@@ -321,6 +327,13 @@ export function StaffChatScreen() {
                         resizeMode="cover"
                       />
                     </TouchableOpacity>
+                    {!!msg.text && msg.text !== 'Photo' && (
+                      <View style={[styles.bubbleBase, isMe ? styles.bubbleMe : styles.bubbleOther, { marginTop: 4 }]}>
+                        <Text style={[styles.bubbleText, isMe ? styles.bubbleTextMe : styles.bubbleTextOther]}>
+                          {msg.text}
+                        </Text>
+                      </View>
+                    )}
                     <Text style={styles.messageTimeCaption}>{msg.time}</Text>
                   </View>
                 );

@@ -80,7 +80,7 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     hydrate();
     const timer = setInterval(() => {
       syncRemote();
-    }, 20000);
+    }, 8000);
     return () => {
       isMounted = false;
       clearInterval(timer);
