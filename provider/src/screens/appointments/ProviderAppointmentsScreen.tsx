@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { DommyLoader } from '../../components/DommyLoader';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
+import { SmoothFadeIn, SmoothListSkeleton } from '../../components/ui/MotionPrimitives';
 import {
   PRICE_STEPS,
   ProviderAppointmentFilterModal,
@@ -198,6 +199,16 @@ export const ProviderAppointmentsScreen: React.FC = () => {
     safeRouter.replace('/dashboard');
   };
 
+  const [initialLoading, setInitialLoading] = useState(appointments.length === 0);
+  useEffect(() => {
+    if (appointments.length > 0) {
+      setInitialLoading(false);
+      return;
+    }
+    const t = setTimeout(() => setInitialLoading(false), 700);
+    return () => clearTimeout(t);
+  }, [appointments.length]);
+
   useEffect(() => {
     const onBackPress = () => {
       handleBackToDashboard();
@@ -302,7 +313,9 @@ export const ProviderAppointmentsScreen: React.FC = () => {
 
         {/* ── Appointment Cards List ── */}
         <View style={styles.appointmentsList}>
-          {filteredAppointments.length > 0 ? (
+          {initialLoading && filteredAppointments.length === 0 ? (
+            <SmoothListSkeleton count={3} variant="row" />
+          ) : filteredAppointments.length > 0 ? (
             filteredAppointments.map((item) => {
               const itemCreatedAt = item.createdAt ?? mountTimeRef.current;
               const liveCountdown = formatPendingCountdown(itemCreatedAt, nowMs);

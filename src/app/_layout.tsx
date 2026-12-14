@@ -140,7 +140,8 @@ export default function RootLayout() {
                 <Stack
                   screenOptions={{
                     headerShown: false, // We use our own custom headers
-                    animation: 'none', // Instant navigation across the platform (never slides right/left when clicked)
+                    animation: 'fade',
+                    animationDuration: 180,
                     navigationBarColor: '#FFFFFF',
                     navigationBarTranslucent: false,
                     contentStyle: { backgroundColor: '#FFFFFF' },

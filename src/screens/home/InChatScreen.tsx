@@ -24,6 +24,7 @@ import {
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { SafeImage } from '../../components/ui/SafeImage';
+import { UploadProgressBar } from '../../components/ui/MotionPrimitives';
 import { previewStore } from '../../utils/previewStore';
 import {
   useMessagesContext,
@@ -68,6 +69,7 @@ export const InChatScreen = () => {
   const params = useLocalSearchParams<{ id?: string; name?: string; salonId?: string }>();
   const insets = useSafeAreaInsets();
   const [inputText, setInputText] = useState('');
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
 
   const {
@@ -180,12 +182,17 @@ export const InChatScreen = () => {
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const photoUri = result.assets[0].uri;
-        await sendMessage(resolvedConvId, {
-          image: { uri: photoUri },
-          sender: 'user',
-          type: 'image',
-        });
-        scrollToBottom(50);
+        setIsUploadingPhoto(true);
+        try {
+          await sendMessage(resolvedConvId, {
+            image: { uri: photoUri },
+            sender: 'user',
+            type: 'image',
+          });
+          scrollToBottom(50);
+        } finally {
+          setIsUploadingPhoto(false);
+        }
       }
     } catch (e) {
       console.warn('Image picker error:', e);
@@ -208,12 +215,17 @@ export const InChatScreen = () => {
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const photoUri = result.assets[0].uri;
-        await sendMessage(resolvedConvId, {
-          image: { uri: photoUri },
-          sender: 'user',
-          type: 'image',
-        });
-        scrollToBottom(50);
+        setIsUploadingPhoto(true);
+        try {
+          await sendMessage(resolvedConvId, {
+            image: { uri: photoUri },
+            sender: 'user',
+            type: 'image',
+          });
+          scrollToBottom(50);
+        } finally {
+          setIsUploadingPhoto(false);
+        }
       }
     } catch (e) {
       console.warn('Camera error:', e);
@@ -510,6 +522,12 @@ export const InChatScreen = () => {
             );
           })}
         </ScrollView>
+
+        <UploadProgressBar
+          visible={isUploadingPhoto}
+          label="Uploading photo..."
+          style={{ marginHorizontal: 16, marginBottom: 6 }}
+        />
 
         {/* ─── Bottom Message Input Bar (Figma: height 64px, padding: 8px 16px) ─── */}
         <View

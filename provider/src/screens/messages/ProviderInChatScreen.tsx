@@ -25,6 +25,7 @@ import { useMessagesStore } from '../../context/MessagesContext';
 import { useProviderMessagesStore } from '../../store/providerMessagesStore';
 import { previewStore } from '../../utils/previewStore';
 import { triggerLightHaptic } from '../../utils/haptics';
+import { UploadProgressBar } from '../../components/ui/MotionPrimitives';
 
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
@@ -135,6 +136,7 @@ export function ProviderInChatScreen() {
   const avatarSource = conversation.avatar;
   const messages = conversation.messages;
   const [isInitialLoading, setIsInitialLoading] = useState(messages.length === 0);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
 
   const handleBack = useCallback(() => {
     Keyboard.dismiss();
@@ -207,15 +209,20 @@ export function ProviderInChatScreen() {
     setPhotoSheetVisible(true);
   };
 
-  const handleSendImage = (imageSource: any) => {
+  const handleSendImage = async (imageSource: any) => {
     triggerLightHaptic();
     const caption = inputText.trim();
     if (caption) setInputText('');
-    sendMessage(conversation.id, caption, 'image', imageSource);
-    updateLastMessage(conversation.id, caption || 'Photo');
-    setTimeout(() => {
-      scrollViewRef.current?.scrollToEnd({ animated: true });
-    }, 120);
+    setIsUploadingPhoto(true);
+    try {
+      await Promise.resolve(sendMessage(conversation.id, caption, 'image', imageSource));
+      updateLastMessage(conversation.id, caption || 'Photo');
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 120);
+    } finally {
+      setTimeout(() => setIsUploadingPhoto(false), 350);
+    }
   };
 
   const handleOpenCamera = async () => {
@@ -556,6 +563,12 @@ export function ProviderInChatScreen() {
             </View>
           )}
         </ScrollView>
+
+        <UploadProgressBar
+          visible={isUploadingPhoto}
+          label="Uploading photo..."
+          style={{ marginHorizontal: 16, marginBottom: 6 }}
+        />
 
         {/* ── Bottom Message Input Bar (height: 64px, 1:1 Figma) ── */}
         <View

@@ -39,6 +39,7 @@ import { shareStore } from '../../utils/shareStore';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 import { formatDisplayLocation } from '../../utils/locationFormatter';
 import { useLiveCatalog } from '../../hooks/useLiveCatalog';
+import { SmoothFadeIn, SmoothListSkeleton } from '../../components/ui/MotionPrimitives';
 
 interface SalonListingScreenProps {
   categoryId?: string;
@@ -327,7 +328,7 @@ export const SalonListingScreen: React.FC<SalonListingScreenProps> = ({
     });
   };
 
-  const { salons: liveSalons } = useLiveCatalog();
+  const { salons: liveSalons, isLoading: catalogLoading } = useLiveCatalog();
 
   // 100% Real backend salons ONLY, filtered by tapped category/service when applicable
   const allSalons = useMemo(() => {
@@ -484,17 +485,21 @@ export const SalonListingScreen: React.FC<SalonListingScreenProps> = ({
           )}
         </View>
 
-        {filteredSalons.length > 0 ? (
-          filteredSalons.map((salon) => (
-            <SalonCardItem
-              key={salon.id}
-              salon={salon}
-              serviceId={serviceId}
-              serviceName={serviceName}
-              categoryId={categoryId}
-              gender={gender}
-            />
-          ))
+        {catalogLoading && filteredSalons.length === 0 ? (
+          <SmoothListSkeleton count={4} variant="card" />
+        ) : filteredSalons.length > 0 ? (
+          <SmoothFadeIn style={{ gap: 24 }}>
+            {filteredSalons.map((salon) => (
+              <SalonCardItem
+                key={salon.id}
+                salon={salon}
+                serviceId={serviceId}
+                serviceName={serviceName}
+                categoryId={categoryId}
+                gender={gender}
+              />
+            ))}
+          </SmoothFadeIn>
         ) : (
           <View style={styles.emptyContainer}>
             <View style={styles.emptyIconCircle}>

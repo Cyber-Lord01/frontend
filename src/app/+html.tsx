@@ -26,6 +26,42 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <ScrollViewStyleReset />
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+              html, body {
+                scroll-behavior: smooth;
+                -webkit-font-smoothing: antialiased;
+                -moz-osx-font-smoothing: grayscale;
+                -webkit-tap-highlight-color: transparent;
+                overscroll-behavior-y: contain;
+              }
+              /* Tactile press-scale & smooth micro-transitions on interactive web controls */
+              [role="button"], button, a {
+                transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                            opacity 160ms ease,
+                            background-color 180ms ease,
+                            border-color 180ms ease,
+                            box-shadow 180ms ease;
+              }
+              [role="button"]:active, button:active {
+                transform: scale(0.975);
+              }
+              input, textarea {
+                transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+              }
+              @keyframes trendFadeIn {
+                from { opacity: 0; transform: translateY(4px); }
+                to { opacity: 1; transform: translateY(0); }
+              }
+              @media (prefers-reduced-motion: reduce) {
+                html, body { scroll-behavior: auto; }
+                [role="button"], button, a, input, textarea { transition: none !important; }
+                [role="button"]:active, button:active { transform: none !important; }
+              }
+            `,
+          }}
+        />
       </head>
       <body>{children}</body>
     </html>

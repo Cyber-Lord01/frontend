@@ -30,6 +30,7 @@ import { SafeImage } from '../components/ui/SafeImage';
 import { NativeDockSpacer } from '../components/ui/NativeDockSpacer';
 import { previewStore } from '../utils/previewStore';
 import { useLiveCatalog } from '../hooks/useLiveCatalog';
+import { SmoothListSkeleton } from '../components/ui/MotionPrimitives';
 import { searchHistoryStore } from '../utils/searchHistoryStore';
 import { trackSearch } from '../utils/analytics';
 
@@ -493,7 +494,7 @@ export default function SearchScreen() {
     }
   }, [params.q]);
 
-  const { feedCards: liveFeedCards, salons: liveSalons } = useLiveCatalog();
+  const { feedCards: liveFeedCards, salons: liveSalons, isLoading: catalogLoading } = useLiveCatalog();
 
   const liveSearchCatalog = useMemo<
     Array<SearchItem & { salonId?: string; salonName?: string; images?: string[] }>
@@ -787,7 +788,11 @@ export default function SearchScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
       >
-        {isSearching ? (
+        {catalogLoading && liveSalons.length === 0 ? (
+          <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+            <SmoothListSkeleton count={4} variant="row" />
+          </View>
+        ) : isSearching ? (
           isNotFound ? (
             /* ─── Search Not Found State (Figma: Error search 1:1) ─── */
             <View style={styles.notFoundContainer}>

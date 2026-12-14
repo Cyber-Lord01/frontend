@@ -29,6 +29,7 @@ import { Check } from 'lucide-react-native';
 import { colors, typography, spacing } from '../../constants/theme';
 import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { ShakeOnError } from '../../components/ui/MotionPrimitives';
 import { SocialAuthSection } from '../../components/SocialAuthSection';
 import { AuthFooter } from '../../components/AuthFooter';
 import { trendApi } from '../../api/trendApi';
@@ -340,7 +341,8 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
             </Text>
           </View>
 
-          {/* ─── Username or Phone Number Field ─────────────────────────── */}
+          {/* ─── Username & Password Fields (with tactile error shake) ─── */}
+          <ShakeOnError trigger={usernameError || passwordError}>
           <FormInput
             label="Username or Phone Number"
             value={usernameOrPhone}
@@ -380,6 +382,7 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
             touched={passwordTouched}
             onBlur={handlePasswordBlur}
           />
+          </ShakeOnError>
 
           {/* ─── Save Logins Checkbox & Forgotten Password Link Row ────── */}
           <View style={styles.optionsRow}>
@@ -410,7 +413,8 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
           <PrimaryButton
             title={isSubmitting ? 'Signing in...' : 'Sign In'}
             onPress={handleSignIn}
-            disabled={!formValid || isSubmitting}
+            loading={isSubmitting}
+            disabled={!formValid}
           />
 
           {/* ─── Social Login ───────────────────────────────────────────── */}

@@ -14,8 +14,16 @@
  *   />
  */
 
-import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, ViewStyle, View } from 'react-native';
+import React, { useRef } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  ViewStyle,
+  View,
+} from 'react-native';
 import { colors, typography, radius, spacing, shadows } from '../constants/theme';
 import { useSingleFlight, LOCK_SAFETY_TIMEOUT_MS } from '../utils/safeNavigation';
 
@@ -26,6 +34,8 @@ interface PrimaryButtonProps {
   onPress: () => void;
   /** Whether the button is disabled (greyed out) */
   disabled?: boolean;
+  /** Shows an inline morphing spinner inside the button while an action is running */
+  loading?: boolean;
   /** Optional style overrides for the button container */
   style?: ViewStyle;
   /** Guards onPress with a synchronous ref lock so rapid double-taps run once (default: true) */
@@ -38,29 +48,61 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
   title,
   onPress,
   disabled = false,
+  loading = false,
   style,
   singleFlight = true,
   lockMs = LOCK_SAFETY_TIMEOUT_MS,
 }) => {
   const guardedOnPress = useSingleFlight(onPress, lockMs);
   const safeOnPress = singleFlight ? guardedOnPress : onPress;
+  const scale = useRef(new Animated.Value(1)).current;
+  const isDisabled = disabled || loading;
+
+  const handlePressIn = () => {
+    if (isDisabled) return;
+    Animated.spring(scale, {
+      toValue: 0.97,
+      useNativeDriver: true,
+      speed: 35,
+      bounciness: 4,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(scale, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 28,
+      bounciness: 6,
+    }).start();
+  };
 
   return (
-    <View style={styles.container}>
+    <Animated.View style={[styles.container, { transform: [{ scale }] }]}>
       {/* ─── Button ───────────────────────────────────────────────────── */}
       <TouchableOpacity
         style={[
           styles.button,
-          disabled && styles.buttonDisabled,
+          disabled && !loading && styles.buttonDisabled,
+          loading && styles.buttonLoading,
           style,
         ]}
         onPress={safeOnPress}
-        disabled={disabled}
-        activeOpacity={0.8}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        disabled={isDisabled}
+        activeOpacity={0.85}
       >
-        <Text style={[styles.buttonText, disabled && styles.buttonTextDisabled]}>{title}</Text>
+        {loading ? (
+          <View style={styles.loadingRow}>
+            <ActivityIndicator size="small" color="#FFFFFF" />
+            <Text style={styles.buttonText}>{title}</Text>
+          </View>
+        ) : (
+          <Text style={[styles.buttonText, disabled && styles.buttonTextDisabled]}>{title}</Text>
+        )}
       </TouchableOpacity>
-    </View>
+    </Animated.View>
   );
 };
 
@@ -86,6 +128,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#F7F7F9',
     shadowOpacity: 0,
     elevation: 0,
+  },
+  buttonLoading: {
+    opacity: 0.9,
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
   },
   buttonText: {
     ...typography.button,
