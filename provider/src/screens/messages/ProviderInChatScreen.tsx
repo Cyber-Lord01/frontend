@@ -147,7 +147,7 @@ export function ProviderInChatScreen() {
   }, [safeRouter, params.fromNewChat]);
 
   const safeAvatarSource = useMemo(() => {
-    if (!avatarSource) return require('../../../assets/images/messages/lara_olapade.jpg');
+    if (!avatarSource) return null;
     if (typeof avatarSource === 'string') return { uri: avatarSource };
     return avatarSource;
   }, [avatarSource]);
@@ -313,11 +313,19 @@ export function ProviderInChatScreen() {
           {/* Profile and Name (Display Only) */}
           <View style={styles.profileRow}>
             {/* Ellipse 194 (40x40px avatar) */}
-            <Image
-              source={safeAvatarSource}
-              style={styles.avatarImage}
-              resizeMode="cover"
-            />
+            {safeAvatarSource ? (
+              <Image
+                source={safeAvatarSource}
+                style={styles.avatarImage}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={[styles.avatarImage, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '600' }}>
+                  {(conversation.name || 'C').trim().charAt(0).toUpperCase()}
+                </Text>
+              </View>
+            )}
 
             {/* Name & Role/Status Text Block */}
             <View style={styles.profileTextCol}>

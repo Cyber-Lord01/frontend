@@ -34,163 +34,7 @@ export interface ProviderConversation {
   messages: ChatMessage[];
 }
 
-const GODWIN_CONVERSATION: ChatMessage[] = [
-  {
-    id: 'm1',
-    type: 'text',
-    sender: 'customer',
-    text: 'Hello this is Fabulous',
-    time: '12:04',
-  },
-  {
-    id: 'm2',
-    type: 'text',
-    sender: 'provider',
-    text: 'Hi there!! This is luminous Lux, how can we be of help?',
-    time: '12:05',
-  },
-  {
-    id: 'm3',
-    type: 'text',
-    sender: 'customer',
-    text: 'Thanks, please i would love the following service, is it available?',
-    time: '12:04',
-  },
-  {
-    id: 'm4',
-    type: 'image',
-    sender: 'customer',
-    image: require('../../assets/images/profile/4538d4759870466dd05509849b26c4b0b111d827.jpg'),
-    time: '12:04',
-  },
-  {
-    id: 'm5',
-    type: 'text',
-    sender: 'provider',
-    text: 'Yes, we do.',
-    time: '12:04',
-  },
-  {
-    id: 'm6',
-    type: 'serviceCard',
-    sender: 'provider',
-    serviceCard: {
-      title: 'Clove Pattern',
-      image: require('../../assets/images/profile/4538d4759870466dd05509849b26c4b0b111d827.jpg'),
-      duration: '1hr',
-      rating: '4.8',
-      reviewsCount: '(120)',
-      price: '₦14,200',
-    },
-    time: '12:04',
-  },
-];
-
-const LARA_CONVERSATION: ChatMessage[] = [
-  {
-    id: 'l1',
-    type: 'text',
-    sender: 'customer',
-    text: 'Hello, do you have any opening for hair styling today?',
-    time: '12:08',
-  },
-  {
-    id: 'l2',
-    type: 'text',
-    sender: 'provider',
-    text: 'Hi Lara! Yes, we have an open slot at 2:00 PM with our senior specialist.',
-    time: '12:09',
-  },
-  {
-    id: 'l3',
-    type: 'text',
-    sender: 'customer',
-    text: 'Lorem ipsum dolor sit amet cons...',
-    time: '12:11',
-  },
-];
-
-const CHISOM_CONVERSATION: ChatMessage[] = [
-  {
-    id: 'c1',
-    type: 'text',
-    sender: 'customer',
-    text: 'Hello, can I book a nail session for tomorrow afternoon?',
-    time: '11:45',
-  },
-  {
-    id: 'c2',
-    type: 'text',
-    sender: 'provider',
-    text: 'Sure Chisom! Bisola is available from 1:00 PM to 4:00 PM.',
-    time: '11:52',
-  },
-  {
-    id: 'c3',
-    type: 'text',
-    sender: 'customer',
-    text: 'Lorem ipsum dolor sit amet cons...',
-    time: '12:11',
-  },
-];
-
-const DEFAULT_CONVERSATIONS: ProviderConversation[] = [
-  {
-    id: '1',
-    name: 'Godwin Thomas',
-    firstName: 'Godwin',
-    role: 'Customer',
-    avatar: require('../../assets/images/messages/godwin_thomas.jpg'),
-    lastMessage: 'Hello this is luminious looks and...',
-    time: '12:11',
-    unreadCount: 1,
-    messages: GODWIN_CONVERSATION,
-  },
-  {
-    id: '2',
-    name: 'Lara Olapade',
-    firstName: 'Lara',
-    role: 'Customer',
-    avatar: require('../../assets/images/messages/lara_olapade.jpg'),
-    lastMessage: 'Lorem ipsum dolor sit amet cons...',
-    time: '12:11',
-    unreadCount: 0,
-    messages: LARA_CONVERSATION,
-  },
-  {
-    id: '3',
-    name: 'Chisom Emanuella',
-    firstName: 'Chisom',
-    role: 'Customer',
-    avatar: require('../../assets/images/messages/chisom_emanuella.jpg'),
-    lastMessage: 'Lorem ipsum dolor sit amet cons...',
-    time: '12:11',
-    unreadCount: 0,
-    messages: CHISOM_CONVERSATION,
-  },
-  {
-    id: 'staff-6',
-    name: 'Chidinma Okafor',
-    firstName: 'Chidinma',
-    role: 'Nail Artist',
-    avatar: require('../../assets/images/profile/1007605322.jpg'),
-    lastMessage: '',
-    time: '12:00',
-    unreadCount: 0,
-    messages: [], // Empty state shows "Message Chidinma" 1:1 with Figma
-  },
-  {
-    id: 'jude',
-    name: 'Jude Fabulous',
-    firstName: 'Jude',
-    role: 'Customer',
-    avatar: require('../../assets/images/appointments/jude_fabulous.png'),
-    lastMessage: '',
-    time: '12:00',
-    unreadCount: 0,
-    messages: [], // New conversation triggers empty in-chat state 1:1 with Figma
-  },
-];
+const DEFAULT_CONVERSATIONS: ProviderConversation[] = [];
 
 let conversationsState: ProviderConversation[] = [...DEFAULT_CONVERSATIONS];
 const listeners = new Set<() => void>();
@@ -208,7 +52,7 @@ export const providerMessagesStore = {
     idOrName?: string,
     meta?: { name?: string; role?: string; avatar?: any }
   ): ProviderConversation => {
-    if (!idOrName && !meta?.name) return conversationsState[0];
+    if (!idOrName && !meta?.name) return conversationsState[0] || { id: '', name: 'Messages', firstName: 'Messages', role: 'Customer', avatar: null, lastMessage: '', time: '', unreadCount: 0, messages: [] };
     const query = (idOrName || '').toLowerCase().trim();
     const queryName = meta?.name ? meta.name.toLowerCase().trim() : '';
 
@@ -240,7 +84,7 @@ export const providerMessagesStore = {
       name: resolvedName,
       firstName: resolvedName.split(' ')[0] || resolvedName,
       role: meta?.role || 'Customer',
-      avatar: meta?.avatar || require('../../assets/images/profile/1007605322.jpg'),
+      avatar: meta?.avatar || null,
       lastMessage: '',
       time: 'Just now',
       unreadCount: 0,
@@ -316,7 +160,7 @@ export const providerMessagesStore = {
         name: idOrName,
         firstName: idOrName.split(' ')[0] || idOrName,
         role: 'Customer',
-        avatar: require('../../assets/images/appointments/jude_fabulous.png'),
+        avatar: null,
         lastMessage: text,
         time: timeStr,
         unreadCount: 0,

@@ -254,19 +254,7 @@ export const SuccessfulBookingDetailScreen = () => {
           <View style={styles.serviceInfoRow}>
             {/* Service Image Frame (88×88px, borderRadius 24px) */}
             <SafeImage
-              source={
-                params.image ||
-                params.serviceImage ||
-                ((serviceName.toLowerCase().includes('almond') || (serviceName.toLowerCase().includes('green') && serviceName.toLowerCase().includes('acrylic')))
-                  ? require('../../../assets/images/profile/4538d4759870466dd05509849b26c4b0b111d827.jpg')
-                  : (serviceName.toLowerCase().includes('nail') || serviceName.toLowerCase().includes('acrylic')
-                  ? require('../../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg')
-                  : (serviceName.toLowerCase().includes('facial') || serviceName.toLowerCase().includes('skin')
-                  ? require('../../../assets/images/packages/facial_sheet_mask.png')
-                  : (serviceName.toLowerCase().includes('pedicure') || serviceName.toLowerCase().includes('feet')
-                  ? require('../../../assets/images/profile/dry_wow_pedicure.jpg')
-                  : require('../../../assets/images/profile/men_braids.jpg')))))
-              }
+              source={params.image || params.serviceImage || null}
               style={styles.serviceImage}
               resizeMode="cover"
             />

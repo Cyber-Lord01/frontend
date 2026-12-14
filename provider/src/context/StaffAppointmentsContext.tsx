@@ -5,7 +5,7 @@ import { loadFromStorage, saveToStorage, STORAGE_KEYS } from '../utils/providerS
 import { trendApi, getAuthToken, extractArray } from '../api/trendApi';
 import { useStaffLoginStore } from './StaffLoginContext';
 
-const DEFAULT_SERVICE_IMAGE = require('../../assets/images/appointments/hair_cut.jpg');
+const DEFAULT_SERVICE_IMAGE: any = null;
 
 function mapBackendStatus(raw: string): StaffAppointmentStatus {
   const s = String(raw || '').toLowerCase();

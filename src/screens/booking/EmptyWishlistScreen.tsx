@@ -97,40 +97,22 @@ const EmptyWishlistIllustration = ({ size = 160 }: { size?: number }) => (
   </View>
 );
 
-// ── Recommended "You Might Like" Catalog ──
-const YOU_MIGHT_LIKE_ITEMS = [
-  {
-    id: 'yml1',
-    name: "Men's Grooming",
-    price: '₦35,000',
-    originalPrice: '₦41,000',
-    rating: '4.1',
-    location: 'Jabi, Abuja',
-    image: require('../../../assets/images/services/men_haircut.png'),
-  },
-  {
-    id: 'yml2',
-    name: 'Pedicure & Foot Spa',
-    price: '₦28,000',
-    originalPrice: '₦35,000',
-    rating: '4.2',
-    location: 'Wuse II, Abuja',
-    image: require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
-  },
-  {
-    id: 'yml3',
-    name: 'Facial Therapy',
-    price: '₦32,000',
-    originalPrice: '₦38,000',
-    rating: '4.8',
-    location: 'Maitama, Abuja',
-    image: require('../../../assets/images/packages/clay_scrub_facial.png'),
-  },
-];
-
 import { useFavoritesContext } from '../../store/FavoritesContext';
 import { ShareIcon } from '../../components/ShareIcon';
 import { shareStore } from '../../utils/shareStore';
+import { useLiveCatalog, formatNaira } from '../../hooks/useLiveCatalog';
+
+interface YouMightLikeItem {
+  id: string;
+  name: string;
+  price: string;
+  originalPrice?: string;
+  rating: string;
+  location: string;
+  image: any;
+  businessId?: string;
+  salonName?: string;
+}
 
 interface EmptyWishlistScreenProps {
   onExploreServices?: () => void;
@@ -142,9 +124,23 @@ export const EmptyWishlistScreen: React.FC<EmptyWishlistScreenProps> = ({
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
   const { isFavorite, toggleFavorite: toggleContextFavorite } = useFavoritesContext();
+  const { services: liveServices } = useLiveCatalog();
 
-  const handleToggleFavorite = async (item: (typeof YOU_MIGHT_LIKE_ITEMS)[0]) => {
-    const numPrice = parsePrice(item.price, 35000);
+  const youMightLikeItems = React.useMemo<YouMightLikeItem[]>(() => {
+    return liveServices.slice(0, 6).map((s) => ({
+      id: s.id,
+      name: s.name,
+      price: formatNaira(s.price),
+      rating: s.rating ? Number(s.rating).toFixed(1) : 'New',
+      location: s.business_address || s.business_city || 'Nigeria',
+      image: s.images?.[0] ? { uri: s.images[0] } : null,
+      businessId: s.business_id,
+      salonName: s.business_name,
+    }));
+  }, [liveServices]);
+
+  const handleToggleFavorite = async (item: YouMightLikeItem) => {
+    const numPrice = parsePrice(item.price, 0);
     await toggleContextFavorite({
       id: item.id,
       name: item.name,
@@ -152,7 +148,7 @@ export const EmptyWishlistScreen: React.FC<EmptyWishlistScreenProps> = ({
       rating: item.rating,
       location: item.location,
       imageUri: item.image,
-      images: [item.image, item.image, item.image],
+      images: item.image ? [item.image] : [],
     });
   };
 
@@ -168,7 +164,7 @@ export const EmptyWishlistScreen: React.FC<EmptyWishlistScreenProps> = ({
     }
   };
 
-  const handleCardPress = (item: (typeof YOU_MIGHT_LIKE_ITEMS)[0]) => {
+  const handleCardPress = (item: YouMightLikeItem) => {
     safeRouter.push({
       pathname: '/professional/style-details',
       params: {
@@ -177,6 +173,8 @@ export const EmptyWishlistScreen: React.FC<EmptyWishlistScreenProps> = ({
         title: item.name,
         price: item.price,
         rating: item.rating,
+        salonId: item.businessId,
+        salonName: item.salonName,
       },
     } as any);
   };
@@ -204,7 +202,7 @@ export const EmptyWishlistScreen: React.FC<EmptyWishlistScreenProps> = ({
               url: 'https://trend.app/wishlist',
               status: 'Available',
               statusColor: 'rgba(12, 121, 12, 0.96)',
-              avatar: require('../../../assets/images/services/men_haircut.png'),
+              avatar: youMightLikeItems[0]?.image || undefined,
             })
           }
           activeOpacity={0.7}
@@ -246,7 +244,8 @@ export const EmptyWishlistScreen: React.FC<EmptyWishlistScreenProps> = ({
           </TouchableOpacity>
         </View>
 
-        {/* ── "You Might Like" Section ── */}
+        {/* ── "You Might Like" Section (Live Backend Services) ── */}
+        {youMightLikeItems.length > 0 && (
         <View style={styles.recommendationsSection}>
           <Text style={styles.sectionHeading}>You Might Like</Text>
 
@@ -255,7 +254,7 @@ export const EmptyWishlistScreen: React.FC<EmptyWishlistScreenProps> = ({
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.horizontalScrollList}
           >
-            {YOU_MIGHT_LIKE_ITEMS.map((item) => {
+            {youMightLikeItems.map((item) => {
               const isFav = isFavorite(item.id);
 
               return (
@@ -319,6 +318,7 @@ export const EmptyWishlistScreen: React.FC<EmptyWishlistScreenProps> = ({
             })}
           </ScrollView>
         </View>
+        )}
       </ScrollView>
       <NativeDockSpacer />
     </SafeAreaView>

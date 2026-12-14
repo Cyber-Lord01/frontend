@@ -84,49 +84,6 @@ export interface BookedAppointmentItem {
   image: any;
 }
 
-const SUCCESSFUL_APPOINTMENTS: BookedAppointmentItem[] = [
-  {
-    id: 'b1',
-    category: 'Dread Locks',
-    name: 'Barrel Twist Dreadlocks',
-    price: '₦22,700',
-    duration: '24min',
-    rating: '5.1',
-    status: 'Completed',
-    image: require('../../../assets/images/profile/men_braids.jpg'),
-  },
-  {
-    id: 'b2',
-    category: 'Dread Locks',
-    name: 'Herbal Sheet Facial Treatment',
-    price: '₦22,700',
-    duration: '24min',
-    rating: '5.1',
-    status: 'Completed',
-    image: require('../../../assets/images/profile/14dcc3440340f9f140251ac160473457c89b198c.jpg'),
-  },
-  {
-    id: 'b3',
-    category: 'Hair Styling',
-    name: 'Executive Fade Haircut & Beard',
-    price: '₦18,500',
-    duration: '35min',
-    rating: '4.9',
-    status: 'Completed',
-    image: require('../../../assets/images/services/men_haircut.png'),
-  },
-  {
-    id: 'b4',
-    category: 'Nail Care',
-    name: 'Deluxe Pedicure & Feet Spa',
-    price: '₦15,000',
-    duration: '40min',
-    rating: '5.0',
-    status: 'Completed',
-    image: require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
-  },
-];
-
 export const BookingsListScreen = () => {
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
@@ -168,15 +125,7 @@ export const BookingsListScreen = () => {
         duration: '30min',
         rating: '5.0',
         status: 'Completed' as const,
-        image: a.serviceImage || (
-          (a.styleName || a.serviceName || '').toLowerCase().includes('almond') || ((a.styleName || a.serviceName || '').toLowerCase().includes('green') && (a.styleName || a.serviceName || '').toLowerCase().includes('acrylic'))
-            ? require('../../../assets/images/profile/4538d4759870466dd05509849b26c4b0b111d827.jpg')
-            : (a.styleName || a.serviceName || '').toLowerCase().includes('nail') || (a.styleName || a.serviceName || '').toLowerCase().includes('acrylic')
-            ? require('../../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg')
-            : ((a.styleName || a.serviceName || '').toLowerCase().includes('facial')
-            ? require('../../../assets/images/packages/facial_sheet_mask.png')
-            : require('../../../assets/images/profile/men_braids.jpg'))
-        ),
+        image: a.serviceImage || (a.salonImage ? { uri: a.salonImage } : null),
       }));
   }, [storedAppointments]);
 

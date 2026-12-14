@@ -491,11 +491,19 @@ export const CustomerReviewScreen = () => {
           {/* Specialist Profile Card (Figma: 358x112, radius 24px) */}
           <View style={styles.specialistCard}>
             <View style={styles.specialistAvatarFrame}>
-              <SafeImage
-                source={require('../../../assets/images/profile/4a9734255fadfce341e3a5e71b654fbd1e477662.jpg')}
-                style={styles.specialistAvatar}
-                resizeMode="cover"
-              />
+              {params.specialistImage ? (
+                <SafeImage
+                  source={typeof params.specialistImage === 'string' ? { uri: params.specialistImage } : params.specialistImage}
+                  style={styles.specialistAvatar}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={[styles.specialistAvatar, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '600' }}>
+                    {(specialistName || 'S').trim().charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
             </View>
 
             <View style={styles.specialistInfoCol}>

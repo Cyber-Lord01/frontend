@@ -28,6 +28,7 @@ import { useTabSkeleton } from '../../utils/tabSkeletonStore';
 import { useBookingContext } from '../../store/BookingContext';
 import { useFavoritesContext } from '../../store/FavoritesContext';
 import { useUserContext } from '../../store/UserContext';
+import { useLiveCatalog, formatNaira } from '../../hooks/useLiveCatalog';
 import { AuthPromptModal } from '../../components/AuthPromptModal';
 import { EmptyCalendarGridIllustration } from './EmptyBookedItemScreen';
 import { theme } from '../../constants/theme';
@@ -48,40 +49,18 @@ const GoldStarSmallIcon = ({ size = 16 }: { size?: number }) => (
   </Svg>
 );
 
-// ── Mock Popular Items ──
-
-const POPULAR_RIGHT_NOW = [
-  {
-    id: 'prn1',
-    name: 'Men Braids',
-    category: 'Hair Styling',
-    price: '₦35,000',
-    originalPrice: '₦41,000',
-    rating: '4.2',
-    userType: 'Male & female',
-    image: require('../../../assets/images/profile/men_braids.jpg'),
-  },
-  {
-    id: 'prn2',
-    name: 'Facial Therapy',
-    category: 'Skin Care',
-    price: '₦35,000',
-    originalPrice: '₦41,000',
-    rating: '4.8',
-    userType: 'Male & female',
-    image: require('../../../assets/images/packages/facial_sheet_mask.png'),
-  },
-  {
-    id: 'prn3',
-    name: 'Dry Wow Pedicure',
-    category: 'Nail Care',
-    price: '₦25,000',
-    originalPrice: '₦30,000',
-    rating: '5.0',
-    userType: 'Male & female',
-    image: require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
-  },
-];
+export interface PopularBookingServiceItem {
+  id: string;
+  name: string;
+  category: string;
+  price: string;
+  originalPrice?: string;
+  rating: string;
+  userType: string;
+  image: any;
+  businessId?: string;
+  salonName?: string;
+}
 
 export type BookingOverviewState = 'pending' | 'accepted' | 'cancelled' | 'empty';
 
@@ -97,6 +76,21 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
   const [isAuthModalVisible, setIsAuthModalVisible] = React.useState(false);
   const { pendingCount, ongoingCount, completedCount, cancelledCount, activeAppointment } = useBookingContext();
   const { favoritesCount } = useFavoritesContext();
+  const { services: liveServices } = useLiveCatalog();
+
+  const popularRightNow = React.useMemo<PopularBookingServiceItem[]>(() => {
+    return liveServices.slice(0, 6).map((s) => ({
+      id: s.id,
+      name: s.name,
+      category: s.category || 'Beauty Service',
+      price: formatNaira(s.price),
+      rating: s.rating ? Number(s.rating).toFixed(1) : 'New',
+      userType: s.audience || s.business_gender || 'Unisex',
+      image: s.images?.[0] ? { uri: s.images[0] } : null,
+      businessId: s.business_id,
+      salonName: s.business_name,
+    }));
+  }, [liveServices]);
 
   const currentStatus: BookingOverviewState = (
     (params.state || params.status || initialState || (activeAppointment ? (activeAppointment.status === 'approved' ? 'accepted' : activeAppointment.status) : 'empty')) as BookingOverviewState
@@ -146,7 +140,7 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
     safeRouter.push('/popular-men' as any);
   };
 
-  const handleCardPress = (item: (typeof POPULAR_RIGHT_NOW)[0]) => {
+  const handleCardPress = (item: PopularBookingServiceItem) => {
     safeRouter.push({
       pathname: '/professional/style-details',
       params: {
@@ -156,6 +150,8 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
         price: item.price,
         rating: item.rating,
         category: item.category,
+        salonId: item.businessId,
+        salonName: item.salonName,
       },
     } as any);
   };
@@ -427,7 +423,8 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
           </TouchableOpacity>
         </View>
 
-        {/* ── Section: Popular Right Now (Figma: see more, Popular Right Now) ── */}
+        {/* ── Section: Popular Right Now (Live Backend Services) ── */}
+        {popularRightNow.length > 0 && (
         <View style={styles.popularSection}>
           {/* Header Row */}
           <View style={styles.popularHeaderRow}>
@@ -447,7 +444,7 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.horizontalSliderContent}
           >
-            {POPULAR_RIGHT_NOW.map((item) => (
+            {popularRightNow.map((item) => (
               <TouchableOpacity
                 key={item.id}
                 style={styles.popularCard}
@@ -491,6 +488,7 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
             ))}
           </ScrollView>
         </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

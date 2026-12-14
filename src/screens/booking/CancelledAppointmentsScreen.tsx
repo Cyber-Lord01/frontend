@@ -90,31 +90,9 @@ export interface CancelledAppointmentItem {
   image: any;
 }
 
-const CANCELLED_APPOINTMENTS: CancelledAppointmentItem[] = [
-  {
-    id: 'c1',
-    name: 'Dread Locks',
-    category: 'Hair Styling',
-    price: '₦22,700',
-    duration: '24min',
-    rating: '5.1',
-    image: require('../../../assets/images/profile/men_braids.jpg'),
-  },
-  {
-    id: 'c2',
-    name: 'Dread Locks',
-    category: 'Hair Styling',
-    price: '₦22,700',
-    duration: '24min',
-    rating: '5.1',
-    image: require('../../../assets/images/services/men_haircut.png'),
-  },
-];
-
 export const CancelledAppointmentsScreen = () => {
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
-  const [appointments, setAppointments] = useState<CancelledAppointmentItem[]>(CANCELLED_APPOINTMENTS);
   const [isReportModalVisible, setIsReportModalVisible] = useState(false);
 
   const handleGoBack = () => {
@@ -151,7 +129,7 @@ export const CancelledAppointmentsScreen = () => {
         price: `₦${a.totalPrice.toLocaleString()}`,
         duration: '30min',
         rating: '5.0',
-        image: require('../../../assets/images/profile/men_braids.jpg'),
+        image: a.serviceImage || (a.salonImage ? { uri: a.salonImage } : null),
       }));
   }, [storedAppointments]);
 

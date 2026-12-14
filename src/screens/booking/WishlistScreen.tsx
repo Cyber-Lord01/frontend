@@ -101,62 +101,6 @@ export interface WishlistItem {
   category?: string;
 }
 
-const INITIAL_WISHLIST_ITEMS: WishlistItem[] = [
-  {
-    id: 'w0',
-    name: 'Teeth Whitening',
-    location: 'Jabi, Abuja',
-    price: '₦35,000',
-    rating: '1.3',
-    image: require('../../../assets/images/packages/clay_scrub_facial.png'),
-    images: [
-      require('../../../assets/images/packages/clay_scrub_facial.png'),
-      require('../../../assets/images/profile/men_braids.jpg'),
-      require('../../../assets/images/services/men_haircut.png'),
-    ],
-  },
-  {
-    id: 'w1',
-    name: 'Men Cornrows & Braids',
-    location: 'Jabi, Abuja',
-    price: '₦14,200',
-    rating: '4.8',
-    image: require('../../../assets/images/profile/men_braids.jpg'),
-    images: [
-      require('../../../assets/images/profile/men_braids.jpg'),
-      require('../../../assets/images/services/men_haircut.png'),
-    ],
-  },
-  {
-    id: 'w2',
-    name: 'Classic Fade Haircut',
-    location: 'Gwarinpa, Abuja',
-    price: '₦8,500',
-    rating: '4.9',
-    image: require('../../../assets/images/services/men_haircut.png'),
-    images: [
-      require('../../../assets/images/services/men_haircut.png'),
-      require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
-    ],
-  },
-  {
-    id: 'w3',
-    name: 'Clay Scrub Deep Facial',
-    location: 'Wuse II, Abuja',
-    price: '₦18,000',
-    rating: '4.7',
-    image: require('../../../assets/images/packages/clay_scrub_facial.png'),
-  },
-  {
-    id: 'w4',
-    name: 'Dry Wow Pedicure Treatment',
-    location: 'Maitama, Abuja',
-    price: '₦11,000',
-    rating: '4.6',
-    image: require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
-  },
-];
-
 // ── Animated Wishlist Card Component ──
 // When red heart is tapped:
 // 1. Heart pops with tactile shrink animation
@@ -314,7 +258,7 @@ export const WishlistScreen = () => {
       location: f.location || 'Jabi, Abuja',
       price: f.price ? (typeof f.price === 'number' ? `₦${f.price.toLocaleString()}` : f.price) : '₦35,000',
       rating: f.rating || '4.8',
-      image: f.imageUri || (f.images && f.images[0]) || require('../../../assets/images/packages/clay_scrub_facial.png'),
+      image: f.imageUri || (f.images && f.images[0]) || null,
       images: f.images,
     }));
 
@@ -385,7 +329,7 @@ export const WishlistScreen = () => {
               url: 'https://trend.app/wishlist',
               status: 'Available',
               statusColor: 'rgba(12, 121, 12, 0.96)',
-              avatar: items[0]?.image || require('../../../assets/images/profile/men_braids.jpg'),
+              avatar: items[0]?.image || undefined,
             });
             setIsShareModalOpen(true);
           }}

@@ -79,25 +79,23 @@ export const InChatScreen = () => {
     startOrGetConversation,
   } = useMessagesContext();
 
-  const defaultAvatar = require('../../../assets/images/620f39dda80fe7971b4af170c890481a63da61b0.jpg');
-
   const rawId = params.id && params.id !== '[id]' ? params.id : params.salonId;
   const existingConversation = rawId ? getConversation(rawId) : undefined;
-  const resolvedConvId = existingConversation?.id || rawId || 'c1';
+  const resolvedConvId = existingConversation?.id || rawId || '';
 
   useEffect(() => {
     if (rawId && !existingConversation) {
       startOrGetConversation({
         id: rawId,
         name: params.name || 'Salon Specialist',
-        avatar: defaultAvatar,
+        avatar: null,
       });
     }
-  }, [rawId, existingConversation, params.name, startOrGetConversation, defaultAvatar]);
+  }, [rawId, existingConversation, params.name, startOrGetConversation]);
 
   const activeConversation = getConversation(resolvedConvId);
   const salonName = params.name || activeConversation?.name || 'TREND Salon';
-  const salonAvatar = activeConversation?.avatar || defaultAvatar;
+  const salonAvatar = activeConversation?.avatar || null;
 
   const messages = getMessages(resolvedConvId);
 
@@ -234,14 +232,6 @@ export const InChatScreen = () => {
     );
   };
 
-  const handleSendSampleImage = async () => {
-    await sendMessage(resolvedConvId, {
-      image: require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
-      sender: 'user',
-      type: 'image',
-    });
-    scrollToBottom(50);
-  };
 
   const openImagePreview = (imageSource: any, title = 'Photo Reference') => {
     previewStore.setPreviewImages([imageSource], title, undefined, 0);
@@ -277,11 +267,19 @@ export const InChatScreen = () => {
           activeOpacity={0.7}
           onPress={handleHeaderProfilePress}
         >
-          <SafeImage
-            source={salonAvatar}
-            style={styles.headerAvatar}
-            resizeMode="cover"
-          />
+          {salonAvatar ? (
+            <SafeImage
+              source={salonAvatar}
+              style={styles.headerAvatar}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={[styles.headerAvatar, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
+                {salonName.trim().charAt(0).toUpperCase()}
+              </Text>
+            </View>
+          )}
           <View style={styles.headerTextGroup}>
             <Text style={styles.headerSalonName} numberOfLines={1}>
               {salonName}

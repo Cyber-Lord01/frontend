@@ -207,9 +207,7 @@ export const OngoingAppointmentScreen = () => {
     targetAppointment?.serviceImage ||
     bookingStore.getServiceImage() ||
     catalogService?.image ||
-    (serviceName.toLowerCase().includes('nail') || serviceName.toLowerCase().includes('acrylic')
-      ? require('../../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg')
-      : require('../../../assets/images/services/men_haircut.png'));
+    null;
 
   const isCompleted = secondsRemaining === 0;
 

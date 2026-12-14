@@ -172,11 +172,7 @@ export const BookedAppointmentReceiptScreen = () => {
     currentAppointment?.serviceImage ||
     bookingStore.getServiceImage() ||
     catalogService?.image ||
-    ((primaryServiceName.toLowerCase().includes('almond') || (primaryServiceName.toLowerCase().includes('green') && primaryServiceName.toLowerCase().includes('acrylic')))
-      ? require('../../../assets/images/profile/4538d4759870466dd05509849b26c4b0b111d827.jpg')
-      : (primaryServiceName.toLowerCase().includes('nail') || primaryServiceName.toLowerCase().includes('acrylic')
-      ? require('../../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg')
-      : (currentAppointment?.salonImage ? { uri: currentAppointment.salonImage } : require('../../../assets/images/profile/men_braids.jpg'))));
+    (currentAppointment?.salonImage ? { uri: currentAppointment.salonImage } : null);
 
   // Specialist resolution for Primary Service
   const specialist = currentAppointment?.specialist || bookingStore.getSelectedSpecialist();
@@ -188,7 +184,7 @@ export const BookedAppointmentReceiptScreen = () => {
     ? { uri: specialist.avatarUri }
     : specialist && 'image' in specialist && specialist.image
     ? (typeof specialist.image === 'string' ? { uri: specialist.image } : specialist.image)
-    : require('../../../assets/images/lady.jpg');
+    : null;
 
   // Multi-Specialist resolution for Primary Service
   const resolvedSpecialists = useMemo(() => {
@@ -242,7 +238,7 @@ export const BookedAppointmentReceiptScreen = () => {
           rawPrice: ao.price,
           duration: catalogItem?.duration || '24min',
           rating: String(catalogItem?.rating || '5.1'),
-          image: catalogItem?.image || require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
+          image: catalogItem?.image || null,
           specialist: catalogItem?.specialist
             ? {
                 name: catalogItem.specialist.name,
@@ -266,7 +262,7 @@ export const BookedAppointmentReceiptScreen = () => {
           rawPrice: ao.price,
           duration: ao.duration || '24min',
           rating: String(ao.rating || '5.1'),
-          image: ao.image || require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
+          image: ao.image || null,
           specialist: ao.specialist
             ? {
                 name: ao.specialist.name,
@@ -289,7 +285,7 @@ export const BookedAppointmentReceiptScreen = () => {
           rawPrice: parsePrice(String(params.addOnPrice), 22700),
           duration: (params.addOnDuration as string) || '24min',
           rating: (params.addOnRating as string) || '4.9',
-          image: require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
+          image: null,
         },
       ];
     }
@@ -314,7 +310,7 @@ export const BookedAppointmentReceiptScreen = () => {
       name: 'Bisola Olarewaju',
       role: 'Nail Artist',
       rating: '4.9',
-      image: require('../../../assets/images/lady.jpg'),
+      image: null,
     };
   }, [currentAppointment, bookedAddOnsList]);
 

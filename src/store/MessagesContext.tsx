@@ -46,159 +46,9 @@ export interface MessageConversation {
   isSupport?: boolean;
 }
 
-const DEFAULT_CONVERSATIONS: MessageConversation[] = [
-  {
-    id: 'c1',
-    name: 'Luminous Lux',
-    avatar: require('../../assets/images/620f39dda80fe7971b4af170c890481a63da61b0.jpg'),
-    lastMessage: 'Thanks for reaching out! One of our specialists will be with you right away.',
-    time: '12:20',
-    unreadCount: 1,
-    salonId: 'salon2',
-  },
-  {
-    id: 'c2',
-    name: 'Lampord',
-    avatar: require('../../assets/images/4218763aec656cbbdd9bfa7d3952a6234a3eefe6.jpg'),
-    lastMessage: 'Your haircut appointment is confirmed for tomorrow.',
-    time: '12:11',
-    unreadCount: 0,
-    salonId: 'salon1',
-  },
-  {
-    id: 'c3',
-    name: 'Beauty',
-    avatar: require('../../assets/images/search_salon1.png'),
-    lastMessage: 'We have special offers on pedicure sessions this weekend!',
-    time: '11:45',
-    unreadCount: 0,
-  },
-  {
-    id: 'c4',
-    name: 'Nova',
-    avatar: require('../../assets/images/search_salon2.png'),
-    lastMessage: 'Would you like to reschedule your manicure?',
-    time: 'Yesterday',
-    unreadCount: 0,
-  },
-  {
-    id: 'c5',
-    name: 'Ominials',
-    avatar: require('../../assets/images/c80c90051e066678cbe3be653183cf5ff19c352d.jpg'),
-    lastMessage: 'See you soon! Let us know if you need parking.',
-    time: 'Yesterday',
-    unreadCount: 0,
-  },
-  {
-    id: 'c6',
-    name: 'Vogue',
-    avatar: require('../../assets/images/2994a594d66b1394572508c5f3985ee6209b360f.jpg'),
-    lastMessage: 'Thank you for choosing Vogue Salon.',
-    time: '12/03/2026',
-    unreadCount: 0,
-  },
-  {
-    id: 'c7',
-    name: 'Soft Touch',
-    avatar: require('../../assets/images/882a99380ae2d750b39f897365bd1d6083664a3b.jpg'),
-    lastMessage: 'Feel free to ask any styling questions.',
-    time: '12/03/2026',
-    unreadCount: 0,
-  },
-];
+const DEFAULT_CONVERSATIONS: MessageConversation[] = [];
 
-const DEFAULT_MESSAGES: Record<string, MessageItem[]> = {
-  c1: [
-    {
-      id: 'm1',
-      type: 'text',
-      sender: 'user',
-      text: 'Hello this is Fabulous',
-      time: '12:04',
-    },
-    {
-      id: 'm2',
-      type: 'text',
-      sender: 'salon',
-      text: 'Hi there!! This is luminous Lux, how can we be of help?',
-      time: '12:05',
-    },
-    {
-      id: 'm3',
-      type: 'text',
-      sender: 'user',
-      text: 'Thanks, please i would love the following service, is it available?',
-      time: '12:04',
-    },
-    {
-      id: 'm4',
-      type: 'image',
-      sender: 'user',
-      image: require('../../assets/images/profile/4538d4759870466dd05509849b26c4b0b111d827.jpg'),
-      time: '12:04',
-    },
-    {
-      id: 'm5',
-      type: 'text',
-      sender: 'salon',
-      text: 'Yes, we do.',
-      time: '12:04',
-    },
-    {
-      id: 'm6',
-      type: 'serviceCard',
-      sender: 'salon',
-      serviceCard: {
-        title: 'Clove Pattern',
-        image: require('../../assets/images/profile/4538d4759870466dd05509849b26c4b0b111d827.jpg'),
-        duration: '1hrs cut',
-        rating: '4.1',
-        reviewsCount: '(321)',
-        price: '₦14,200',
-        originalPrice: '1500',
-        discountText: 'Save 10%',
-      },
-      time: '12:16',
-    },
-    {
-      id: 'm7',
-      type: 'dateDivider',
-      sender: 'system',
-      text: 'Yesterday',
-      time: '',
-    },
-    {
-      id: 'm8',
-      type: 'photosAlbum',
-      sender: 'user',
-      photosAlbum: {
-        title: '3 Photos',
-        photos: [
-          require('../../assets/images/profile/14dcc3440340f9f140251ac160473457c89b198c.jpg'),
-          require('../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg'),
-          require('../../assets/images/profile/30b9a5ab22324bd8357f666111d5584ad2e3c83e.jpg'),
-        ],
-      },
-      time: '12:20',
-    },
-  ],
-  c2: [
-    {
-      id: 'm_c2_1',
-      type: 'text',
-      sender: 'user',
-      text: 'Hello, is my booking for tomorrow confirmed?',
-      time: '12:10',
-    },
-    {
-      id: 'm_c2_2',
-      type: 'text',
-      sender: 'salon',
-      text: 'Your haircut appointment is confirmed for tomorrow. See you at 2:00 PM!',
-      time: '12:11',
-    },
-  ],
-};
+const DEFAULT_MESSAGES: Record<string, MessageItem[]> = {};
 
 interface MessagesContextType {
   conversations: MessageConversation[];
@@ -249,14 +99,24 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const storedMsgs = await AsyncStorage.getItem(MESSAGES_STORAGE_KEY);
 
         if (storedConvs) {
-          setConversations(JSON.parse(storedConvs));
-        } else if (!profileData?.isLoggedIn) {
-          setConversations(DEFAULT_CONVERSATIONS);
+          const parsed = JSON.parse(storedConvs);
+          const legacyIds = new Set(['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']);
+          const cleaned = Array.isArray(parsed)
+            ? parsed.filter((c: any) => !legacyIds.has(String(c?.id || '')))
+            : [];
+          setConversations(cleaned);
+        } else {
+          setConversations([]);
         }
         if (storedMsgs) {
-          setMessagesMap(JSON.parse(storedMsgs));
-        } else if (!profileData?.isLoggedIn) {
-          setMessagesMap(DEFAULT_MESSAGES);
+          const parsedMsgs = JSON.parse(storedMsgs);
+          if (parsedMsgs && typeof parsedMsgs === 'object') {
+            delete parsedMsgs.c1;
+            delete parsedMsgs.c2;
+          }
+          setMessagesMap(parsedMsgs || {});
+        } else {
+          setMessagesMap({});
         }
 
         const token = await getAuthToken();
@@ -271,9 +131,7 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                   c.role === 'support' || c.peer === 'trend_support'
                     ? 'TREND Support'
                     : c.name || c.partner_name || c.business_name || 'Salon Specialist',
-                avatar:
-                  c.image || c.avatar ||
-                  require('../../assets/images/620f39dda80fe7971b4af170c890481a63da61b0.jpg'),
+                avatar: c.image || c.avatar || null,
                 lastMessage: c.last_message || c.lastMessage || '',
                 time:
                   c.last_at || c.last_message_at || c.updated_at
@@ -293,6 +151,9 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               AsyncStorage.setItem(CONVERSATIONS_STORAGE_KEY, JSON.stringify(mapped)).catch(
                 () => {}
               );
+            } else {
+              setConversations([]);
+              AsyncStorage.setItem(CONVERSATIONS_STORAGE_KEY, '[]').catch(() => {});
             }
           }
         }
@@ -317,9 +178,7 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             c.role === 'support' || c.peer === 'trend_support'
               ? 'TREND Support'
               : c.name || c.partner_name || c.business_name || 'Salon Specialist',
-          avatar:
-            c.image || c.avatar ||
-            require('../../assets/images/620f39dda80fe7971b4af170c890481a63da61b0.jpg'),
+          avatar: c.image || c.avatar || null,
           lastMessage: c.last_message || c.lastMessage || '',
           time:
             c.last_at || c.last_message_at || c.updated_at
@@ -411,7 +270,7 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const newConversation: MessageConversation = {
         id: newId,
         name: salon.name,
-        avatar: salon.avatar || require('../../assets/images/620f39dda80fe7971b4af170c890481a63da61b0.jpg'),
+        avatar: salon.avatar || null,
         lastMessage: 'Conversation started',
         time: formatCurrentTime(),
         unreadCount: 0,
@@ -502,7 +361,7 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const newConv: MessageConversation = {
           id: actualConvId,
           name: 'Salon Specialist',
-          avatar: require('../../assets/images/620f39dda80fe7971b4af170c890481a63da61b0.jpg'),
+          avatar: null,
           lastMessage: previewText,
           time: timeStr,
           unreadCount: 0,

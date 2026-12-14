@@ -319,9 +319,7 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const resolvedImage =
       bookingStore.getServiceImage() ||
       catalogItem?.image ||
-      (sName.toLowerCase().includes('nail') || sName.toLowerCase().includes('acrylic')
-        ? require('../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg')
-        : require('../../assets/images/services/men_haircut.png'));
+      null;
 
     const sSpecialist = bookingStore.getSelectedSpecialist() || draft.specialist;
     const avatarUri =

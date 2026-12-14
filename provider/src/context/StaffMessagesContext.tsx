@@ -13,7 +13,7 @@ import { loadFromStorage, saveToStorage, STORAGE_KEYS } from '../utils/providerS
 import { trendApi, getAuthToken, extractArray } from '../api/trendApi';
 import { useStaffLoginStore } from './StaffLoginContext';
 
-const DEFAULT_AVATAR = require('../../assets/images/messages/lara_olapade.jpg');
+const DEFAULT_AVATAR: any = null;
 
 function formatCurrentTime(iso?: string): string {
   const now = iso ? new Date(iso) : new Date();

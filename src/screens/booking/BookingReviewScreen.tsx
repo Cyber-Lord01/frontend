@@ -79,9 +79,7 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
   const baseServiceImage =
     bookingStore.getServiceImage() ||
     catalogService?.image ||
-    (baseServiceName.toLowerCase().includes('nail') || baseServiceName.toLowerCase().includes('acrylic')
-      ? require('../../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg')
-      : require('../../../assets/images/profile/men_braids.jpg'));
+    null;
 
   // Sync state with bookingStore
   const [selectedAddOns, setSelectedAddOns] = useState<AddOnCatalogItem[]>(

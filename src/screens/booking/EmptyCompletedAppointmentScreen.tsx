@@ -15,6 +15,7 @@ import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 import { typography } from '../../constants/theme';
+import { useLiveCatalog, formatNaira } from '../../hooks/useLiveCatalog';
 
 // ── Exact Figma Vector Icons ──
 
@@ -46,38 +47,18 @@ const GoldStarSmallIcon = ({ size = 16 }: { size?: number }) => (
   </Svg>
 );
 
-const LOW_BUDGET_SERVICES = [
-  {
-    id: 'lbs1',
-    name: 'Pedicure',
-    category: 'Foot Care',
-    rating: '4.2',
-    price: '₦35,000',
-    userType: 'Male & Female',
-    location: 'Jabi, Abuja',
-    image: require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
-  },
-  {
-    id: 'lbs2',
-    name: "Men's Grooming",
-    category: 'Grooming',
-    rating: '4.8',
-    price: '₦30,000',
-    userType: 'Male & Female',
-    location: 'Wuse II, Abuja',
-    image: require('../../../assets/images/services/men_haircut.png'),
-  },
-  {
-    id: 'lbs3',
-    name: 'Facial Therapy',
-    category: 'Skin Care',
-    rating: '4.7',
-    price: '₦28,000',
-    userType: 'Male & Female',
-    location: 'Maitama, Abuja',
-    image: require('../../../assets/images/packages/clay_scrub_facial.png'),
-  },
-];
+interface RecommendedServiceItem {
+  id: string;
+  name: string;
+  category: string;
+  rating: string;
+  price: string;
+  userType: string;
+  location: string;
+  image: any;
+  businessId?: string;
+  salonName?: string;
+}
 
 interface EmptyCompletedAppointmentProps {
   onCheckAppointment?: () => void;
@@ -94,6 +75,25 @@ export const EmptyCompletedAppointmentScreen: React.FC<EmptyCompletedAppointment
 }) => {
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
+  const { services: liveServices } = useLiveCatalog();
+
+  const lowBudgetServices = React.useMemo<RecommendedServiceItem[]>(() => {
+    return [...liveServices]
+      .sort((a, b) => Number(a.price || 0) - Number(b.price || 0))
+      .slice(0, 6)
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        category: s.category || 'Beauty Service',
+        rating: s.rating ? Number(s.rating).toFixed(1) : 'New',
+        price: formatNaira(s.price),
+        userType: s.audience || s.business_gender || 'Unisex',
+        location: s.business_address || s.business_city || 'Nigeria',
+        image: s.images?.[0] ? { uri: s.images[0] } : null,
+        businessId: s.business_id,
+        salonName: s.business_name,
+      }));
+  }, [liveServices]);
 
   const handleGoBack = () => {
     if (onGoBack) {
@@ -113,7 +113,7 @@ export const EmptyCompletedAppointmentScreen: React.FC<EmptyCompletedAppointment
     }
   };
 
-  const handleServiceCardPress = (service: (typeof LOW_BUDGET_SERVICES)[0]) => {
+  const handleServiceCardPress = (service: RecommendedServiceItem) => {
     safeRouter.push({
       pathname: '/professional/style-details',
       params: {
@@ -123,6 +123,8 @@ export const EmptyCompletedAppointmentScreen: React.FC<EmptyCompletedAppointment
         price: service.price,
         rating: service.rating,
         category: service.category,
+        salonId: service.businessId,
+        salonName: service.salonName,
       },
     } as any);
   };
@@ -182,7 +184,7 @@ export const EmptyCompletedAppointmentScreen: React.FC<EmptyCompletedAppointment
         </View>
 
         {/* ── Optional Low Budget / Recommended Services Section ── */}
-        {showRecommendations && (
+        {showRecommendations && lowBudgetServices.length > 0 && (
           <View style={styles.recommendationsSection}>
             <Text style={styles.recommendationsTitle}>Low budget Service</Text>
 
@@ -191,7 +193,7 @@ export const EmptyCompletedAppointmentScreen: React.FC<EmptyCompletedAppointment
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.horizontalSliderContent}
             >
-              {LOW_BUDGET_SERVICES.map((item) => (
+              {lowBudgetServices.map((item) => (
                 <TouchableOpacity
                   key={item.id}
                   style={styles.servicePromoCard}

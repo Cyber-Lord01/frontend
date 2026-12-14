@@ -384,7 +384,7 @@ const DEFAULT_APPOINTMENT_DATA = {
   client: {
     name: 'Jude Fabulous',
     badge: 'New Client',
-    avatar: require('../../../assets/images/appointments/jude_fabulous.png'),
+    avatar: null as any,
     gender: 'Male',
     badgeStatus: 'Men',
     membership: '5 Days ago',
@@ -394,12 +394,12 @@ const DEFAULT_APPOINTMENT_DATA = {
     price: '₦14,200',
     duration: '1hr',
     rating: '3.6',
-    image: require('../../../assets/images/appointments/men_braids.jpg'),
+    image: null as any,
     specialist: {
       name: 'Bisola Olarewaju',
       role: 'Nail Artist',
       rating: '5.1',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80',
+      avatar: '',
     },
   },
   appointmentInfo: {
@@ -419,7 +419,7 @@ const DEFAULT_APPOINTMENT_DATA = {
         name: 'Bisola Olarewaju',
         role: 'Nail Artist',
         rating: '5.1',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80',
+        avatar: '',
       },
       {
         id: 'spec_2',

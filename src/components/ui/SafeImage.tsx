@@ -3,9 +3,8 @@ import {
   Image,
   ImageProps,
   ImageSourcePropType,
+  View,
 } from 'react-native';
-
-const DEFAULT_FALLBACK = require('../../../assets/images/popular/pop_men_haircut.png');
 
 export interface SafeImageProps extends Omit<ImageProps, 'source'> {
   source: any;
@@ -14,7 +13,7 @@ export interface SafeImageProps extends Omit<ImageProps, 'source'> {
 
 export const SafeImage: React.FC<SafeImageProps> = ({
   source,
-  fallbackSource = DEFAULT_FALLBACK,
+  fallbackSource,
   style,
   onError,
   ...rest
@@ -27,7 +26,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   }, [source]);
 
   // Normalize source safely
-  let resolvedSource: ImageSourcePropType = fallbackSource;
+  let resolvedSource: ImageSourcePropType | null = fallbackSource ?? null;
 
   if (!hasError && source) {
     if (typeof source === 'string') {
@@ -42,6 +41,10 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     } else {
       resolvedSource = source;
     }
+  }
+
+  if (!resolvedSource) {
+    return <View style={[{ backgroundColor: '#F2F3F7' }, style as any]} />;
   }
 
   return (

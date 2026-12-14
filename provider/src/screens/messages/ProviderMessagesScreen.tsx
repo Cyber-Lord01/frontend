@@ -32,7 +32,7 @@ import { ProviderMessagesSkeleton } from '../../components/ProviderMessagesSkele
 import { useNativeBackExitGuard } from '../../utils/exitAppGuard';
 
 const EMPTY_MESSAGES_WAVING = require('../../../assets/images/messages/empty_messages_waving.png');
-const DEFAULT_AVATAR = require('../../../assets/images/messages/lara_olapade.jpg');
+const DEFAULT_AVATAR: any = null;
 
 // ── 1:1 Vector Icons for Navigation Bar ──────────────────────────────────────
 
@@ -389,7 +389,15 @@ export function ProviderMessagesScreen() {
                     onPress={() => handleConversationPress(conv)}
                   >
                     {/* Ellipse 194: Avatar 48x48 */}
-                    <Image source={avatarSource} style={styles.avatarImage} />
+                    {avatarSource ? (
+                      <Image source={avatarSource} style={styles.avatarImage} />
+                    ) : (
+                      <View style={[styles.avatarImage, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '600' }}>
+                          {(displayName || 'C').trim().charAt(0).toUpperCase()}
+                        </Text>
+                      </View>
+                    )}
 
                     {/* Content and Meta */}
                     <View style={styles.messageContentBlock}>

@@ -94,7 +94,18 @@ export const MessagesScreen = () => {
           { paddingBottom: Platform.OS === 'ios' ? 120 : 90 + insets.bottom },
         ]}
       >
-        {conversations.map((item, index) => (
+        {conversations.length === 0 ? (
+          <View style={styles.emptyStateContainer}>
+            <View style={styles.guestIconCircle}>
+              <MessageSquare size={30} color="#000814" strokeWidth={1.5} />
+            </View>
+            <Text style={styles.guestTitle}>No messages yet</Text>
+            <Text style={styles.guestSubtitle}>
+              Your conversations with salons and specialists will appear here once you start a chat.
+            </Text>
+          </View>
+        ) : (
+          conversations.map((item, index) => (
           <View key={item.id} style={styles.itemWrapper}>
             <TouchableOpacity
               style={styles.messageRow}
@@ -102,11 +113,19 @@ export const MessagesScreen = () => {
               onPress={() => handleConversationPress(item)}
             >
               {/* Avatar (Ellipse 194: 48px x 48px, radius 24px) */}
-              <SafeImage
-                source={item.avatar}
-                style={styles.avatarImage}
-                resizeMode="cover"
-              />
+              {item.avatar ? (
+                <SafeImage
+                  source={item.avatar}
+                  style={styles.avatarImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={styles.avatarFallback}>
+                  <Text style={styles.avatarFallbackText}>
+                    {(item.name || 'S').trim().charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
 
               {/* Message Content & Indicators (Figma: gap: 55px, height: 48px) */}
               <View style={styles.messageCenterGroup}>
@@ -139,10 +158,11 @@ export const MessagesScreen = () => {
               <View style={styles.itemDivider} />
             )}
           </View>
-        ))}
+        ))
+        )}
 
         {/* Final Bottom Divider (Line 142) */}
-        <View style={styles.bottomDivider} />
+        {conversations.length > 0 && <View style={styles.bottomDivider} />}
       </ScrollView>
     </SafeAreaView>
   );
@@ -202,6 +222,26 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     backgroundColor: 'rgba(247, 247, 247, 0.96)',
+  },
+  avatarFallback: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#000814',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarFallbackText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '600',
+    fontSize: 18,
+    color: '#FFFFFF',
+  },
+  emptyStateContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 72,
+    paddingHorizontal: 24,
   },
 
   // ── Center Group: Text & Time (Figma: width 294px, height 48px) ──

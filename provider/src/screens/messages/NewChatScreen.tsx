@@ -23,7 +23,7 @@ import {
 } from '../../components/messages/MessageIcons';
 
 const NO_STAFF_ILLUSTRATION = require('../../../assets/images/messages/no_staff_illustration.png');
-const DEFAULT_AVATAR = require('../../../assets/images/messages/lara_olapade.jpg');
+const DEFAULT_AVATAR: any = null;
 
 export function NewChatScreen() {
   const insets = useSafeAreaInsets();
@@ -189,7 +189,15 @@ export function NewChatScreen() {
                   activeOpacity={0.75}
                   onPress={() => handleStaffRowPress(member)}
                 >
-                  <Image source={avatarSource} style={styles.staffAvatar} />
+                  {avatarSource ? (
+                    <Image source={avatarSource} style={styles.staffAvatar} />
+                  ) : (
+                    <View style={[styles.staffAvatar, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
+                      <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
+                        {(member.name || 'S').trim().charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                  )}
 
                   <View style={styles.staffInfo}>
                     <Text style={styles.staffName} numberOfLines={1}>
