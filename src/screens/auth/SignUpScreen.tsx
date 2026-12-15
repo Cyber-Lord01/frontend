@@ -27,6 +27,7 @@ import { useUserContext } from '../../store/UserContext';
 import { typography } from '../../constants/theme';
 import { GoogleIcon } from '../../components/GoogleIcon';
 import { WebMobileViewport } from '../../components/WebMobileViewport';
+import { ShakeOnError } from '../../components/ui/MotionPrimitives';
 
 // ── Country Data ──
 let CountryData: any;
@@ -281,7 +282,8 @@ export const SignUpScreen = ({ navigation }: { navigation?: any }) => {
             </Text>
           </View>
 
-          {/* ── Input 1: Phone Number (Figma: width 358px, height 80px, gap 8px) ── */}
+          {/* ── Input 1: Phone Number (with tactile error shake) ── */}
+          <ShakeOnError trigger={phoneError} style={{ width: '100%', alignItems: 'center' }}>
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Phone Number</Text>
             <View
@@ -344,6 +346,7 @@ export const SignUpScreen = ({ navigation }: { navigation?: any }) => {
               )
             )}
           </View>
+          </ShakeOnError>
 
           {/* ── Input 2: Create Password (Figma: width 358px, height 80px, gap 8px, placeholder John1983) ── */}
           <View style={[styles.inputGroup, { marginBottom: 16 }]}>

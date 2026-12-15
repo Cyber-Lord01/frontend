@@ -1,5 +1,15 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Easing,
+  LayoutChangeEvent,
+  StyleProp,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  ViewStyle,
+} from 'react-native';
 
 /**
  * SmoothFadeIn — Subtle 200ms fade + 6px lift entrance for content reveals
@@ -163,6 +173,80 @@ export const SmoothListSkeleton: React.FC<{
   );
 };
 
+/**
+ * SlidingSegmentedControl — Spring-animated sliding active pill tab switcher
+ * matching the reference reel's fluid segmented controls.
+ */
+export const SlidingSegmentedControl: React.FC<{
+  options: Array<{ value: string; label: string }>;
+  selectedValue: string;
+  onChange: (value: string) => void;
+  style?: StyleProp<ViewStyle>;
+}> = ({ options, selectedValue, onChange, style }) => {
+  const [containerWidth, setContainerWidth] = useState(0);
+  const activeIdx = Math.max(
+    0,
+    options.findIndex((o) => o.value === selectedValue)
+  );
+  const slideX = useRef(new Animated.Value(0)).current;
+  const padding = 4;
+  const tabWidth = containerWidth > padding * 2 ? (containerWidth - padding * 2) / Math.max(1, options.length) : 0;
+
+  useEffect(() => {
+    if (tabWidth <= 0) return;
+    Animated.spring(slideX, {
+      toValue: activeIdx * tabWidth,
+      useNativeDriver: true,
+      stiffness: 320,
+      damping: 28,
+      mass: 0.85,
+    }).start();
+  }, [activeIdx, tabWidth, slideX]);
+
+  const handleLayout = (e: LayoutChangeEvent) => {
+    const w = e.nativeEvent.layout.width;
+    if (w > 0 && Math.abs(w - containerWidth) > 1) {
+      setContainerWidth(w);
+      const nextTabWidth = (w - padding * 2) / Math.max(1, options.length);
+      slideX.setValue(activeIdx * nextTabWidth);
+    }
+  };
+
+  return (
+    <View style={[styles.segmentedTrack, style]} onLayout={handleLayout}>
+      {tabWidth > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.segmentedThumb,
+            {
+              width: tabWidth,
+              transform: [{ translateX: slideX }],
+            },
+          ]}
+        />
+      )}
+      {options.map((opt) => {
+        const isActive = opt.value === selectedValue;
+        return (
+          <TouchableOpacity
+            key={opt.value}
+            style={styles.segmentedTab}
+            activeOpacity={0.8}
+            onPress={() => onChange(opt.value)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
+          >
+            <Text style={[styles.segmentedTabText, isActive && styles.segmentedTabTextActive]}>
+              {opt.label}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+};
+
 const styles = StyleSheet.create({
   uploadWrap: {
     width: '100%',
@@ -241,5 +325,46 @@ const styles = StyleSheet.create({
     height: 12,
     borderRadius: 6,
     backgroundColor: '#ECEEF3',
+  },
+  segmentedTrack: {
+    width: '100%',
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(245, 246, 250, 0.98)',
+    padding: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    position: 'relative',
+    borderWidth: 1,
+    borderColor: 'rgba(235, 235, 245, 0.96)',
+  },
+  segmentedThumb: {
+    position: 'absolute',
+    top: 4,
+    bottom: 4,
+    left: 4,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000814',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  segmentedTab: {
+    flex: 1,
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
+  },
+  segmentedTabText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: 'rgba(96, 96, 102, 0.96)',
+  },
+  segmentedTabTextActive: {
+    color: 'rgba(0, 8, 20, 0.96)',
+    fontWeight: '600',
   },
 });

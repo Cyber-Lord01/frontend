@@ -18,6 +18,7 @@ import { AmenitiesBottomSheet } from '../../components/AmenitiesBottomSheet';
 import { ImageUploadGrid } from '../../components/ImageUploadGrid';
 import { PhotoSlotStatus } from '../../components/ImageUploadTile';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
+import { UploadProgressBar } from '../../components/ui/MotionPrimitives';
 import { OperatingDaysBottomSheet } from '../../components/OperatingDaysBottomSheet';
 import { ProviderPhotoUploadSheet } from '../../components/ProviderPhotoUploadSheet';
 import { StepProgressHeader } from '../../components/StepProgressHeader';
@@ -1065,6 +1066,12 @@ export const BusinessPhotosScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
           </View>
+
+          <UploadProgressBar
+            visible={isSubmitting}
+            label="Uploading salon photos & saving profile..."
+            style={{ width: '100%', maxWidth: 358, marginBottom: 14 }}
+          />
 
           {/* ── Next Button (358px x 48px, radius 24px) ── */}
           <TouchableOpacity

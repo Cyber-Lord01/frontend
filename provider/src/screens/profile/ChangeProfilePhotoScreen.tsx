@@ -17,6 +17,7 @@ import * as ImagePicker from 'expo-image-picker';
 import Svg, { Path, Circle } from 'react-native-svg';
 
 import { useProviderProfile } from '../../context/ProviderProfileContext';
+import { UploadProgressBar } from '../../components/ui/MotionPrimitives';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { ProviderPhotoUploadSheet } from '../../components/ProviderPhotoUploadSheet';
 
@@ -244,6 +245,11 @@ export function ProviderChangeProfilePhotoScreen() {
           </TouchableOpacity>
 
           <Text style={styles.avatarHint}>Tap on the camera to upload photo</Text>
+          <UploadProgressBar
+            visible={isUpdating}
+            label="Uploading profile photo..."
+            style={{ width: '100%', maxWidth: 320, marginTop: 16 }}
+          />
         </View>
       </ScrollView>
 

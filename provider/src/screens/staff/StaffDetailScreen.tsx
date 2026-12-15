@@ -63,6 +63,7 @@ import {
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
+import { SlidingSegmentedControl } from '../../components/ui/MotionPrimitives';
 
 const DEFAULT_STAFF_HEADSHOT: any = null;
 
@@ -489,66 +490,23 @@ export const StaffDetailScreen: React.FC = () => {
             </LinearGradient>
           )}
 
-          {/* ── Segmented Control Tabs ("Bio" | "Portfolio") ── */}
-          <View style={styles.segmentedContainer}>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={[
-                styles.segmentTab,
-                activeTab === 'bio' && styles.segmentTabActive,
+          {/* ── Spring-Animated Sliding Segmented Control ("Bio" | "Portfolio") ── */}
+          <View style={{ width: '100%', paddingHorizontal: 16, marginBottom: 16 }}>
+            <SlidingSegmentedControl
+              options={[
+                { value: 'bio', label: 'Bio' },
+                { value: 'portfolio', label: 'Portfolio' },
               ]}
-              onPress={() => {
+              selectedValue={activeTab}
+              onChange={(val) => {
                 triggerLightHaptic();
-                // Switching to Bio tab exits select mode per prompt specs
-                if (portfolioMode === 'select') {
+                if (val === 'bio' && portfolioMode === 'select') {
                   setPortfolioMode('view');
                   setSelectedPhotoIds([]);
                 }
-                setActiveTab('bio');
+                setActiveTab(val as 'bio' | 'portfolio');
               }}
-              accessible
-              accessibilityRole="tab"
-              accessibilityState={{ selected: activeTab === 'bio' }}
-              accessibilityLabel="Bio tab"
-            >
-              <Text
-                style={[
-                  styles.segmentTabText,
-                  activeTab === 'bio'
-                    ? styles.segmentTabTextActive
-                    : styles.segmentTabTextInactive,
-                ]}
-              >
-                Bio
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={[
-                styles.segmentTab,
-                activeTab === 'portfolio' && styles.segmentTabActive,
-              ]}
-              onPress={() => {
-                triggerLightHaptic();
-                setActiveTab('portfolio');
-              }}
-              accessible
-              accessibilityRole="tab"
-              accessibilityState={{ selected: activeTab === 'portfolio' }}
-              accessibilityLabel="Portfolio tab"
-            >
-              <Text
-                style={[
-                  styles.segmentTabText,
-                  activeTab === 'portfolio'
-                    ? styles.segmentTabTextActive
-                    : styles.segmentTabTextInactive,
-                ]}
-              >
-                Portfolio
-              </Text>
-            </TouchableOpacity>
+            />
           </View>
 
           {/* ── Content below tabs ── */}
