@@ -11,6 +11,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useSafeRouter } from '../../utils/safeNavigation';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { MessagesSkeleton } from '../../components/ui/MessagesSkeleton';
+import { SmoothFadeIn } from '../../components/ui/MotionPrimitives';
 import { useTabSkeleton } from '../../utils/tabSkeletonStore';
 
 import { useMessagesContext, MessageConversation } from '../../store/MessagesContext';
@@ -78,6 +79,7 @@ export const MessagesScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      <SmoothFadeIn style={{ flex: 1 }}>
       {/* ─── Top Screen Header (Figma: Message, 24px SemiBold) ─── */}
       <View style={styles.headerContainer}>
         <Text style={styles.headerTitle}>Message</Text>
@@ -164,6 +166,7 @@ export const MessagesScreen = () => {
         {/* Final Bottom Divider (Line 142) */}
         {conversations.length > 0 && <View style={styles.bottomDivider} />}
       </ScrollView>
+      </SmoothFadeIn>
     </SafeAreaView>
   );
 };

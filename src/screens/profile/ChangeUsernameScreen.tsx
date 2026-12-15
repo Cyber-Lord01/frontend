@@ -17,6 +17,7 @@ import { useSafeRouter } from '../../utils/safeNavigation';
 import { ArrowLeft, Check } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useUserContext } from '../../store/UserContext';
+import { ShakeOnError } from '../../components/ui/MotionPrimitives';
 
 // ── Star Loading Indicator (Figma: Star 3, 72x72px) ──
 const StarLoadingIcon = ({ size = 72, color = 'rgba(0, 8, 20, 0.96)' }: { size?: number; color?: string }) => (
@@ -171,7 +172,8 @@ export const ChangeUsernameScreen = () => {
             </View>
           </View>
 
-          {/* Field 2: Enter New Name (Interactive Input) */}
+          {/* Field 2: Enter New Name (Interactive Input with tactile error shake) */}
+          <ShakeOnError trigger={isDuplicate} style={{ width: '100%' }}>
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Enter New Name</Text>
             <View
@@ -208,6 +210,7 @@ export const ChangeUsernameScreen = () => {
               <Text style={styles.errorText}>Username already in use</Text>
             )}
           </View>
+          </ShakeOnError>
         </ScrollView>
 
         {/* ── Center Star Loading Indicator Overlay (State 5) ── */}

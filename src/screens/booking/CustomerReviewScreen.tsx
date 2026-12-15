@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   StyleSheet,
@@ -23,6 +24,7 @@ import { typography } from '../../constants/theme';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 import { ConfettiBurst } from '../../components/ui/ConfettiBurst';
 import { trendApi, getAuthToken } from '../../api/trendApi';
+import { UploadProgressBar } from '../../components/ui/MotionPrimitives';
 
 // ── Exact Figma Vector Icons ──
 
@@ -242,7 +244,10 @@ export const CustomerReviewScreen = () => {
     );
   };
 
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+
   const handleSubmitFeedback = () => {
+    if (isSubmittingReview) return;
     if (
       experienceRating === 0 &&
       !experienceComment.trim() &&
@@ -268,6 +273,7 @@ export const CustomerReviewScreen = () => {
       .join(' — ');
 
     if (serviceId && bookingId) {
+      setIsSubmittingReview(true);
       getAuthToken()
         .then(async (token) => {
           if (!token) return null;
@@ -293,7 +299,8 @@ export const CustomerReviewScreen = () => {
             comment: finalComment,
           });
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => setIsSubmittingReview(false));
     }
 
     setIsSuccessModalOpen(true);
@@ -654,12 +661,25 @@ export const CustomerReviewScreen = () => {
       {/* ── Sticky Bottom Action Bar (Figma: height 60px, Submit Feedback) ── */}
       {!isKeyboardVisible && (
         <View style={[styles.bottomActionBar, { paddingBottom: bottomInset }]}>
+          <UploadProgressBar
+            visible={isSubmittingReview && uploadedPhotos.length > 0}
+            label="Uploading review photos..."
+            style={{ marginBottom: 8 }}
+          />
           <TouchableOpacity
-            style={styles.submitButton}
+            style={[styles.submitButton, isSubmittingReview && { opacity: 0.85 }]}
             activeOpacity={0.85}
+            disabled={isSubmittingReview}
             onPress={handleSubmitFeedback}
           >
-            <Text style={styles.submitButtonText}>Submit Feedback</Text>
+            {isSubmittingReview ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <ActivityIndicator size="small" color="#FFFFFF" />
+                <Text style={styles.submitButtonText}>Submitting...</Text>
+              </View>
+            ) : (
+              <Text style={styles.submitButtonText}>Submit Feedback</Text>
+            )}
           </TouchableOpacity>
         </View>
       )}

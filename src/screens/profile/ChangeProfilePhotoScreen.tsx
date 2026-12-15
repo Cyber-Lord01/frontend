@@ -17,6 +17,7 @@ import { ArrowLeft, Camera, Image as ImageIcon, Folder, X, User, Check } from 'l
 import Svg, { Path } from 'react-native-svg';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import { useUserContext } from '../../store/UserContext';
+import { UploadProgressBar } from '../../components/ui/MotionPrimitives';
 
 // ── Star Loading Indicator (Figma: Star 3, 72x72px) ──
 const StarLoadingIcon = ({ size = 72, color = 'rgba(0, 8, 20, 0.96)' }: { size?: number; color?: string }) => (
@@ -192,6 +193,12 @@ export function ChangeProfilePhotoScreen() {
         <Text style={styles.instructionText}>
           Tap on the circle to upload photo
         </Text>
+
+        <UploadProgressBar
+          visible={isSaving}
+          label="Uploading profile photo..."
+          style={{ width: '100%', maxWidth: 320, marginTop: 14 }}
+        />
 
         {/* ── Save Changes Button — positioned in the lower indicated area ── */}
         <TouchableOpacity

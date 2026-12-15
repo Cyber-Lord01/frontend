@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import { ArrowLeft, Check } from 'lucide-react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
+import { ShakeOnError } from '../../components/ui/MotionPrimitives';
 
 // ── Custom Exact Eye Open Icon (Figma Spec) ──
 const EyeOpenIcon = ({
@@ -276,7 +277,9 @@ export const ChangePasswordScreen: React.FC = () => {
               )}
             </View>
             {currentPasswordError && (
-              <Text style={styles.errorText}>{currentPasswordError}</Text>
+              <ShakeOnError trigger={currentPasswordError}>
+                <Text style={styles.errorText}>{currentPasswordError}</Text>
+              </ShakeOnError>
             )}
           </View>
 
@@ -362,7 +365,9 @@ export const ChangePasswordScreen: React.FC = () => {
               )}
             </View>
             {confirmPasswordError && (
-              <Text style={styles.errorText}>{confirmPasswordError}</Text>
+              <ShakeOnError trigger={confirmPasswordError}>
+                <Text style={styles.errorText}>{confirmPasswordError}</Text>
+              </ShakeOnError>
             )}
           </View>
         </ScrollView>

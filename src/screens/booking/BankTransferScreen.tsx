@@ -18,6 +18,7 @@ import { bookingStore } from '../../utils/bookingStore';
 import { useBookingContext } from '../../store/BookingContext';
 import { typography } from '../../constants/theme';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
+import { ShakeOnError } from '../../components/ui/MotionPrimitives';
 import { trendApi, getAuthToken } from '../../api/trendApi';
 
 // ── Zenith Bank Logo matching Figma ──
@@ -322,8 +323,9 @@ export const BankTransferScreen = ({ navigation }: { navigation?: any }) => {
           </View>
         )}
 
-        {/* ── State 2: Transaction Error / Network Denied Banner (Figma Screen 3) ── */}
+        {/* ── State 2: Transaction Error / Network Denied Banner (with tactile shake) ── */}
         {transactionState === 'error' && (
+          <ShakeOnError trigger={transactionState === 'error'}>
           <View style={styles.errorBanner}>
             <OrangeAlertCircleIcon />
             <View style={styles.bannerTextCol}>
@@ -333,6 +335,7 @@ export const BankTransferScreen = ({ navigation }: { navigation?: any }) => {
               <Text style={styles.bannerSubtitle}>Transaction Denied</Text>
             </View>
           </View>
+          </ShakeOnError>
         )}
 
         {/* ── State 3: Transaction Successful Banner (Figma Screen 4) ── */}

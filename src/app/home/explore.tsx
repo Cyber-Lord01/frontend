@@ -34,6 +34,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { ExploreSkeleton } from '../../components/ui/ExploreSkeleton';
+import { SmoothFadeIn } from '../../components/ui/MotionPrimitives';
 import { useTabSkeleton } from '../../utils/tabSkeletonStore';
 import { FilterModal, FilterState, PRICE_STEPS } from '../../components/FilterModal';
 import { useLiveCatalog } from '../../hooks/useLiveCatalog';
@@ -938,7 +939,7 @@ export default function ExploreScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <SmoothFadeIn style={styles.container}>
       {/* ─── Live Map Viewport (OpenStreetMap · real salon coordinates) ─── */}
       <View style={styles.mapViewport}>
         <LiveMap
@@ -1260,7 +1261,7 @@ export default function ExploreScreen() {
         onReset={handleResetFilters}
         items={liveSalons}
       />
-    </View>
+    </SmoothFadeIn>
   );
 }
 

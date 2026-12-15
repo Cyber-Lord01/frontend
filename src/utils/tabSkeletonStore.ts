@@ -7,8 +7,17 @@ type GlobalBackListener = () => void;
 
 class TabSkeletonStore {
   private lastTriggeredTab: TabKey | null = null;
+  private visitedTabs: Set<TabKey> = new Set();
   private listeners: Set<Listener> = new Set();
   private globalBackListeners: Set<GlobalBackListener> = new Set();
+
+  hasVisited(tab: TabKey): boolean {
+    return this.visitedTabs.has(tab);
+  }
+
+  markVisited(tab: TabKey) {
+    this.visitedTabs.add(tab);
+  }
 
   triggerTab(tab: TabKey) {
     this.lastTriggeredTab = tab;
@@ -67,10 +76,15 @@ export function useTabSkeleton(tabKey: TabKey, durationMs: number = 1100) {
       clearTimeout(timerRef.current);
     }
     setIsLoading(true);
+    // Crisp 350ms shimmer on repeat visits when data is cached; full smooth cadence on cold load
+    const effectiveDuration = tabSkeletonStore.hasVisited(tabKey)
+      ? 350
+      : Math.min(durationMs, 850);
     timerRef.current = setTimeout(() => {
+      tabSkeletonStore.markVisited(tabKey);
       setIsLoading(false);
-    }, durationMs);
-  }, [durationMs]);
+    }, effectiveDuration);
+  }, [tabKey, durationMs]);
 
   const resetToLoading = useCallback(() => {
     if (timerRef.current) {

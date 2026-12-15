@@ -24,6 +24,7 @@ import {
 import Svg, { Path, Circle, Rect, G } from 'react-native-svg';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { BookingsSkeleton } from '../../components/ui/BookingsSkeleton';
+import { SmoothFadeIn } from '../../components/ui/MotionPrimitives';
 import { useTabSkeleton } from '../../utils/tabSkeletonStore';
 import { useBookingContext } from '../../store/BookingContext';
 import { useFavoritesContext } from '../../store/FavoritesContext';
@@ -225,6 +226,7 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      <SmoothFadeIn style={{ flex: 1 }}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
@@ -490,6 +492,7 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
         </View>
         )}
       </ScrollView>
+      </SmoothFadeIn>
     </SafeAreaView>
   );
 };

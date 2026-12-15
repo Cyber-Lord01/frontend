@@ -13,6 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ArrowLeft, Search, X } from 'lucide-react-native';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import { CategorySkeleton } from '../../components/ui/CategorySkeleton';
+import { SmoothFadeIn } from '../../components/ui/MotionPrimitives';
 import { useTabSkeleton } from '../../utils/tabSkeletonStore';
 import { colors, typography } from '../../constants/theme';
 import Svg, { Path, Circle } from 'react-native-svg';
@@ -129,6 +130,7 @@ export const CategoryScreen = ({ categoryId }: { categoryId?: string }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      <SmoothFadeIn style={{ flex: 1 }}>
       {/* ── Header ── */}
       <View style={[styles.header, !categoryId && styles.headerCentered]}>
         {Boolean(categoryId) ? (
@@ -328,6 +330,7 @@ export const CategoryScreen = ({ categoryId }: { categoryId?: string }) => {
           </ScrollView>
         </View>
       </View>
+      </SmoothFadeIn>
     </SafeAreaView>
   );
 };

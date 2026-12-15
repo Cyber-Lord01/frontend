@@ -41,6 +41,7 @@ import { RankedPlaceCard } from '../../components/ui/RankedPlaceCard';
 import { ProfessionalCard } from '../../components/ui/ProfessionalCard';
 import { ServiceCard } from '../../components/ui/ServiceCard';
 import { HomeSkeleton } from '../../components/ui/HomeSkeleton';
+import { SmoothFadeIn } from '../../components/ui/MotionPrimitives';
 import { AuthPromptModal } from '../../components/AuthPromptModal';
 import { useTabSkeleton } from '../../utils/tabSkeletonStore';
 import { formatDisplayLocation } from '../../utils/locationFormatter';
@@ -425,7 +426,7 @@ export const HomeScreen = () => {
   }
 
   return (
-    <View style={styles.rootContainer}>
+    <SmoothFadeIn style={styles.rootContainer}>
       {/* Top Status Bar Cover - Solid barrier that caps the notification bar so content never scrolls through it */}
       <Animated.View
         style={[
@@ -768,7 +769,7 @@ export const HomeScreen = () => {
         title="Sign In or Sign Up"
         subtitle="Create an account or sign in to connect with top beauty specialists and book appointments."
       />
-    </View>
+    </SmoothFadeIn>
   );
 };
 
