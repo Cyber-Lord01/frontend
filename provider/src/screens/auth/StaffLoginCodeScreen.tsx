@@ -224,17 +224,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // ── Banner (Frame 1000006405: width 214, height 181, gap 16) ──
+  // ── Banner (Frame 1000006405) ──
   bannerContainer: {
-    width: 214,
+    width: 240,
     alignItems: 'center',
     gap: 16,
-    marginTop: 28,
-    marginBottom: 36,
+    marginTop: 52,
+    marginBottom: 48,
   },
   illustration: {
-    width: 195,
-    height: 141,
+    width: 186,
+    height: 172,
   },
   welcomeStaffText: {
     width: 214,
@@ -251,8 +251,8 @@ const styles = StyleSheet.create({
   // ── Title & Subtitle ──
   titleGroup: {
     alignItems: 'center',
-    gap: 12,
-    marginBottom: 32,
+    gap: 16,
+    marginBottom: 36,
     width: '100%',
     maxWidth: 338,
   },
@@ -304,8 +304,8 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 358,
     alignItems: 'center',
-    marginTop: 'auto',
-    paddingTop: 48,
+    marginTop: 72,
+    paddingBottom: 24,
   },
   submitButton: {
     width: '100%',
