@@ -855,11 +855,6 @@ export const ProviderDashboardScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* ── Ads Banner Frame 1000006443 (width: 358px, height: 116px, radius: 24px) ── */}
-          <View style={styles.adsBanner}>
-            <Text style={styles.adsText}>Ads</Text>
-          </View>
-
           {/* ── Business Dashboard Section (width: 358px) ── */}
           <View style={styles.sectionContainer}>
             {/* Section Heading: Business Dashboard */}

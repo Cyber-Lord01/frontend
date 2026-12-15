@@ -22,9 +22,8 @@ export interface ReviewsContextType {
 const ReviewsContext = createContext<ReviewsContextType | undefined>(undefined);
 
 export const ReviewsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Seeds with MOCK_SAMPLE_REVIEWS as fallback until live reviews exist
   const [reviews, setReviews] = useState<Review[]>(() => {
-    return MOCK_SAMPLE_REVIEWS && MOCK_SAMPLE_REVIEWS.length > 0 ? MOCK_SAMPLE_REVIEWS : [];
+    return DEV_SAMPLE_REVIEWS ? MOCK_SAMPLE_REVIEWS : [];
   });
   const [reportedReviews, setReportedReviews] = useState<ReportSubmission[]>([]);
 
@@ -35,7 +34,10 @@ export const ReviewsProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const res = await trendApi.business.listReviews();
       if (!res.ok || !res.data) return;
       const rows = extractArray<any>(res.data, ['reviews']);
-      if (rows.length === 0) return;
+      if (rows.length === 0) {
+        setReviews([]);
+        return;
+      }
 
       const mapped: Review[] = rows.map((r: any, idx: number) => ({
         id: String(r.id || `remote-review-${idx}`),

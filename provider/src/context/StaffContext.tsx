@@ -274,13 +274,15 @@ export const StaffProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const res = await trendApi.business.listStaff();
       if (!res.ok || !res.data) return;
       const remoteRows = extractArray<any>(res.data, ['staff']);
-      if (remoteRows.length === 0) return;
+      if (remoteRows.length === 0) {
+        setStaff([]);
+        return;
+      }
 
       const mappedRemote = remoteRows.map(mapRemoteRowToStaff);
-      const remoteIds = new Set(mappedRemote.map((m) => m.id));
       setStaff((prev) => {
         const prevById = new Map(prev.map((m) => [m.id, m]));
-        const hydratedRemote = mappedRemote.map((remote) => {
+        return mappedRemote.map((remote) => {
           const existing = prevById.get(remote.id);
           if (!existing) return remote;
           return {
@@ -292,7 +294,6 @@ export const StaffProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             portfolio: existing.portfolio ?? remote.portfolio,
           };
         });
-        return [...hydratedRemote, ...prev.filter((m) => !remoteIds.has(m.id))];
       });
       mappedRemote.forEach((m) => syncMemberToStore(m));
     } catch {
@@ -309,7 +310,11 @@ export const StaffProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       let localList: StaffMember[] = base;
 
       if (isMounted && saved) {
-        const normalizedSaved = saved.map((s) => ({
+        const mockIds = new Set(MOCK_SAMPLE_STAFF.map((m) => m.id));
+        const cleanedSaved = DEV_SAMPLE_STAFF
+          ? saved
+          : saved.filter((s) => !mockIds.has(s.id));
+        const normalizedSaved = cleanedSaved.map((s) => ({
           ...s,
           loginCode: s.loginCode ?? null,
         }));

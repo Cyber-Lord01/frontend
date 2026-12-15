@@ -96,7 +96,10 @@ export const WorkPhotosProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     let isMounted = true;
     loadFromStorage<WorkPhoto[] | null>(STORAGE_KEYS.WORK_PHOTOS, null).then((saved) => {
       if (isMounted && saved && saved.length > 0) {
-        setPhotos(saved);
+        const cleaned = DEV_SAMPLE_WORK_PHOTOS
+          ? saved
+          : saved.filter((p) => !String(p.id || '').startsWith('sample-'));
+        setPhotos(cleaned);
       }
       if (isMounted) {
         refreshWorkPhotos();
