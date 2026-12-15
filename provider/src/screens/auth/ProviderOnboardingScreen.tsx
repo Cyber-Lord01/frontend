@@ -172,7 +172,7 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
           {/* Centered Hero Illustration */}
           <View style={styles.businessIllustrationWrap}>
             <Image
-              source={require('../../../assets/images/staff/staff_welcome_illustration.png')}
+              source={require('../../../assets/images/trend_business_hero.png')}
               style={styles.businessIllustration}
               resizeMode="contain"
             />
@@ -435,17 +435,18 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 16,
+    paddingVertical: 8,
   },
   businessIllustration: {
-    width: '88%',
-    maxWidth: 320,
-    height: 300,
+    width: '94%',
+    maxWidth: 350,
+    height: 380,
   },
   businessActionsSection: {
     width: '100%',
     alignItems: 'center',
-    gap: 16,
+    gap: 36,
+    paddingTop: 12,
   },
   businessPrimaryButton: {
     width: '100%',
@@ -488,7 +489,7 @@ const styles = StyleSheet.create({
   businessTermsButton: {
     paddingVertical: 10,
     paddingHorizontal: 12,
-    marginTop: 8,
+    marginTop: 12,
   },
   businessTermsText: {
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
