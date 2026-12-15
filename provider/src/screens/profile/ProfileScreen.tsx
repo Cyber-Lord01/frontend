@@ -17,6 +17,7 @@ import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { useProviderProfile } from '../../context/ProviderProfileContext';
+import { getAuthToken } from '../../api/trendApi';
 import { useUnreadNotificationCount } from '../../context/NotificationsContext';
 import { useProfileSkeleton } from '../../hooks/useProfileSkeleton';
 import { ProfileSkeleton } from './ProfileSkeleton';
@@ -332,6 +333,36 @@ export function ProviderProfileScreen() {
 
   const [toastMessage, setToastMessage] = React.useState<string>(params.toast || '');
   const [toastVisible, setToastVisible] = React.useState<boolean>(Boolean(params.toast));
+  const [authChecked, setAuthChecked] = React.useState(false);
+  const [isAuthorized, setIsAuthorized] = React.useState(true);
+
+  // Auth guard: after logout, pressing Back must NEVER show the Business Owner Profile screen.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        let loggedOutFlag = false;
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          try {
+            loggedOutFlag = window.sessionStorage?.getItem('trend_logged_out_business') === '1';
+          } catch {}
+        }
+        const token = await getAuthToken('business').catch(() => null);
+        if (!active) return;
+        if (loggedOutFlag || !token) {
+          setIsAuthorized(false);
+          setAuthChecked(true);
+          safeRouter.resetRoot('/login-business-owner' as any);
+          return;
+        }
+        setIsAuthorized(true);
+        setAuthChecked(true);
+      })();
+      return () => {
+        active = false;
+      };
+    }, [safeRouter])
+  );
 
   React.useEffect(() => {
     if (params.toast) {
@@ -357,6 +388,10 @@ export function ProviderProfileScreen() {
 
   // Bottom navigation offset & sizing via centralized useBottomInset
   const { tabBottomOffset, tabScrollPadding, bottomFadeHeight } = useBottomInset();
+
+  if (authChecked && !isAuthorized) {
+    return null;
+  }
 
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>

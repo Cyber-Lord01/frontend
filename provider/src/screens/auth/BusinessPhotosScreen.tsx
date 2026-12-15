@@ -780,13 +780,27 @@ export const BusinessPhotosScreen: React.FC = () => {
           await new Promise((r) => setTimeout(r, 700));
           bizRes = await trendApi.business.register(bizPayload);
         }
+        if (!bizRes.ok && bizRes.status !== 0) {
+          setErrors((prev) => ({
+            ...prev,
+            photos: bizRes.error || 'Unable to save business profile. Please try again.',
+          }));
+          scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+          return;
+        }
       }
 
-      // Number OTP temporarily disabled — proceed straight to completion screen
-      safeRouter.replace('/congratulations' as any);
+      try {
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          window.sessionStorage?.removeItem('trend_logged_out_business');
+        }
+      } catch {}
+
+      // Reset stack into congratulatory screen so Back cannot re-enter the signup wizard
+      safeRouter.resetRoot('/congratulations' as any);
     } catch {
       // Keep onboarding navigable if offline
-      safeRouter.replace('/congratulations' as any);
+      safeRouter.resetRoot('/congratulations' as any);
     } finally {
       setIsSubmitting(false);
     }

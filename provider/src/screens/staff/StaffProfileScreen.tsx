@@ -17,6 +17,7 @@ import { useSafeRouter } from '../../utils/safeNavigation';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 
 import { useStaffProfile } from '../../context/StaffProfileContext';
+import { getAuthToken } from '../../api/trendApi';
 import { useStaffUnreadNotificationCount } from '../../hooks/useStaffUnreadNotificationCount';
 import {
   useStaffProfileSkeleton,
@@ -185,6 +186,36 @@ export function StaffProfileScreen() {
 
   // State-driven switch between 'profile' and 'bio'
   const [activeSegment, setActiveSegment] = useState<'profile' | 'bio'>('profile');
+  const [authChecked, setAuthChecked] = useState(false);
+  const [isAuthorized, setIsAuthorized] = useState(true);
+
+  // Auth guard: after staff logout, pressing Back must NEVER show the Staff Profile screen.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        let loggedOutFlag = false;
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          try {
+            loggedOutFlag = window.sessionStorage?.getItem('trend_logged_out_staff') === '1';
+          } catch {}
+        }
+        const token = await getAuthToken('staff').catch(() => null);
+        if (!active) return;
+        if (loggedOutFlag || !token) {
+          setIsAuthorized(false);
+          setAuthChecked(true);
+          safeRouter.resetRoot('/staff-login-code' as any);
+          return;
+        }
+        setIsAuthorized(true);
+        setAuthChecked(true);
+      })();
+      return () => {
+        active = false;
+      };
+    }, [safeRouter])
+  );
 
   // Bottom navigation offset & sizing via centralized useBottomInset
   const { tabBottomOffset, tabScrollPadding, bottomFadeHeight } = useBottomInset();
@@ -210,6 +241,10 @@ export function StaffProfileScreen() {
   // Android Native Back Button Guard:
   // - Prompts user with in-built Exit Confirmation Dialog; directing them to use in-app back buttons.
   useNativeBackExitGuard();
+
+  if (authChecked && !isAuthorized) {
+    return null;
+  }
 
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>

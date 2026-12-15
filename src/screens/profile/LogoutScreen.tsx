@@ -15,7 +15,7 @@
  *   Logs user out via UserContext and redirects to /sign-in
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -24,6 +24,7 @@ import {
   Dimensions,
   Platform,
   StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeRouter } from '../../utils/safeNavigation';
@@ -38,17 +39,28 @@ export const LogoutScreen: React.FC = () => {
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
   const { logout } = useUserContext();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleExplore = () => {
+    if (isLoggingOut) return;
     // Navigate to explore screen
     safeRouter.replace('/home/explore' as any);
   };
 
   const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
     try {
       await logout();
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        try {
+          window.sessionStorage?.setItem('trend_logged_out_client', '1');
+        } catch {}
+      }
     } catch (e) {
       console.warn('Error during logout:', e);
+    } finally {
+      setIsLoggingOut(false);
     }
     safeRouter.resetRoot('/sign-in');
   };
@@ -86,11 +98,16 @@ export const LogoutScreen: React.FC = () => {
 
         {/* ── Secondary Action Button: "Logout" ── */}
         <TouchableOpacity
-          style={[styles.logoutButton, { top: Math.round(704 * scaleY) }]}
+          style={[styles.logoutButton, { top: Math.round(704 * scaleY) }, isLoggingOut && { opacity: 0.7 }]}
           activeOpacity={0.8}
+          disabled={isLoggingOut}
           onPress={handleLogout}
         >
-          <Text style={styles.logoutButtonText}>Logout</Text>
+          {isLoggingOut ? (
+            <ActivityIndicator size="small" color="rgba(204, 41, 41, 0.9)" />
+          ) : (
+            <Text style={styles.logoutButtonText}>Logout</Text>
+          )}
         </TouchableOpacity>
       </View>
     </SafeAreaView>

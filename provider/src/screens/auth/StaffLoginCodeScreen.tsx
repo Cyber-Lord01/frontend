@@ -45,6 +45,34 @@ export function StaffLoginCodeScreen() {
     return () => sub.remove();
   }, [safeRouter]);
 
+  // Web post-logout back guard: after staff logout, pressing browser Back
+  // must NEVER pop back into staff profile.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    let isPostLogout = false;
+    try {
+      isPostLogout = window.sessionStorage?.getItem('trend_logged_out_staff') === '1';
+    } catch {}
+    if (!isPostLogout) return;
+
+    try {
+      window.history.pushState({ trendStaffLogoutGuard: true }, '', window.location.href);
+    } catch {}
+
+    const handlePopState = () => {
+      try {
+        window.sessionStorage?.removeItem('trend_logged_out_staff');
+      } catch {}
+      if (isUnifiedPartnerRouting()) {
+        safeRouter.exitToUnifiedRoot();
+      } else {
+        safeRouter.resetRoot('/' as any);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [safeRouter]);
+
   const [code, setCode] = useState('');
   const [status, setStatus] = useState<OtpStatus>('default');
   const [isVerifying, setIsVerifying] = useState(false);
@@ -85,6 +113,12 @@ export function StaffLoginCodeScreen() {
       isSubmittingRef.current = false;
       return;
     }
+
+    try {
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.sessionStorage?.removeItem('trend_logged_out_staff');
+      }
+    } catch {}
 
     setStatus('success');
     setVerifiedCode(code.trim());

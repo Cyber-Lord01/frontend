@@ -9,8 +9,9 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useSafeRouter } from '../../utils/safeNavigation';
+import { getAuthToken } from '../../api/trendApi';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { toastStore } from '../../utils/toastStore';
 import {
@@ -59,6 +60,36 @@ export const ProfileScreen = () => {
   const insets = useSafeAreaInsets();
   const { profileData } = useUserContext();
   const { appointments } = useBookingContext();
+  const [authChecked, setAuthChecked] = React.useState(false);
+  const [isAuthorized, setIsAuthorized] = React.useState(true);
+
+  // Auth guard: after logout, pressing Back must NEVER show the Profile screen again.
+  useFocusEffect(
+    React.useCallback(() => {
+      let active = true;
+      (async () => {
+        let loggedOutFlag = false;
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          try {
+            loggedOutFlag = window.sessionStorage?.getItem('trend_logged_out_client') === '1';
+          } catch {}
+        }
+        const token = await getAuthToken().catch(() => null);
+        if (!active) return;
+        if (loggedOutFlag || (!token && !profileData.isLoggedIn)) {
+          setIsAuthorized(false);
+          setAuthChecked(true);
+          safeRouter.resetRoot('/sign-in' as any);
+          return;
+        }
+        setIsAuthorized(true);
+        setAuthChecked(true);
+      })();
+      return () => {
+        active = false;
+      };
+    }, [profileData.isLoggedIn, safeRouter])
+  );
 
   // Android Native Back Button Guard:
   // - Prompts user with in-built Exit Confirmation Dialog; directing them to use in-app back buttons.
@@ -106,6 +137,10 @@ export const ProfileScreen = () => {
   const handleDeleteAccount = () => {
     safeRouter.push('/delete-account' as any);
   };
+
+  if (authChecked && !isAuthorized) {
+    return null;
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>

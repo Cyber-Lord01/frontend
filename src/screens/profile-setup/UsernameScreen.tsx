@@ -29,6 +29,7 @@ import { colors, spacing } from '../../constants/theme';
 import { ProfileSetupHeader } from '../../components/ProfileSetupHeader';
 import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { UploadProgressBar } from '../../components/ui/MotionPrimitives';
 import { useUserContext } from '../../store/UserContext';
 import {
   trendApi,
@@ -75,6 +76,7 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [usernameTouched, setUsernameTouched] = useState(false);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const showSub = Keyboard.addListener(
@@ -122,6 +124,7 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
    * Navigates to Phone Verification upon success.
    */
   const handleCreateAccount = useCallback(async () => {
+    if (isSubmitting) return;
     const trimmed = username.trim();
     if (!trimmed) {
       setUsernameError('Please enter a username');
@@ -134,66 +137,73 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
       return;
     }
 
-    const draft = getPendingAuthDraft();
-    const rawPhone = (draft.phone || profileData?.phone || '').replace(/\s+/g, '');
-    const isGoogleSignup = !draft.password && profileData?.signupMethod === 'email';
+    setIsSubmitting(true);
+    try {
+      const draft = getPendingAuthDraft();
+      const rawPhone = (draft.phone || profileData?.phone || '').replace(/\s+/g, '');
+      const isGoogleSignup = !draft.password && profileData?.signupMethod === 'email';
 
-    if (draft.password && (rawPhone || draft.email || profileData?.email)) {
-      const locParts = String(profileData?.location || '')
-        .split(',')
-        .map((p) => p.trim())
-        .filter(Boolean);
-      const parsedCountry = locParts.length >= 2 ? locParts[locParts.length - 1] : '';
-      const parsedState = locParts.length >= 2 ? locParts[locParts.length - 2] : locParts[0] || '';
-      const parsedAddress = locParts.length >= 3 ? locParts.slice(0, -2).join(', ') : profileData?.location || '';
+      if (draft.password && (rawPhone || draft.email || profileData?.email)) {
+        const locParts = String(profileData?.location || '')
+          .split(',')
+          .map((p) => p.trim())
+          .filter(Boolean);
+        const parsedCountry = locParts.length >= 2 ? locParts[locParts.length - 1] : '';
+        const parsedState = locParts.length >= 2 ? locParts[locParts.length - 2] : locParts[0] || '';
+        const parsedAddress = locParts.length >= 3 ? locParts.slice(0, -2).join(', ') : profileData?.location || '';
 
-      const registerRes = await trendApi.auth.register({
-        role: 'client',
-        name: trimmed,
-        phone: rawPhone || undefined,
-        email: draft.email || profileData?.email || undefined,
-        password: draft.password,
-        gender: profileData?.gender || undefined,
-        country: parsedCountry || undefined,
-        state: parsedState || undefined,
-        address: parsedAddress || undefined,
-      });
+        const registerRes = await trendApi.auth.register({
+          role: 'client',
+          name: trimmed,
+          phone: rawPhone || undefined,
+          email: draft.email || profileData?.email || undefined,
+          password: draft.password,
+          gender: profileData?.gender || undefined,
+          country: parsedCountry || undefined,
+          state: parsedState || undefined,
+          address: parsedAddress || undefined,
+        });
 
-      if (!registerRes.ok) {
-        setUsernameError(
-          registerRes.error ||
-            (registerRes.status === 409
-              ? 'Account already exists'
-              : 'Unable to create account right now. Please try again.')
-        );
-        return;
-      }
+        if (!registerRes.ok) {
+          setUsernameError(
+            registerRes.error ||
+              (registerRes.status === 409
+                ? 'Account already exists'
+                : 'Unable to create account right now. Please try again.')
+          );
+          return;
+        }
 
-      clearPendingAuthDraft();
-      if (profileData?.avatarUri) {
-        trendApi.uploads
-          .uploadMedia(profileData.avatarUri, 'avatar.jpg')
-          .then((up) => {
+        clearPendingAuthDraft();
+        if (profileData?.avatarUri) {
+          try {
+            const up = await trendApi.uploads.uploadMedia(profileData.avatarUri, 'avatar.jpg');
             const url = up.data?.url || up.data?.secure_url;
             if (up.ok && url) {
-              return trendApi.profile.update({ name: trimmed, image: url });
+              await trendApi.profile.update({ name: trimmed, image: url });
             }
-            return null;
-          })
-          .catch(() => {});
+          } catch {}
+        }
+      } else if (isGoogleSignup) {
+        await trendApi.profile.update({ name: trimmed }).catch(() => null);
       }
-    } else if (isGoogleSignup) {
-      await trendApi.profile.update({ name: trimmed }).catch(() => null);
-    }
 
-    const success = await onCreateAccount(trimmed);
+      const success = await onCreateAccount(trimmed);
 
-    if (success) {
-      setContextUsername(trimmed);
-      // Number OTP temporarily disabled — proceed straight to signup completion
-      safeRouter.replace('/sign-up-success' as any);
+      if (success) {
+        try {
+          if (Platform.OS === 'web' && typeof window !== 'undefined') {
+            window.sessionStorage?.removeItem('trend_logged_out_client');
+          }
+        } catch {}
+        setContextUsername(trimmed);
+        // Reset stack into congratulatory screen so Back cannot re-enter the signup wizard
+        safeRouter.resetRoot('/sign-up-success' as any);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
-  }, [username, setContextUsername, profileData, safeRouter]);
+  }, [isSubmitting, username, setContextUsername, profileData, safeRouter]);
 
   const handleBack = () => {
     if (navigation?.goBack) {
@@ -251,11 +261,19 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
           {/* ─── Spacer to push button down ───────────────────────────── */}
           <View style={styles.spacer} />
 
+          {/* ─── Saving Progress Bar ──────────────────────────────────── */}
+          <UploadProgressBar
+            visible={isSubmitting}
+            label="Saving your profile & creating account..."
+            style={{ marginBottom: 14 }}
+          />
+
           {/* ─── Create Account Button ────────────────────────────────── */}
           <PrimaryButton
-            title="Create Account"
+            title={isSubmitting ? 'Saving...' : 'Create Account'}
             onPress={handleCreateAccount}
-            disabled={!usernameValid}
+            disabled={!usernameValid || isSubmitting}
+            loading={isSubmitting}
           />
         </ScrollView>
       </KeyboardAvoidingView>

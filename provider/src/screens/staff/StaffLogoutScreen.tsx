@@ -52,6 +52,11 @@ export function StaffLogoutScreen() {
       await clearAuthToken('staff').catch(() => {});
       clearStaffLogin();
       clearStaffProfile();
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        try {
+          window.sessionStorage?.setItem('trend_logged_out_staff', '1');
+        } catch {}
+      }
       setIsLoading(false);
       // Reset navigation stack completely to the staff login code page
       safeRouter.resetRoot('/staff-login-code');

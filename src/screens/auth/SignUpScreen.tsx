@@ -216,7 +216,12 @@ export const SignUpScreen = ({ navigation }: { navigation?: any }) => {
       if (res.created) {
         safeRouter.push('/user-location');
       } else {
-        safeRouter.replace({ pathname: '/sign-in-success', params: { mode: 'sign-in' } } as any);
+        try {
+          if (Platform.OS === 'web' && typeof window !== 'undefined') {
+            window.sessionStorage?.removeItem('trend_logged_out_client');
+          }
+        } catch {}
+        safeRouter.resetRoot('/home' as any);
       }
     },
     [safeRouter, updateProfile]

@@ -79,14 +79,38 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
   const safeRouter = useSafeRouter();
   const { updateProfile } = useUserContext();
 
-  // Hardware back press on SignInScreen returns cleanly to root onboarding screen
+  // Hardware back press on SignInScreen returns cleanly to root role-selection screen
   useEffect(() => {
     const onBackPress = () => {
-      safeRouter.replace('/onboarding' as any);
+      safeRouter.replace('/role-selection' as any);
       return true;
     };
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
+  }, [safeRouter]);
+
+  // Web post-logout back guard: if user just logged out and presses browser Back,
+  // never let browser history pop back into /profile or /home.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    let isPostLogout = false;
+    try {
+      isPostLogout = window.sessionStorage?.getItem('trend_logged_out_client') === '1';
+    } catch {}
+    if (!isPostLogout) return;
+
+    try {
+      window.history.pushState({ trendLogoutGuard: true }, '', window.location.href);
+    } catch {}
+
+    const handlePopState = () => {
+      try {
+        window.sessionStorage?.removeItem('trend_logged_out_client');
+      } catch {}
+      safeRouter.resetRoot('/role-selection' as any);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, [safeRouter]);
 
   // ── Form State ──────────────────────────────────────────────────────────
@@ -228,6 +252,12 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
           await AsyncStorage.removeItem(SAVED_LOGIN_KEY);
         }
       } catch {}
+      try {
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          window.sessionStorage?.removeItem('trend_logged_out_client');
+        }
+      } catch {}
+
       await updateProfile({
         isLoggedIn: true,
         phone: user.phone || (looksLikePhone ? identifier : null),
@@ -238,9 +268,9 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
       });
 
       if (navigation?.navigate) {
-        navigation.navigate('SignInSuccess');
+        navigation.navigate('Home');
       } else {
-        safeRouter.replace({ pathname: '/sign-in-success', params: { mode: 'sign-in' } } as any);
+        safeRouter.resetRoot('/home' as any);
       }
     } finally {
       setIsSubmitting(false);
@@ -265,12 +295,18 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
         avatarUri: user.image || null,
         signupMethod: 'email',
       });
+      try {
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          window.sessionStorage?.removeItem('trend_logged_out_client');
+        }
+      } catch {}
+
       if (res.created) {
         safeRouter.push('/user-location' as any);
       } else if (navigation?.navigate) {
-        navigation.navigate('SignInSuccess');
+        navigation.navigate('Home');
       } else {
-        safeRouter.replace({ pathname: '/sign-in-success', params: { mode: 'sign-in' } } as any);
+        safeRouter.resetRoot('/home' as any);
       }
     },
     [navigation, safeRouter, updateProfile]

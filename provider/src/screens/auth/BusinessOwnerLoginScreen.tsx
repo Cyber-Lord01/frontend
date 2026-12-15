@@ -82,6 +82,30 @@ export const BusinessOwnerLoginScreen: React.FC<BusinessOwnerLoginScreenProps> =
     return () => sub.remove();
   }, [safeRouter]);
 
+  // Web post-logout back guard: after logging out of BOS, pressing browser Back
+  // must NEVER pop back into /partner/profile or /partner/dashboard.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    let isPostLogout = false;
+    try {
+      isPostLogout = window.sessionStorage?.getItem('trend_logged_out_business') === '1';
+    } catch {}
+    if (!isPostLogout) return;
+
+    try {
+      window.history.pushState({ trendBosLogoutGuard: true }, '', window.location.href);
+    } catch {}
+
+    const handlePopState = () => {
+      try {
+        window.sessionStorage?.removeItem('trend_logged_out_business');
+      } catch {}
+      safeRouter.resetRoot('/' as any);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [safeRouter]);
+
   // ── Form State ──
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -242,6 +266,12 @@ export const BusinessOwnerLoginScreen: React.FC<BusinessOwnerLoginScreenProps> =
       }
     } catch {}
 
+    try {
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.sessionStorage?.removeItem('trend_logged_out_business');
+      }
+    } catch {}
+
     setIsLoading(false);
     safeRouter.resetRoot('/dashboard' as any);
   };
@@ -274,6 +304,12 @@ export const BusinessOwnerLoginScreen: React.FC<BusinessOwnerLoginScreenProps> =
       } catch {
         // Non-fatal hydration error
       }
+
+      try {
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          window.sessionStorage?.removeItem('trend_logged_out_business');
+        }
+      } catch {}
 
       setIsLoading(false);
       if (res.created || !hasBusiness) {

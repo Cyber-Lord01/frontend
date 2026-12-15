@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Image,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeRouter, useSingleFlight } from '../../utils/safeNavigation';
@@ -35,12 +36,16 @@ export function ProviderLogoutScreen() {
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
   const { clearProfile } = useProviderProfile();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleGoBackHome = useSingleFlight(() => {
+    if (isLoggingOut) return;
     safeRouter.replace('/dashboard' as any);
   });
 
   const handleConfirmLogout = useSingleFlight(async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
     try {
       await clearAuthToken('business');
       resetProviderBookingsHydration();
@@ -51,8 +56,15 @@ export function ProviderLogoutScreen() {
         removeFromStorage(STORAGE_KEYS.PROVIDER_CONVERSATIONS),
         removeFromStorage(STORAGE_KEYS.WORK_PHOTOS),
       ]);
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        try {
+          window.sessionStorage?.setItem('trend_logged_out_business', '1');
+        } catch {}
+      }
     } catch (e) {
       console.warn('Error clearing profile on logout:', e);
+    } finally {
+      setIsLoggingOut(false);
     }
     safeRouter.resetRoot('/login-business-owner');
   });
@@ -106,10 +118,15 @@ export function ProviderLogoutScreen() {
           {/* Logout (Danger Outline Button) */}
           <TouchableOpacity
             activeOpacity={0.85}
+            disabled={isLoggingOut}
             onPress={handleConfirmLogout}
-            style={styles.logoutButton}
+            style={[styles.logoutButton, isLoggingOut && { opacity: 0.7 }]}
           >
-            <Text style={styles.logoutButtonText}>Logout</Text>
+            {isLoggingOut ? (
+              <ActivityIndicator size="small" color="rgba(204, 41, 41, 0.9)" />
+            ) : (
+              <Text style={styles.logoutButtonText}>Logout</Text>
+            )}
           </TouchableOpacity>
         </View>
       </View>

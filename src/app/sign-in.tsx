@@ -13,7 +13,7 @@ export default function SignInRoute() {
       navigation={{
         navigate: (screen: string) => {
           if (screen === 'Home' || screen === 'SignInSuccess') {
-            safeRouter.replace({ pathname: '/sign-in-success', params: { mode: 'sign-in' } } as any);
+            safeRouter.resetRoot('/home' as any);
           }
           if (screen === 'ForgotPassword') safeRouter.push('/forgot-password');
           if (screen === 'SignUpScreen') safeRouter.push('/sign-up');
