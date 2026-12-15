@@ -33,6 +33,8 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import { ShareIcon } from '../../components/ShareIcon';
 import { SafeImage } from '../../components/ui/SafeImage';
+import { SmoothListSkeleton } from '../../components/ui/MotionPrimitives';
+import { formatDisplayLocation } from '../../utils/locationFormatter';
 import { MOCK_SALONS, SalonItem } from '../home/mockSalons';
 import { typography } from '../../constants/theme';
 import { SalonSortModal, SalonSortFilterState } from '../../components/SalonSortModal';
@@ -482,10 +484,15 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
     resolvedId ? { business_id: resolvedId } : undefined
   );
   const [liveBusiness, setLiveBusiness] = useState<any | null>(null);
+  const [isFetchingBusiness, setIsFetchingBusiness] = useState<boolean>(Boolean(resolvedId));
 
   React.useEffect(() => {
     let active = true;
-    if (!resolvedId) return;
+    if (!resolvedId) {
+      setIsFetchingBusiness(false);
+      return;
+    }
+    setIsFetchingBusiness(true);
     trendApi.businesses
       .getById(resolvedId)
       .then((res) => {
@@ -493,7 +500,10 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
           setLiveBusiness(res.data);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsFetchingBusiness(false);
+      });
     return () => {
       active = false;
     };
@@ -507,10 +517,11 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
       const prices = bizServices.map((s) => Number(s.price || 0)).filter((p) => p > 0);
       const minP = prices.length ? Math.min(...prices) : 0;
       const maxP = prices.length ? Math.max(...prices) : minP;
-      const location =
+      const rawLocation =
         [liveBusiness.address, liveBusiness.city].filter(Boolean).join(', ') ||
         (params.location as string) ||
-        'Nigeria';
+        '';
+      const location = rawLocation ? formatDisplayLocation(rawLocation) : 'Nigeria';
       const gallery: string[] = Array.isArray(liveBusiness.gallery) ? liveBusiness.gallery : [];
       return {
         id: String(liveBusiness.id || resolvedId),
@@ -901,7 +912,7 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
               <TextSkeleton loading={isSkeletonLoading} width={45} height={20} borderRadius={6}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Star size={16} fill="#F89B18" color="#F89B18" />
-                  <Text style={styles.ratingText}>{salon.rating ? salon.rating.toFixed(1) : '4.1'}</Text>
+                  <Text style={styles.ratingText}>{salon.rating > 0 ? salon.rating.toFixed(1) : 'New'}</Text>
                 </View>
               </TextSkeleton>
             </View>
@@ -1074,29 +1085,39 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
           style={[styles.servicesListSection, { opacity: fadeAnim }]}
           {...servicesPanResponder.panHandlers}
         >
-          {servicesList.length === 0 ? (
+          {servicesList.length === 0 && (isFetchingBusiness || isSkeletonLoading) ? (
+            <SmoothListSkeleton count={3} variant="row" />
+          ) : servicesList.length === 0 ? (
             <View style={styles.emptyStateContainer}>
-              <Text style={styles.emptyStateTitle}>No services match your filters</Text>
-              <Text style={styles.emptyStateDesc}>
-                Try adjusting your price range, duration, or rating criteria.
+              <Text style={styles.emptyStateTitle}>
+                {searchQuery.trim() || filterUsageCount > 0
+                  ? 'No services match your filters'
+                  : 'No services listed yet'}
               </Text>
-              <TouchableOpacity
-                style={styles.resetFilterButton}
-                activeOpacity={0.8}
-                onPress={() => {
-                  setSearchQuery('');
-                  setFilterUsageCount(0);
-                  setSortFilters({
-                    rating: 0,
-                    minPrice: 0,
-                    maxPrice: 1000000,
-                    gender: 'all',
-                    duration: '',
-                  });
-                }}
-              >
-                <Text style={styles.resetFilterButtonText}>Reset Filters</Text>
-              </TouchableOpacity>
+              <Text style={styles.emptyStateDesc}>
+                {searchQuery.trim() || filterUsageCount > 0
+                  ? 'Try adjusting your price range, duration, or rating criteria.'
+                  : 'This salon has not added any services yet.'}
+              </Text>
+              {(searchQuery.trim() || filterUsageCount > 0) && (
+                <TouchableOpacity
+                  style={styles.resetFilterButton}
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    setSearchQuery('');
+                    setFilterUsageCount(0);
+                    setSortFilters({
+                      rating: 0,
+                      minPrice: 0,
+                      maxPrice: 1000000,
+                      gender: 'all',
+                      duration: '',
+                    });
+                  }}
+                >
+                  <Text style={styles.resetFilterButtonText}>Reset Filters</Text>
+                </TouchableOpacity>
+              )}
             </View>
           ) : (
             servicesList.map((item) => (
