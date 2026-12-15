@@ -209,12 +209,16 @@ export default function SelectedStyleScreen() {
     return Array.isArray(liveService?.packages) ? liveService.packages : [];
   }, [liveService?.packages]);
 
+  // Gallery on Style Details strictly shows this service's own uploaded images (never salon gallery photos)
   const liveGallery = useMemo<string[]>(() => {
-    if (Array.isArray(liveService?.gallery) && liveService.gallery.length > 0) {
-      return liveService.gallery;
+    if (Array.isArray(liveService?.images) && liveService.images.length > 0) {
+      return liveService.images;
+    }
+    if (paramImages.length > 0) {
+      return paramImages;
     }
     return [];
-  }, [liveService?.gallery]);
+  }, [liveService?.images, paramImages]);
 
   const isSaved = isFavorite(serviceId);
 
