@@ -1,48 +1,15 @@
-import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Animated } from 'react-native';
+import React from 'react';
+import { View, StyleSheet } from 'react-native';
+import { SkeletonBox } from '../ProviderDashboardSkeleton';
 
 const SkeletonItem: React.FC<{
   width: number | `${number}%` | '100%';
   height: number;
   borderRadius?: number;
   style?: any;
-}> = ({ width, height, borderRadius = 8, style }) => {
-  const shimmerAnim = useRef(new Animated.Value(0.35)).current;
-
-  useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(shimmerAnim, {
-          toValue: 0.85,
-          duration: 750,
-          useNativeDriver: true,
-        }),
-        Animated.timing(shimmerAnim, {
-          toValue: 0.35,
-          duration: 750,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    animation.start();
-    return () => animation.stop();
-  }, [shimmerAnim]);
-
-  return (
-    <Animated.View
-      style={[
-        {
-          width: width as any,
-          height,
-          borderRadius,
-          backgroundColor: '#EBEBF5',
-          opacity: shimmerAnim,
-        },
-        style,
-      ]}
-    />
-  );
-};
+}> = ({ width, height, borderRadius = 8, style }) => (
+  <SkeletonBox width={width} height={height} borderRadius={borderRadius} style={style} />
+);
 
 export const StaffProfileSkeleton: React.FC = () => {
   return (

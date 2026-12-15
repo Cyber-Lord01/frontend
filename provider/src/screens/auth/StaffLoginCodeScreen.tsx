@@ -9,11 +9,13 @@ import {
   Platform,
   KeyboardAvoidingView,
   BackHandler,
+  ActivityIndicator,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isUnifiedPartnerRouting, useSafeRouter } from '../../utils/safeNavigation';
 import { OtpInput, OtpStatus } from '../../components/OtpInput';
+import { ShakeOnError, SmoothFadeIn } from '../../components/ui/MotionPrimitives';
 import { useStaffLoginStore } from '../../context/StaffLoginContext';
 import {
   DEV_STAFF_CODE_ALWAYS_FAIL,
@@ -76,6 +78,7 @@ export function StaffLoginCodeScreen() {
   const [code, setCode] = useState('');
   const [status, setStatus] = useState<OtpStatus>('default');
   const [isVerifying, setIsVerifying] = useState(false);
+  const [errorShakeCount, setErrorShakeCount] = useState(0);
 
   const handleCodeChange = useCallback((text: string) => {
     setCode(text);
@@ -100,6 +103,7 @@ export function StaffLoginCodeScreen() {
       setTimeout(() => {
         setIsVerifying(false);
         setStatus('error');
+        setErrorShakeCount((c) => c + 1);
         isSubmittingRef.current = false;
       }, MOCK_CODE_VERIFY_DELAY_MS);
       return;
@@ -110,6 +114,7 @@ export function StaffLoginCodeScreen() {
 
     if (!res.ok) {
       setStatus('error');
+      setErrorShakeCount((c) => c + 1);
       isSubmittingRef.current = false;
       return;
     }
@@ -146,6 +151,7 @@ export function StaffLoginCodeScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          <SmoothFadeIn style={{ width: '100%', alignItems: 'center' }}>
           {/* ── Illustration & Welcome Banner (Frame 1000006405) ── */}
           <View style={styles.bannerContainer}>
             <Image
@@ -166,8 +172,8 @@ export function StaffLoginCodeScreen() {
             </Text>
           </View>
 
-          {/* ── 4 Code Boxes & Error State ── */}
-          <View style={styles.codeContainer}>
+          {/* ── 4 Code Boxes & Error State (with ShakeOnError) ── */}
+          <ShakeOnError trigger={errorShakeCount} style={styles.codeContainer}>
             <OtpInput
               value={code}
               onChangeText={handleCodeChange}
@@ -185,19 +191,27 @@ export function StaffLoginCodeScreen() {
                 <Text style={styles.errorText}>Incorrect input code</Text>
               </View>
             )}
-          </View>
+          </ShakeOnError>
 
           {/* ── Submit Action Button ── */}
           <View style={styles.buttonWrapper}>
             <TouchableOpacity
-              style={styles.submitButton}
+              style={[styles.submitButton, isVerifying && { opacity: 0.85 }]}
               onPress={handleSubmit}
               activeOpacity={0.85}
               disabled={isVerifying}
             >
-              <Text style={styles.submitButtonText}>{isWebLanding ? 'Login' : 'Submit'}</Text>
+              {isVerifying ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <Text style={styles.submitButtonText}>Verifying...</Text>
+                </View>
+              ) : (
+                <Text style={styles.submitButtonText}>{isWebLanding ? 'Login' : 'Submit'}</Text>
+              )}
             </TouchableOpacity>
           </View>
+          </SmoothFadeIn>
         </ScrollView>
       </View>
     </KeyboardAvoidingView>

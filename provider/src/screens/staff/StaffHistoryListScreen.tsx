@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -25,6 +25,7 @@ import {
 import { DateFilterSheet, FilterValue } from '../../components/DateFilterSheet';
 import { StaffFilterSheet, StaffFilterState } from '../../components/staff/StaffFilterSheet';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
+import { SmoothFadeIn, SmoothListSkeleton } from '../../components/ui/MotionPrimitives';
 
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
@@ -332,6 +333,13 @@ export function StaffHistoryListScreen({ kind }: StaffHistoryListScreenProps) {
     [kindAppointments, searchQuery, dateFilter, filterAppointmentsList]
   );
 
+  const [isEntryShimmer, setIsEntryShimmer] = useState(true);
+  useEffect(() => {
+    setIsEntryShimmer(true);
+    const t = setTimeout(() => setIsEntryShimmer(false), 360);
+    return () => clearTimeout(t);
+  }, [kind]);
+
   // Navigate to history detail screen
   const handleCardPress = (item: StaffAppointment) => {
     triggerLightHaptic();
@@ -435,7 +443,11 @@ export function StaffHistoryListScreen({ kind }: StaffHistoryListScreenProps) {
       </View>
 
       {/* ── 4. Main Scrollable List or Empty State ── */}
-      {filteredAppointments.length === 0 ? (
+      {isEntryShimmer ? (
+        <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+          <SmoothListSkeleton count={3} variant="row" />
+        </View>
+      ) : filteredAppointments.length === 0 ? (
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={[

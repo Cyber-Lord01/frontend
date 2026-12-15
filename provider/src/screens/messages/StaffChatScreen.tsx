@@ -28,6 +28,7 @@ import {
 } from '../../constants/staffMessages.config';
 import { ProviderPhotoUploadSheet } from '../../components/ProviderPhotoUploadSheet';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
+import { SmoothListSkeleton, UploadProgressBar } from '../../components/ui/MotionPrimitives';
 import { previewStore } from '../../utils/previewStore';
 import { triggerLightHaptic } from '../../utils/haptics';
 
@@ -174,10 +175,23 @@ export function StaffChatScreen() {
     sendImageMessage(convId, WAVING_PERSON_ILLUSTRATION);
   });
 
-  const handleImageSelected = (img: any) => {
+  const [isEntryShimmer, setIsEntryShimmer] = useState(true);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setIsEntryShimmer(false), 280);
+    return () => clearTimeout(t);
+  }, [convId]);
+
+  const handleImageSelected = async (img: any) => {
     triggerLightHaptic();
     setPhotoSheetVisible(false);
-    sendImageMessage(convId, img);
+    setIsUploadingPhoto(true);
+    try {
+      await Promise.resolve(sendImageMessage(convId, img));
+    } finally {
+      setTimeout(() => setIsUploadingPhoto(false), 350);
+    }
   };
 
   const handleOpenCamera = async () => {
@@ -284,7 +298,11 @@ export function StaffChatScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
       >
-        {messages.length === 0 ? (
+        {isEntryShimmer ? (
+          <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+            <SmoothListSkeleton count={4} variant="row" />
+          </View>
+        ) : messages.length === 0 ? (
           /* Screen 5: Empty Chat State */
           <View style={styles.emptyChatBlock}>
             <Text style={styles.emptyNoMessagesText}>No messages here yet</Text>
@@ -369,6 +387,12 @@ export function StaffChatScreen() {
           },
         ]}
       >
+        <UploadProgressBar
+          visible={isUploadingPhoto}
+          label="Sending photo..."
+          style={{ marginHorizontal: 16, marginBottom: 8 }}
+        />
+
         <View style={styles.composerRow}>
           {/* Add Image Button */}
           <TouchableOpacity

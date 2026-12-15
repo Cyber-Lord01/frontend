@@ -23,6 +23,7 @@ import {
 } from '../../utils/staffAppointmentFormatters';
 import { LoadingOverlay } from '../../components/LoadingOverlay';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
+import { SmoothFadeIn, SmoothListSkeleton } from '../../components/ui/MotionPrimitives';
 import { triggerLightHaptic } from '../../utils/haptics';
 
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
@@ -103,6 +104,12 @@ export function StaffAppointmentsScreen() {
     });
   };
 
+  const [isEntryShimmer, setIsEntryShimmer] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setIsEntryShimmer(false), 360);
+    return () => clearTimeout(t);
+  }, []);
+
   const handleRefreshPress = () => {
     triggerLightHaptic();
     refreshAppointments();
@@ -138,8 +145,12 @@ export function StaffAppointmentsScreen() {
         </View>
       </View>
 
-      {/* ── 2. Content (Empty State OR Appointment Cards) ── */}
-      {visibleAppointments.length === 0 ? (
+      {/* ── 2. Content (Shimmer OR Empty State OR Appointment Cards) ── */}
+      {isEntryShimmer ? (
+        <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+          <SmoothListSkeleton count={3} variant="row" />
+        </View>
+      ) : visibleAppointments.length === 0 ? (
         /* Empty State */
         <View style={styles.emptyContainer}>
           <Image

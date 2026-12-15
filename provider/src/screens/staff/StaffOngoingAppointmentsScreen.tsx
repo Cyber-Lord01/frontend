@@ -20,6 +20,7 @@ import { triggerLightHaptic } from '../../utils/haptics';
 import { STAFF_ROUTES } from '../../constants/staffRoutes';
 import { markStaffSubScreenNavigation } from '../../hooks/useStaffDashboardSkeleton';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
+import { SmoothFadeIn, SmoothListSkeleton } from '../../components/ui/MotionPrimitives';
 
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
@@ -100,6 +101,12 @@ export function StaffOngoingAppointmentsScreen() {
   const ongoingList = appointments.filter((a) => a.status === 'in-progress');
   const count = ongoingList.length;
 
+  const [isEntryShimmer, setIsEntryShimmer] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setIsEntryShimmer(false), 360);
+    return () => clearTimeout(t);
+  }, []);
+
   // Header back navigation triggers skeleton-on-return to Staff Home
   const handleGoBack = () => {
     triggerLightHaptic();
@@ -163,7 +170,11 @@ export function StaffOngoingAppointmentsScreen() {
           </Text>
         </View>
 
-        {/* ── List Cards ── */}
+        {/* ── List Cards (with entry shimmer & SmoothFadeIn) ── */}
+        {isEntryShimmer ? (
+          <SmoothListSkeleton count={3} variant="row" />
+        ) : (
+        <SmoothFadeIn style={{ gap: 16, width: '100%' }}>
         {ongoingList.map((appointment) => {
           return (
             <TouchableOpacity
@@ -233,6 +244,8 @@ export function StaffOngoingAppointmentsScreen() {
             </TouchableOpacity>
           );
         })}
+        </SmoothFadeIn>
+        )}
 
         {/* Note: Per design instructions, no empty illustration is designed for this list.
             When count === 0, only the header and "0 Ongoing appointments" render. */}
