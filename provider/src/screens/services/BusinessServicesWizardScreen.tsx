@@ -982,13 +982,13 @@ export const BusinessServicesWizardScreen: React.FC = () => {
             </Text>
           </View>
 
-          {/* ── 7b. Style & Service Details (Optional specs shown on Customer Service Details) ── */}
+          {/* ── 7b. Style & Service Details (Simple layman labels) ── */}
           <View style={styles.fieldSection}>
-            <Text style={styles.fieldLabel}>Service / Cut Time Breakdown (Optional)</Text>
+            <Text style={styles.fieldLabel}>Service Time</Text>
             <View style={styles.inputField}>
               <TextInput
                 style={styles.textInput}
-                placeholder="E.g. 1hr Standard, 1hr 30min Full"
+                placeholder="E.g. 1 hour cut, 2 hours braiding, 3 hours makeup"
                 placeholderTextColor="rgba(192, 192, 204, 0.96)"
                 value={draft.serviceTimeDetails}
                 onChangeText={(text) => setDraftField('serviceTimeDetails', text)}
@@ -996,30 +996,33 @@ export const BusinessServicesWizardScreen: React.FC = () => {
             </View>
           </View>
 
-          <View style={styles.fieldSection}>
-            <Text style={styles.fieldLabel}>Maintenance (Optional)</Text>
-            <View style={styles.inputField}>
-              <TextInput
-                style={styles.textInput}
-                placeholder="E.g. Every 2-4 weeks before refresh"
-                placeholderTextColor="rgba(192, 192, 204, 0.96)"
-                value={draft.maintenance}
-                onChangeText={(text) => setDraftField('maintenance', text)}
-              />
-            </View>
-          </View>
+          {/* ── Who is this style for? (Required — powers gender filter & booking safety) ── */}
+          <View style={styles.fieldSection} onLayout={setFieldLayout('gender')}>
+            <Text style={styles.fieldLabel}>Who is this style for?</Text>
 
-          <View style={styles.fieldSection}>
-            <Text style={styles.fieldLabel}>Who is this style for? (Optional)</Text>
-            <View style={styles.inputField}>
-              <TextInput
-                style={styles.textInput}
-                placeholder="E.g. Men, Women, Teens & Kids"
-                placeholderTextColor="rgba(192, 192, 204, 0.96)"
-                value={draft.audience}
-                onChangeText={(text) => setDraftField('audience', text)}
-              />
-            </View>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              style={[styles.dropdownField, showGenderError && styles.errorBorder]}
+              onPress={() => {
+                triggerLightHaptic();
+                setGenderSheetVisible(true);
+              }}
+              accessibilityLabel="Who is this style for"
+            >
+              <Text
+                style={[
+                  styles.dropdownText,
+                  draft.gender ? styles.filledText : styles.placeholderText,
+                ]}
+              >
+                {draft.gender || 'Select who this style is for'}
+              </Text>
+              <ArrowDown01Icon size={24} color="rgba(0, 8, 20, 0.96)" />
+            </TouchableOpacity>
+
+            <Text style={styles.helperText}>
+              Required so only the right clients can book this service.
+            </Text>
           </View>
 
           <View style={styles.fieldSection}>
@@ -1095,32 +1098,6 @@ export const BusinessServicesWizardScreen: React.FC = () => {
             <Text style={styles.helperText}>
               Would you like to offer discounts to clients for booking this service? Enter discount amount below
             </Text>
-          </View>
-
-          {/* ── 9. Gender Type ── */}
-          <View style={styles.fieldSection} onLayout={setFieldLayout('gender')}>
-            <Text style={styles.sectionHeaderLabel}>Gender Type</Text>
-
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={[styles.dropdownField, showGenderError && styles.errorBorder]}
-              onPress={() => {
-                triggerLightHaptic();
-                setGenderSheetVisible(true);
-              }}
-            >
-              <Text
-                style={[
-                  styles.dropdownText,
-                  draft.gender ? styles.filledText : styles.placeholderText,
-                ]}
-              >
-                {draft.gender || 'All Gender'}
-              </Text>
-              <ArrowDown01Icon size={24} color="rgba(0, 8, 20, 0.96)" />
-            </TouchableOpacity>
-
-            <Text style={styles.helperText}>What gender can use this service?</Text>
           </View>
 
           {/* ── 10. Service Type ── */}
@@ -1319,11 +1296,14 @@ export const BusinessServicesWizardScreen: React.FC = () => {
         onClose={() => setCategorySheetVisible(false)}
       />
 
-      {/* 3. Gender Selection Sheet */}
+      {/* 3. Gender Selection Sheet ("Who is this style for?") */}
       <GenderSelectionSheet
         visible={genderSheetVisible}
         selectedGender={draft.gender}
-        onSelectGender={(val) => setDraftField('gender', val)}
+        onSelectGender={(val) => {
+          setDraftField('gender', val);
+          setDraftField('audience', val);
+        }}
         onClose={() => setGenderSheetVisible(false)}
       />
 

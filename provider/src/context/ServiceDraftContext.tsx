@@ -468,7 +468,7 @@ export const ServiceDraftProvider: React.FC<{ children: React.ReactNode }> = ({ 
       missing.push({ key: 'name', label: 'Service name not added' });
     }
     if (!draft.gender.trim()) {
-      missing.push({ key: 'gender', label: 'Service gender not added' });
+      missing.push({ key: 'gender', label: 'Select who this style is for' });
     }
     if (!draft.serviceType.trim()) {
       missing.push({ key: 'type', label: 'Service type not added' });

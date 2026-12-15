@@ -313,7 +313,7 @@ export const EditServiceScreen: React.FC = () => {
       missing.push({ key: 'name', label: 'Service name not added' });
     }
     if (!workingCopy.gender.trim()) {
-      missing.push({ key: 'gender', label: 'Service gender not added' });
+      missing.push({ key: 'gender', label: 'Select who this style is for' });
     }
     if (workingCopy.price === null || workingCopy.price <= 0) {
       missing.push({ key: 'price', label: 'Service price not added' });
@@ -783,41 +783,48 @@ export const EditServiceScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* ── 4b. Style & Service Details (Optional) ── */}
+          {/* ── 4b. Style & Service Details (Simple layman labels) ── */}
           <View style={styles.fieldSection}>
-            <Text style={styles.fieldLabel}>Service / Cut Time Breakdown (Optional)</Text>
+            <Text style={styles.fieldLabel}>Service Time</Text>
             <TextInput
               style={styles.textInputField}
-              placeholder="E.g. 1hr Standard, 1hr 30min Full"
+              placeholder="E.g. 1 hour cut, 2 hours braiding, 3 hours makeup"
               placeholderTextColor="rgba(192, 192, 204, 0.96)"
               value={workingCopy.serviceTimeDetails}
               onChangeText={(text) => handleUpdateField('serviceTimeDetails', text)}
-              accessibilityLabel="Service time breakdown"
+              accessibilityLabel="Service time"
             />
           </View>
 
-          <View style={styles.fieldSection}>
-            <Text style={styles.fieldLabel}>Maintenance (Optional)</Text>
-            <TextInput
-              style={styles.textInputField}
-              placeholder="E.g. Every 2-4 weeks before refresh"
-              placeholderTextColor="rgba(192, 192, 204, 0.96)"
-              value={workingCopy.maintenance}
-              onChangeText={(text) => handleUpdateField('maintenance', text)}
-              accessibilityLabel="Maintenance"
-            />
-          </View>
-
-          <View style={styles.fieldSection}>
-            <Text style={styles.fieldLabel}>Who is this style for? (Optional)</Text>
-            <TextInput
-              style={styles.textInputField}
-              placeholder="E.g. Men, Women, Teens & Kids"
-              placeholderTextColor="rgba(192, 192, 204, 0.96)"
-              value={workingCopy.audience}
-              onChangeText={(text) => handleUpdateField('audience', text)}
+          {/* ── Who is this style for? (Required — replaces duplicate Gender Type) ── */}
+          <View
+            style={styles.fieldSection}
+            onLayout={setFieldLayout('gender')}
+          >
+            <Text style={styles.fieldLabel}>Who is this style for?</Text>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              style={[
+                styles.dropdownField,
+                hasAttemptedSave && !workingCopy.gender.trim() && styles.inputErrorBorder,
+              ]}
+              onPress={() => {
+                triggerLightHaptic();
+                setIsGenderSheetVisible(true);
+              }}
               accessibilityLabel="Who is this style for"
-            />
+              accessibilityRole="button"
+            >
+              <Text
+                style={[
+                  styles.dropdownText,
+                  workingCopy.gender ? styles.filledText : styles.placeholderText,
+                ]}
+              >
+                {workingCopy.gender || 'Select who this style is for'}
+              </Text>
+              <ArrowDown01Icon size={24} />
+            </TouchableOpacity>
           </View>
 
           <View style={styles.fieldSection}>
@@ -889,40 +896,6 @@ export const EditServiceScreen: React.FC = () => {
 
             {/* 1:1 Helper per E1 */}
             <Text style={styles.discountHelperText}>Not compulsory</Text>
-          </View>
-
-          {/* ── 6. Gender Type ── */}
-          <View
-            style={styles.fieldSection}
-            onLayout={setFieldLayout('gender')}
-          >
-            <Text style={styles.sectionHeaderLabel}>Gender Type</Text>
-            {/* 1:1 Subtitle above field per E1 */}
-            <Text style={styles.genderSubtitle}>Select what gender this service is for</Text>
-
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={[
-                styles.dropdownField,
-                hasAttemptedSave && !workingCopy.gender.trim() && styles.inputErrorBorder,
-              ]}
-              onPress={() => {
-                triggerLightHaptic();
-                setIsGenderSheetVisible(true);
-              }}
-              accessibilityLabel="Select gender type"
-              accessibilityRole="button"
-            >
-              <Text
-                style={[
-                  styles.dropdownText,
-                  workingCopy.gender ? styles.filledText : styles.placeholderText,
-                ]}
-              >
-                {workingCopy.gender || 'Male only'}
-              </Text>
-              <ArrowDown01Icon size={24} />
-            </TouchableOpacity>
           </View>
 
           {/* ── 7. Service Price & Duration ── */}
@@ -1046,7 +1019,10 @@ export const EditServiceScreen: React.FC = () => {
         <GenderSelectionSheet
           visible={isGenderSheetVisible}
           selectedGender={workingCopy.gender}
-          onSelectGender={(gender) => handleUpdateField('gender', gender)}
+          onSelectGender={(gender) => {
+            handleUpdateField('gender', gender);
+            handleUpdateField('audience', gender);
+          }}
           onClose={() => setIsGenderSheetVisible(false)}
         />
 
