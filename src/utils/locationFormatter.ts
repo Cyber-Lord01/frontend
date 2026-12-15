@@ -6,18 +6,44 @@
  * intact in UserContext / database for GPS and Google Maps routing.
  */
 
-export function formatDisplayLocation(raw: string | null | undefined): string {
-  if (!raw || typeof raw !== 'string') return 'Maitama, Abuja';
-  const trimmed = raw.trim();
-  if (!trimmed) return 'Maitama, Abuja';
+const STREET_SEGMENT_RE =
+  /^\s*(\d+|no\.?\s*\d+|plot\s*\d+|block\s*\d+|flat\s*\d+|suite\s*\d+|off\s+)/i;
+const STREET_KEYWORD_RE =
+  /\b(street|str\.?|road|rd\.?|crescent|crecent|cresent|avenue|ave\.?|close|lane|way|drive|boulevard|expressway|junction|estate|plaza|mall|tower|building|house|hotel|centre|center|floor)\b/i;
 
-  let parts = trimmed
+function cleanStateName(raw: string): string {
+  let s = raw.trim().replace(/\.+$/, '');
+  if (/abuja\s+federal\s+capital\s+territory/i.test(s) || /federal\s+capital\s+territory/i.test(s) || /\bf\.?\s*c\.?\s*t\.?\b/i.test(s)) {
+    return 'Abuja';
+  }
+  // Strip trailing "State" (e.g. "Anambra State" -> "Anambra", "Lagos State" -> "Lagos")
+  s = s.replace(/\s+state$/i, '').trim();
+  return s;
+}
+
+function titleCase(str: string): string {
+  return str
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => {
+      if (/^(ii|iii|iv|v|vi|vii|viii|ix|x)$/i.test(w)) return w.toUpperCase();
+      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    })
+    .join(' ');
+}
+
+export function formatDisplayLocation(raw: string | null | undefined): string {
+  if (!raw || typeof raw !== 'string') return 'Abuja';
+  const trimmed = raw.trim();
+  if (!trimmed) return 'Abuja';
+
+  const parts = trimmed
     .split(',')
     .map((p) => p.trim().replace(/\.+$/, ''))
     .filter(Boolean);
 
-  // If country is at the end (e.g. 'Nigeria', 'Bahamas', etc.), omit from header display
-  const knownCountries = [
+  // Omit trailing country name
+  const knownCountries = new Set([
     'nigeria',
     'ghana',
     'kenya',
@@ -26,58 +52,42 @@ export function formatDisplayLocation(raw: string | null | undefined): string {
     'usa',
     'united states',
     'canada',
-  ];
-  if (parts.length > 2 && knownCountries.includes(parts[parts.length - 1].toLowerCase())) {
+  ]);
+  while (parts.length > 1 && knownCountries.has(parts[parts.length - 1].toLowerCase())) {
     parts.pop();
   }
 
-  let state = parts[parts.length - 1] || 'Abuja';
-  let district = parts.length > 1 ? parts[parts.length - 2] : parts[0];
+  if (parts.length === 0) return 'Abuja';
 
-  // Clean state: e.g. 'Abuja Federal Capital Territory' or 'F.C.T, Abuja' -> 'Abuja'
-  if (/abuja\s+federal\s+capital\s+territory/i.test(state) || /f\.?c\.?t/i.test(state)) {
-    state = 'Abuja';
+  const rawState = parts[parts.length - 1];
+  const state = titleCase(cleanStateName(rawState));
+
+  if (parts.length === 1) {
+    return state || 'Abuja';
   }
 
-  // Clean district: if it repeats the state name (e.g. 'maitama Abuja')
-  if (state && district.toLowerCase().includes(state.toLowerCase())) {
-    district = district.replace(new RegExp('\\s*' + state, 'gi'), '').trim();
-  }
-
-  // If district segment contains street keywords and multiple words, pick the actual area name
-  if (
-    district.toLowerCase().includes('crescent') ||
-    district.toLowerCase().includes('street') ||
-    district.toLowerCase().includes('road') ||
-    district.toLowerCase().includes('close')
-  ) {
-    const words = district.split(/\s+/);
-    if (words.length > 2) {
-      district = words[words.length - 1];
+  // Pick the town/district segment right before state, skipping pure street-address segments
+  let town = '';
+  for (let i = parts.length - 2; i >= 0; i--) {
+    let candidate = parts[i].trim();
+    // Strip repeated state name inside town segment (e.g. "Maitama Abuja" -> "Maitama")
+    if (state) {
+      candidate = candidate.replace(new RegExp(`\\b${state}\\b`, 'gi'), '').trim();
     }
-  }
+    if (!candidate) continue;
 
-  // Handle common landmark patterns like 'NNPC Tower Asokoro' -> 'Asokoro'
-  const landmarkWords = ['tower', 'mall', 'plaza', 'building', 'centre', 'center', 'house', 'hotel'];
-  if (landmarkWords.some((w) => district.toLowerCase().includes(w))) {
-    const words = district.split(/\s+/);
-    if (words.length > 1) {
-      district = words[words.length - 1];
+    // Skip pure street/house number lines (e.g. "11 Bala Crecent", "Plot 12 Adamu Road")
+    if (STREET_SEGMENT_RE.test(candidate) || STREET_KEYWORD_RE.test(candidate)) {
+      continue;
     }
+
+    town = titleCase(candidate);
+    break;
   }
 
-  const capitalize = (str: string) =>
-    str
-      .split(' ')
-      .filter(Boolean)
-      .map((w) => {
-        if (/^(ii|iii|iv|v|vi|vii|viii|ix|x)$/i.test(w)) return w.toUpperCase();
-        return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
-      })
-      .join(' ');
+  if (!town || town.toLowerCase() === state.toLowerCase()) {
+    return state || 'Abuja';
+  }
 
-  const finalDistrict = capitalize(district) || 'Maitama';
-  const finalState = capitalize(state) || 'Abuja';
-
-  return `${finalDistrict}, ${finalState}`;
+  return `${town}, ${state}`;
 }

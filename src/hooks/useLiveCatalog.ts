@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { trendApi, extractArray } from '../api/trendApi';
 import type { SalonItem } from '../screens/home/mockSalons';
 import { useUserGeo, haversineKm, formatDistanceKm, GeoCoords } from './useUserGeo';
+import { formatDisplayLocation } from '../utils/locationFormatter';
 
 export interface LiveBackendService {
   id: string;
@@ -195,8 +196,8 @@ export function mapServicesToFeedCards(services: LiveBackendService[]): LiveFeed
   return services
     .filter((s) => String(s.kind || 'service').toLowerCase() !== 'package')
     .map((s) => {
-      const location =
-        [s.business_address, s.business_city].filter(Boolean).join(', ') || 'Nigeria';
+      const rawLocation = [s.business_address, s.business_city].filter(Boolean).join(', ');
+      const location = rawLocation ? formatDisplayLocation(rawLocation) : 'Nigeria';
       const primaryImage = s.images[0] || s.business_photos?.[0] || s.business_logo || '';
       return {
         id: s.id,
@@ -256,8 +257,8 @@ export function mapServicesToSalons(
       ? Math.round((rated.reduce((a, b) => a + b, 0) / rated.length) * 10) / 10
       : 0;
     const totalReviews = bizServices.reduce((sum, s) => sum + Number(s.reviews_count || 0), 0);
-    const location =
-      [first.business_address, first.business_city].filter(Boolean).join(', ') || 'Nigeria';
+    const rawLocation = [first.business_address, first.business_city].filter(Boolean).join(', ');
+    const location = rawLocation ? formatDisplayLocation(rawLocation) : 'Nigeria';
     const hoursInfo = parseHoursSummary(first.business_hours);
     const rawGender = (first.business_gender || 'unisex').toLowerCase();
     const normalizedGender: 'male' | 'female' | 'unisex' =
