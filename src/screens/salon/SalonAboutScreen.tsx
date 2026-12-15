@@ -34,7 +34,7 @@ import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { previewStore } from '../../utils/previewStore';
 import { shareStore } from '../../utils/shareStore';
-import { MOCK_SALONS } from '../home/mockSalons';
+import { trendApi } from '../../api/trendApi';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -73,100 +73,30 @@ const PlayTriangleIcon = () => (
   </Svg>
 );
 
-const PORTFOLIO_ITEMS = [
-  {
-    image: require('../../../assets/images/custom/gallery_luminous_lux_sign.jpg'),
-    title: 'Luminous Lux Sign',
-    price: '₦14,200',
-    duration: '1hr',
-    rating: '3.6',
-    isVideo: false,
-  },
-  {
-    image: require('../../../assets/images/custom/gallery_barber_haircut.png'),
-    title: 'Classic Men Haircut',
-    price: '₦8,500',
-    duration: '45min',
-    rating: '4.9',
-    isVideo: false,
-  },
-  {
-    image: require('../../../assets/images/custom/gallery_barber_shave.png'),
-    title: 'Beard Trim & Shave',
-    price: '₦5,000',
-    duration: '30min',
-    rating: '4.7',
-    isVideo: false,
-  },
-  {
-    image: require('../../../assets/images/custom/gallery_salon_chairs.png'),
-    title: 'Salon Stations & Mirrors',
-    price: '₦16,000',
-    duration: '1hr 15min',
-    rating: '4.6',
-    isVideo: true,
-  },
-  {
-    image: require('../../../assets/images/custom/gallery_barber_trim.jpg'),
-    title: 'Gentleman Grooming',
-    price: '₦12,000',
-    duration: '50min',
-    rating: '4.8',
-    isVideo: false,
-  },
-  {
-    image: require('../../../assets/images/custom/gallery_barber_facial.jpg'),
-    title: 'Facial Treatment',
-    price: '₦18,000',
-    duration: '1hr',
-    rating: '4.9',
-    isVideo: false,
-  },
-];
-
-const PORTFOLIO_IMAGES = PORTFOLIO_ITEMS.map((item) => item.image);
-
-// ── Specific Full Address Formatter With Country for About Salon Screen ──
-const getFullAddressWithCountry = (rawAddress?: string): string => {
+// ── Clean Address Formatter (zero fake street overrides) ──
+const formatSalonAddress = (rawAddress?: string): string => {
   const raw = (rawAddress || '').trim();
-  const lower = raw.toLowerCase();
-
-  // If already includes Nigeria
-  if (lower.includes('nigeria')) {
-    return raw.endsWith('.') ? raw : `${raw}.`;
-  }
-
-  // Known areas/districts expanded to full street address with country
-  if (lower === 'jabi, abuja' || lower === 'jabi' || lower.includes('jabi')) {
-    return 'Plot 1265 Bala Sokoto Way, Jabi, Abuja, Nigeria.';
-  }
-  if (lower === 'wuse, abuja' || lower === 'wuse' || lower.includes('wuse')) {
-    return '24 Adetokunbo Ademola Crescent, Wuse II, Abuja, Nigeria.';
-  }
-  if (lower === 'maitama, abuja' || lower === 'maitama' || lower.includes('maitama')) {
-    return '12 Aguiyi Ironsi Street, Maitama, Abuja, Nigeria.';
-  }
-  if (lower === 'asokoro, abuja' || lower === 'asokoro' || lower.includes('asokoro')) {
-    return '11 Gani Street, NNPC Tower Asokoro, Abuja, Nigeria.';
-  }
-  if (lower === 'kado, abuja' || lower === 'kado' || lower.includes('kado')) {
-    return 'Plot 724 Bello Way, Kado, Abuja, Nigeria.';
-  }
-  if (lower === 'garki, abuja' || lower === 'garki' || lower.includes('garki')) {
-    return 'Plot 45 Area 11, Garki, Abuja, Nigeria.';
-  }
-
-  // If already a long address (> 15 chars), append country cleanly
-  if (raw.length > 15) {
-    const cleaned = raw.replace(/[.,\s]+$/, '');
-    return `${cleaned}, Nigeria.`;
-  }
-
-  // Default fallback for this page
-  return 'Plot 1265 Bala Sokoto Way, Jabi, Abuja, Nigeria.';
+  if (!raw) return 'Location available on request';
+  return raw;
 };
 
-import { trendApi } from '../../api/trendApi';
+// ── Map real business amenity labels to matching icons ──
+const getAmenityIcon = (label: string) => {
+  const lower = label.toLowerCase();
+  if (lower.includes('wi-fi') || lower.includes('wifi')) {
+    return <Wifi size={20} color="rgba(0, 8, 20, 0.96)" />;
+  }
+  if (lower.includes('air') || lower.includes('ac') || lower.includes('cool')) {
+    return <Wind size={22} color="#141B34" />;
+  }
+  if (lower.includes('tv') || lower.includes('tele') || lower.includes('screen')) {
+    return <Tv size={22} color="#141B34" />;
+  }
+  if (lower.includes('park') || lower.includes('car')) {
+    return <Car size={20} color="rgba(0, 8, 20, 0.96)" />;
+  }
+  return <ShieldCheck size={20} color="#141B34" />;
+};
 
 export const SalonAboutScreen = () => {
   const params = useLocalSearchParams();
@@ -195,6 +125,26 @@ export const SalonAboutScreen = () => {
   const salon = useMemo(() => {
     if (liveBusiness) {
       const addr = [liveBusiness.address, liveBusiness.city].filter(Boolean).join(', ');
+      const rawGallery: string[] = [];
+      const pushUrl = (u: any) => {
+        if (typeof u === 'string' && u.trim() && !rawGallery.includes(u.trim())) {
+          rawGallery.push(u.trim());
+        }
+      };
+      if (Array.isArray(liveBusiness.gallery)) liveBusiness.gallery.forEach(pushUrl);
+      if (Array.isArray(liveBusiness.photos)) liveBusiness.photos.forEach(pushUrl);
+      if (Array.isArray(liveBusiness.services)) {
+        liveBusiness.services.forEach((s: any) => {
+          if (Array.isArray(s.images)) s.images.forEach(pushUrl);
+          pushUrl(s.image);
+        });
+      }
+      const createdDate = liveBusiness.created_at ? new Date(liveBusiness.created_at) : null;
+      const joinedYear =
+        createdDate && !isNaN(createdDate.getTime())
+          ? createdDate.getFullYear()
+          : new Date().getFullYear();
+
       return {
         id: String(liveBusiness.id || salonId),
         name: liveBusiness.name || (params.name as string) || 'TREND Salon',
@@ -203,11 +153,13 @@ export const SalonAboutScreen = () => {
         location: addr || (params.address as string) || (params.location as string) || '',
         time: (params.time as string) || (params.workTime as string) || 'See schedule',
         workDays: (params.workDays as string) || 'See schedule',
-        isOpen: liveBusiness.is_open !== false,
+        isOpen: liveBusiness.is_open !== false && liveBusiness.is_open !== 0,
         isVerified: Boolean(liveBusiness.verified_badge),
         gender: String(liveBusiness.gender || 'unisex').toLowerCase() as any,
-        images: Array.isArray(liveBusiness.gallery) ? liveBusiness.gallery : [],
+        images: rawGallery,
+        avatarUrl: liveBusiness.image || rawGallery[0] || null,
         description: liveBusiness.description || '',
+        joinedYear,
       };
     }
     return {
@@ -216,19 +168,21 @@ export const SalonAboutScreen = () => {
       rating: 0,
       reviews: 0,
       location: (params.address as string) || (params.location as string) || '',
-      time: (params.time as string) || (params.workTime as string) || '',
-      workDays: (params.workDays as string) || '',
+      time: (params.time as string) || (params.workTime as string) || 'See schedule',
+      workDays: (params.workDays as string) || 'See schedule',
       isOpen: true,
       isVerified: false,
       gender: 'unisex' as const,
       images: [] as string[],
+      avatarUrl: null as string | null,
       description: '',
+      joinedYear: new Date().getFullYear(),
     };
   }, [salonId, params, liveBusiness]);
 
   const fullAddress = useMemo(() => {
-    const rawAddress = (params.address as string) || (params.location as string) || salon.location;
-    return getFullAddressWithCountry(rawAddress);
+    const rawAddress = salon.location || (params.address as string) || (params.location as string);
+    return formatSalonAddress(rawAddress);
   }, [params.address, params.location, salon.location]);
 
   const handleNavigateToLocation = () => {
@@ -238,7 +192,6 @@ export const SalonAboutScreen = () => {
         salonId: salon.id,
         name: salon.name,
         address: fullAddress,
-        price: 'priceFrom' in salon ? (salon as any).priceFrom : '₦27,000',
         rating: salon.rating,
       },
     } as any);
@@ -249,27 +202,87 @@ export const SalonAboutScreen = () => {
       title: salon.name,
       status: salon.isOpen ? 'Available' : 'Closed',
       statusColor: salon.isOpen ? 'rgba(12, 121, 12, 0.96)' : 'rgba(204, 41, 41, 0.9)',
-      url: `https://trend.app/salon/${salon.id}/about`,
-      avatar: 'images' in salon && salon.images?.[0] ? { uri: salon.images[0] } : undefined,
+      url: `https://trend.org.ng/salon/${salon.id}/about`,
+      avatar: salon.avatarUrl ? { uri: salon.avatarUrl } : undefined,
     });
   };
 
-  // ── Amenities (Figma: height 72px, radius 24px) ──
-  const AMENITIES = [
-    { label: 'Free Wi-fi', width: 150, icon: <Wifi size={20} color="rgba(0, 8, 20, 0.96)" /> },
-    { label: 'Air Condition', width: 167, icon: <Wind size={24} color="#141B34" /> },
-    { label: 'Television', width: 150, icon: <Tv size={24} color="#141B34" /> },
-    { label: 'Parking Space', width: 167, icon: <Car size={20} color="rgba(0, 8, 20, 0.96)" /> },
-  ];
+  // ── Live Amenities from backend business profile ──
+  const AMENITIES = useMemo(() => {
+    const raw = liveBusiness?.amenities;
+    const list: string[] = Array.isArray(raw)
+      ? raw.map((x: any) => String(x || '').trim()).filter(Boolean)
+      : typeof raw === 'string'
+        ? raw.split(',').map((s) => s.trim()).filter(Boolean)
+        : [];
+    return list.map((label) => ({
+      label,
+      width: Math.max(145, Math.min(200, label.length * 10 + 64)),
+      icon: getAmenityIcon(label),
+    }));
+  }, [liveBusiness?.amenities]);
 
-  // ── Trust & Experience Stats (Figma: Frame 1000006340, height 40px each, gap 16px) ──
-  const TRUST_STATS = [
-    { id: '1', text: '5 Years experience', icon: <Briefcase size={24} color="rgba(0, 8, 20, 0.96)" strokeWidth={1.5} /> },
-    { id: '2', text: '2,000 Served clients', icon: <Users size={24} color="#141B34" strokeWidth={1.5} /> },
-    { id: '3', text: '55 Repeat clients', icon: <UserCheck size={24} color="#141B34" strokeWidth={1.5} /> },
-    { id: '4', text: 'Verified since 2020', icon: <ShieldCheck size={24} color="#141B34" strokeWidth={1.5} /> },
-    { id: '5', text: 'User centered service 2021', icon: <Award size={24} color="#141B34" strokeWidth={1.5} /> },
-  ];
+  // ── Live Portfolio Photos from backend (zero stock mockups) ──
+  const livePortfolioItems = useMemo(
+    () =>
+      salon.images.slice(0, 6).map((url, idx) => ({
+        image: { uri: url },
+        title: `${salon.name} Photo ${idx + 1}`,
+        price: '',
+        duration: '',
+        rating: salon.rating > 0 ? salon.rating.toFixed(1) : 'New',
+        isVideo: false,
+      })),
+    [salon.images, salon.name, salon.rating]
+  );
+  const livePortfolioImages = useMemo(
+    () => livePortfolioItems.map((item) => item.image),
+    [livePortfolioItems]
+  );
+
+  // ── Live Business Facts (zero fabricated numbers) ──
+  const TRUST_STATS = useMemo(() => {
+    const items: Array<{ id: string; text: string; icon: React.ReactNode }> = [];
+    const servicesCount = Array.isArray(liveBusiness?.services) ? liveBusiness.services.length : 0;
+    const staffCount = Array.isArray(liveBusiness?.staff) ? liveBusiness.staff.length : 0;
+    const reviewsCount = salon.reviews;
+
+    if (servicesCount > 0) {
+      items.push({
+        id: 'services',
+        text: `${servicesCount} ${servicesCount === 1 ? 'Service' : 'Services'} offered`,
+        icon: <Briefcase size={22} color="rgba(0, 8, 20, 0.96)" strokeWidth={1.5} />,
+      });
+    }
+    if (staffCount > 0) {
+      items.push({
+        id: 'staff',
+        text: `${staffCount} ${staffCount === 1 ? 'Specialist' : 'Specialists'} on team`,
+        icon: <Users size={22} color="#141B34" strokeWidth={1.5} />,
+      });
+    }
+    if (reviewsCount > 0) {
+      items.push({
+        id: 'reviews',
+        text: `${reviewsCount} Verified customer ${reviewsCount === 1 ? 'review' : 'reviews'}`,
+        icon: <UserCheck size={22} color="#141B34" strokeWidth={1.5} />,
+      });
+    }
+    if (salon.isVerified) {
+      items.push({
+        id: 'verified',
+        text: `Verified on TREND (${salon.joinedYear})`,
+        icon: <ShieldCheck size={22} color="#141B34" strokeWidth={1.5} />,
+      });
+    } else {
+      items.push({
+        id: 'joined',
+        text: `Member on TREND since ${salon.joinedYear}`,
+        icon: <Award size={22} color="#141B34" strokeWidth={1.5} />,
+      });
+    }
+    return items;
+  }, [liveBusiness?.services, liveBusiness?.staff, salon.reviews, salon.isVerified, salon.joinedYear]);
 
   // ── Services Chips (Figma: Frame 1000006347, height 44px, background rgba(247, 247, 247, 0.96)) ──
   const SERVICES_LIST: string[] = useMemo(() => {
@@ -353,9 +366,9 @@ export const SalonAboutScreen = () => {
 
         <View style={styles.headerTitleRow}>
           <Text style={styles.headerTitle} numberOfLines={1} selectable={false}>
-            About {salon.name ? salon.name.split(' ')[0] : 'Luminous'}
+            About {salon.name ? salon.name.split(' ')[0] : 'Salon'}
           </Text>
-          <VerifiedShieldIcon size={20} />
+          {salon.isVerified && <VerifiedShieldIcon size={20} />}
         </View>
 
         <TouchableOpacity
@@ -377,20 +390,36 @@ export const SalonAboutScreen = () => {
         {/* ── 1. Salon Profile Card (Figma: width 358px, height 226px, padding 16px, gap 24px, radius 24px) ── */}
         <View style={styles.profileCard}>
           <View style={styles.profileCardTop}>
-            {/* Left: Avatar Frame (104x104, radius 72px/circle) + Shield (40x40 at left: 74, top: 67) + Open text */}
+            {/* Left: Avatar Frame (104x104, radius 72px/circle) + live Open/Closed text */}
             <View style={styles.profileFrame}>
               <View style={styles.avatarImageFrame}>
-                <SafeImage
-                  source={require('../../../assets/images/profile/14dcc3440340f9f140251ac160473457c89b198c.jpg')}
-                  style={styles.avatarImage}
-                  resizeMode="cover"
-                />
-                <View style={styles.avatarShieldContainer} pointerEvents="none">
-                  <VerifiedShieldIcon size={40} />
-                </View>
+                {salon.avatarUrl ? (
+                  <SafeImage
+                    source={{ uri: salon.avatarUrl }}
+                    style={styles.avatarImage}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={[styles.avatarImage, { backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' }]}>
+                    <Text style={{ fontSize: 32, fontWeight: '600', color: '#000814' }}>
+                      {(salon.name || 'T').charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                )}
+                {salon.isVerified && (
+                  <View style={styles.avatarShieldContainer} pointerEvents="none">
+                    <VerifiedShieldIcon size={40} />
+                  </View>
+                )}
               </View>
-              {/* Open: pure text, 14px SF Pro 500, line-height 20, text-align center, color rgba(12, 121, 12, 0.96) */}
-              <Text style={styles.openText}>Open</Text>
+              <Text
+                style={[
+                  styles.openText,
+                  !salon.isOpen && { color: 'rgba(204, 41, 41, 0.92)' },
+                ]}
+              >
+                {salon.isOpen ? 'Open' : 'Closed'}
+              </Text>
             </View>
 
             {/* Line 168: Vertical Divider (height: 97px, border 1px solid rgba(235, 235, 245, 0.96)) */}
@@ -402,15 +431,15 @@ export const SalonAboutScreen = () => {
                 {salon.name}
               </Text>
               <View style={styles.dateAndTimeCol}>
-                <Text style={styles.metaLabelText}>{salon.time || '8am - 12am'}</Text>
+                <Text style={styles.metaLabelText}>{salon.time || 'See schedule'}</Text>
                 <View style={styles.ratingRow}>
                   <Star size={16} color="rgba(248, 155, 24, 0.96)" fill="rgba(248, 155, 24, 0.96)" />
                   <Text style={styles.metaLabelText}>
-                    {salon.rating ? (typeof salon.rating === 'number' ? salon.rating.toFixed(1) : salon.rating) : '4.1'}
+                    {salon.rating > 0 ? salon.rating.toFixed(1) : 'New'}
                   </Text>
-                  <Text style={styles.metaLabelText}>({salon.reviews || 321})</Text>
+                  <Text style={styles.metaLabelText}>({salon.reviews})</Text>
                 </View>
-                <Text style={styles.metaLabelText}>{salon.workDays || 'Monday - Sunday'}</Text>
+                <Text style={styles.metaLabelText}>{salon.workDays || 'See schedule'}</Text>
                 <Text style={styles.metaLabelText}>
                   {salon.gender === 'female'
                     ? 'Women Only Salon'
@@ -435,19 +464,21 @@ export const SalonAboutScreen = () => {
           </TouchableOpacity>
         </View>
 
-        {/* ── 2. Amenities (Figma: height 72px, gap 16px, cards height 72px, radius 24px) ── */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.amenitiesScroll}
-        >
-          {AMENITIES.map((am, idx) => (
-            <View key={idx} style={[styles.amenityCard, { width: am.width }]}>
-              <Text style={styles.amenityText}>{am.label}</Text>
-              {am.icon}
-            </View>
-          ))}
-        </ScrollView>
+        {/* ── 2. Live Amenities (shown only when business configured amenities) ── */}
+        {AMENITIES.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.amenitiesScroll}
+          >
+            {AMENITIES.map((am, idx) => (
+              <View key={idx} style={[styles.amenityCard, { width: am.width }]}>
+                <Text style={styles.amenityText}>{am.label}</Text>
+                {am.icon}
+              </View>
+            ))}
+          </ScrollView>
+        )}
 
         {/* ── 3. Trust & Experience Stats (Figma: Frame 1000006340, width 278px, gap 8px, each row 40px) ── */}
         <View style={styles.trustStatsSection}>
@@ -477,41 +508,42 @@ export const SalonAboutScreen = () => {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.portfolioGrid}>
-            {[PORTFOLIO_IMAGES.slice(0, 3), PORTFOLIO_IMAGES.slice(3, 6)].map((rowImages, rowIndex) => (
-              <View key={rowIndex} style={styles.portfolioRow}>
-                {rowImages.map((img, colIndex) => {
-                  const idx = rowIndex * 3 + colIndex;
-                  return (
-                    <TouchableOpacity
-                      key={idx}
-                      style={styles.portfolioCell}
-                      activeOpacity={0.88}
-                      onPress={() => {
-                        previewStore.setPreviewImages(
-                          PORTFOLIO_IMAGES,
-                          `${salon.name} Portfolio`,
-                          PORTFOLIO_ITEMS,
-                          idx
-                        );
-                        safeRouter.push({
-                          pathname: '/professional/gallery-preview',
-                          params: { index: idx, initialIndex: idx, source: 'salon', title: `${salon.name} Portfolio` },
-                        } as any);
-                      }}
-                    >
-                      <SafeImage source={img} style={styles.portfolioImage} resizeMode="cover" />
-                      {idx === 3 && (
-                        <View style={styles.playButtonOverlay}>
-                          <PlayTriangleIcon />
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            ))}
-          </View>
+          {livePortfolioImages.length > 0 ? (
+            <View style={styles.portfolioGrid}>
+              {[livePortfolioImages.slice(0, 3), livePortfolioImages.slice(3, 6)]
+                .filter((row) => row.length > 0)
+                .map((rowImages, rowIndex) => (
+                  <View key={rowIndex} style={styles.portfolioRow}>
+                    {rowImages.map((img, colIndex) => {
+                      const idx = rowIndex * 3 + colIndex;
+                      return (
+                        <TouchableOpacity
+                          key={idx}
+                          style={styles.portfolioCell}
+                          activeOpacity={0.88}
+                          onPress={() => {
+                            previewStore.setPreviewImages(
+                              livePortfolioImages,
+                              `${salon.name} Portfolio`,
+                              livePortfolioItems,
+                              idx
+                            );
+                            safeRouter.push({
+                              pathname: '/professional/gallery-preview',
+                              params: { index: idx, initialIndex: idx, source: 'salon', title: `${salon.name} Portfolio` },
+                            } as any);
+                          }}
+                        >
+                          <SafeImage source={img} style={styles.portfolioImage} resizeMode="cover" />
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                ))}
+            </View>
+          ) : (
+            <Text style={styles.metaLabelText}>No portfolio photos uploaded yet.</Text>
+          )}
         </View>
 
         {/* ── 5. Services (Figma: Frame 1000006347, chips height 44px, radius 24px, background rgba(247, 247, 247, 0.96)) ── */}
@@ -626,24 +658,26 @@ export const SalonAboutScreen = () => {
           </View>
         </View>
 
-        {/* ── 7. Based on Customers Review (Figma: height 44px, gap 24px between tags) ── */}
-        <View style={styles.sectionBlock}>
-          <Text style={styles.sectionHeaderTitle}>Based on customers review</Text>
+        {/* ── 7. Based on Customers Review (only shown when live review tags exist) ── */}
+        {REVIEW_TAGS.length > 0 && (
+          <View style={styles.sectionBlock}>
+            <Text style={styles.sectionHeaderTitle}>Based on customers review</Text>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.reviewTagsScroll}
-          >
-            {REVIEW_TAGS.map((tag, idx) => (
-              <View key={idx} style={styles.reviewTagCard}>
-                <Text style={styles.tagEmoji}>{tag.emoji}</Text>
-                <Text style={styles.tagLabel}>{tag.label}</Text>
-                <Text style={styles.tagCount}>{tag.count}</Text>
-              </View>
-            ))}
-          </ScrollView>
-        </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.reviewTagsScroll}
+            >
+              {REVIEW_TAGS.map((tag, idx) => (
+                <View key={idx} style={styles.reviewTagCard}>
+                  <Text style={styles.tagEmoji}>{tag.emoji}</Text>
+                  <Text style={styles.tagLabel}>{tag.label}</Text>
+                  <Text style={styles.tagCount}>{tag.count}</Text>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        )}
 
         {/* ── 8. Review & Rating (Figma: Frame 1000006350, card 316x112px, vertical divider Line 129) ── */}
         <View style={styles.sectionBlock}>
@@ -663,54 +697,70 @@ export const SalonAboutScreen = () => {
             </TouchableOpacity>
           </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.reviewsScroll}
-          >
-            {REVIEWS.map((rev, idx) => (
-              <React.Fragment key={rev.id}>
-                <View style={styles.reviewItem}>
-                  <SafeImage source={rev.avatar} style={styles.reviewerAvatar} />
-                  <View style={styles.reviewContentCol}>
-                    <View style={styles.reviewerHeaderRow}>
-                      <Text style={styles.reviewerName}>{rev.name}</Text>
-                      <View style={styles.metaDotSmall} />
-                      <View style={styles.starsCluster}>
-                        {[1, 2, 3, 4, 5].map((s) => (
-                          <Star
-                            key={s}
-                            size={16}
-                            color="rgba(248, 155, 24, 0.96)"
-                            fill={s <= 4 ? 'rgba(248, 155, 24, 0.96)' : 'rgba(248, 155, 24, 0.96)'}
-                          />
-                        ))}
+          {REVIEWS.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.reviewsScroll}
+            >
+              {REVIEWS.map((rev, idx) => (
+                <React.Fragment key={rev.id}>
+                  <View style={styles.reviewItem}>
+                    {rev.avatar ? (
+                      <SafeImage source={rev.avatar} style={styles.reviewerAvatar} />
+                    ) : (
+                      <View style={[styles.reviewerAvatar, { backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' }]}>
+                        <Text style={{ fontSize: 16, fontWeight: '600', color: '#000814' }}>
+                          {(rev.name || 'C').charAt(0).toUpperCase()}
+                        </Text>
+                      </View>
+                    )}
+                    <View style={styles.reviewContentCol}>
+                      <View style={styles.reviewerHeaderRow}>
+                        <Text style={styles.reviewerName}>{rev.name}</Text>
+                        <View style={styles.metaDotSmall} />
+                        <View style={styles.starsCluster}>
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star
+                              key={s}
+                              size={16}
+                              color="rgba(248, 155, 24, 0.96)"
+                              fill="rgba(248, 155, 24, 0.96)"
+                            />
+                          ))}
+                        </View>
+                      </View>
+
+                      <Text style={styles.reviewComment}>{rev.comment}</Text>
+
+                      <View style={styles.reviewDateRow}>
+                        <Text style={styles.reviewDateText}>{rev.date}</Text>
+                        {rev.time ? (
+                          <>
+                            <View style={styles.metaDotSmall} />
+                            <Text style={styles.reviewDateText}>{rev.time}</Text>
+                          </>
+                        ) : null}
                       </View>
                     </View>
-
-                    <Text style={styles.reviewComment}>{rev.comment}</Text>
-
-                    <View style={styles.reviewDateRow}>
-                      <Text style={styles.reviewDateText}>{rev.date}</Text>
-                      <View style={styles.metaDotSmall} />
-                      <Text style={styles.reviewDateText}>{rev.time}</Text>
-                    </View>
                   </View>
-                </View>
-                {idx < REVIEWS.length - 1 && <View style={styles.reviewVerticalDivider} />}
-              </React.Fragment>
-            ))}
-          </ScrollView>
+                  {idx < REVIEWS.length - 1 && <View style={styles.reviewVerticalDivider} />}
+                </React.Fragment>
+              ))}
+            </ScrollView>
+          ) : (
+            <Text style={styles.metaLabelText}>No customer reviews yet.</Text>
+          )}
         </View>
 
-        {/* ── 9. Courtesy Footer (Figma: Coutesy, height 58px, gap 2px) ── */}
+        {/* ── 9. Courtesy Footer (Live joined year & verification status) ── */}
         <View style={styles.courtesyFooter}>
           <View style={styles.courtesyRow}>
             <Handshake size={20} color="rgba(96, 96, 102, 0.96)" strokeWidth={1.5} />
-            <Text style={styles.courtesyJoinedText}>Joined since 2019</Text>
+            <Text style={styles.courtesyJoinedText}>Joined since {salon.joinedYear}</Text>
           </View>
           <Text style={styles.courtesyVerifiedText}>
-            {salon.name} is verified by TREND
+            {salon.isVerified ? `${salon.name} is verified by TREND` : `${salon.name} is listed on TREND`}
           </Text>
         </View>
       </ScrollView>

@@ -31,13 +31,16 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import { ShareIcon } from '../../components/ShareIcon';
 import { SafeImage } from '../../components/ui/SafeImage';
-import { MOCK_SALONS } from '../home/mockSalons';
 import { previewStore } from '../../utils/previewStore';
 import { shareStore } from '../../utils/shareStore';
 import { toastStore } from '../../utils/toastStore';
 import { useFavoritesContext } from '../../store/FavoritesContext';
 import { bookmarkStore } from '../../utils/bookmarkStore';
 import { useNativeDock } from '../../utils/useNativeDock';
+import { trendApi } from '../../api/trendApi';
+import { formatNaira } from '../../hooks/useLiveCatalog';
+import { LiveMap, type LiveMapHandle, type LiveMapPin, type LiveMapRouteInfo } from '../../components/map/LiveMap';
+import { useUserGeo } from '../../hooks/useUserGeo';
 
 const { width, height } = Dimensions.get('window');
 
@@ -97,114 +100,53 @@ const PlayTriangleIcon = () => (
   </Svg>
 );
 
-// ── Review Tags with Emojis & Counts (1:1 Figma: Frame 1000006449) ──
-const REVIEW_TAGS = [
-  { id: '1', emoji: '💼', name: 'Professionalism', count: 22 },
-  { id: '2', emoji: '✨', name: 'Cleanness', count: 12 },
-  { id: '3', emoji: '🤝', name: 'Hospitality', count: 30 },
-  { id: '4', emoji: '💬', name: 'Communication', count: 25 },
-  { id: '5', emoji: '🏷️', name: 'Price Accuracy', count: 100 },
-  { id: '6', emoji: '🛋️', name: 'Comfort', count: 41 },
-  { id: '7', emoji: '🌿', name: 'Environment', count: 31 },
-  { id: '8', emoji: '📍', name: 'Location', count: 80 },
-  { id: '9', emoji: '⚡', name: 'Speed', count: 90 },
+// ── Nigerian City / State / District Coordinate Centers (Fallback when lat/lng not stored) ──
+const NIGERIA_CITY_CENTERS: Array<[RegExp, number, number]> = [
+  [/maitama/i, 9.0882, 7.4934],
+  [/wuse/i, 9.0765, 7.4821],
+  [/asokoro/i, 9.0488, 7.5245],
+  [/jabi/i, 9.0695, 7.4243],
+  [/gwarinpa/i, 9.1088, 7.405],
+  [/garki/i, 9.0332, 7.4898],
+  [/guzape/i, 9.0185, 7.5162],
+  [/kado/i, 9.0842, 7.4295],
+  [/utako/i, 9.0684, 7.4455],
+  [/lugbe/i, 8.9835, 7.3724],
+  [/kubwa/i, 9.1538, 7.322],
+  [/awka/i, 6.2107, 7.0741],
+  [/onitsha/i, 6.1498, 6.7857],
+  [/nnewi/i, 6.0199, 6.9148],
+  [/anambra/i, 6.2209, 6.937],
+  [/lekki/i, 6.4698, 3.5852],
+  [/victoria island|\bvi\b/i, 6.4281, 3.4219],
+  [/ikoyi/i, 6.4549, 3.4346],
+  [/ikeja/i, 6.6018, 3.3515],
+  [/yaba|surulere/i, 6.5095, 3.3711],
+  [/lagos/i, 6.5244, 3.3792],
+  [/abuja|fct|f\.c\.t/i, 9.0765, 7.3986],
+  [/port harcourt|rivers/i, 4.8156, 7.0498],
+  [/kano/i, 12.0022, 8.592],
+  [/ibadan|oyo/i, 7.3775, 3.947],
+  [/enugu/i, 6.4584, 7.5464],
+  [/kaduna/i, 10.5105, 7.4165],
+  [/benin|edo/i, 6.335, 5.6037],
+  [/warri|delta|asaba/i, 5.5544, 5.7932],
+  [/uyo|akwa ibom/i, 5.0377, 7.9128],
+  [/owerri|imo/i, 5.4836, 7.0333],
+  [/calabar|cross river/i, 4.9757, 8.3417],
+  [/abeokuta|ogun/i, 7.1475, 3.3619],
+  [/ilorin|kwara/i, 8.4799, 4.5418],
+  [/jos|plateau/i, 9.8965, 8.8583],
 ];
 
-// ── 6 Portfolio Gallery Images (1:1 Figma: portfolio images) ──
-const GALLERY_ITEMS = [
-  {
-    id: 'g1',
-    image: require('../../../assets/images/packages/back_massage.png'),
-    title: 'Back Massage',
-    price: '₦14,200',
-    duration: '1hr',
-    rating: '4.8',
-    isVideo: false,
-  },
-  {
-    id: 'g2',
-    image: require('../../../assets/images/packages/stone_massage.png'),
-    title: 'Hot Stone Therapy',
-    price: '₦18,500',
-    duration: '1hr 15min',
-    rating: '4.9',
-    isVideo: false,
-  },
-  {
-    id: 'g3',
-    image: require('../../../assets/images/packages/shampoo_wash.png'),
-    title: 'Hair Wash & Scalp Detox',
-    price: '₦7,500',
-    duration: '30min',
-    rating: '4.7',
-    isVideo: false,
-  },
-  {
-    id: 'g4',
-    image: require('../../../assets/images/custom/body_therapy_video.jpg'),
-    title: 'Prenatal Pampering Treatment',
-    price: '₦22,000',
-    duration: '1hr 30min',
-    rating: '4.9',
-    isVideo: true,
-  },
-  {
-    id: 'g5',
-    image: require('../../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg'),
-    title: 'Facial Glow Session',
-    price: '₦15,000',
-    duration: '50min',
-    rating: '4.8',
-    isVideo: false,
-  },
-  {
-    id: 'g6',
-    image: require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
-    title: 'Deluxe Pedicure & Polish',
-    price: '₦12,000',
-    duration: '45min',
-    rating: '5.0',
-    isVideo: false,
-  },
-];
-
-// ── Customer Reviews List (1:1 Figma: Frame 1000006348) ──
-const CUSTOMER_REVIEWS = [
-  {
-    id: 'rev1',
-    author: 'Samuel Obanuju',
-    avatar: require('../../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg'),
-    rating: 4.5,
-    comment: 'The service was premium, love the good work guys keep it up.',
-    date: '12/02/2026',
-    time: '12:04:20',
-  },
-  {
-    id: 'rev2',
-    author: 'Samuel Obanuju',
-    avatar: require('../../../assets/images/profile/30b9a5ab22324bd8357f666111d5584ad2e3c83e.jpg'),
-    rating: 4.5,
-    comment: 'The service was premium, love the good work guys keep it up.',
-    date: '12/02/2026',
-    time: '12:04:20',
-  },
-  {
-    id: 'rev3',
-    author: 'Daniel Adewale',
-    avatar: require('../../../assets/images/profile/14dcc3440340f9f140251ac160473457c89b198c.jpg'),
-    rating: 5.0,
-    comment: 'Best salon in Asokoro, very clean environment and skilled barbers!',
-    date: '14/02/2026',
-    time: '14:30:10',
-  },
-];
-
-const FULL_DEFAULT_ADDRESS = '11 Gani Street, NNPC Tower Asokoro, Abuja.';
-
-import { trendApi } from '../../api/trendApi';
-import { formatNaira } from '../../hooks/useLiveCatalog';
-import { LiveMap, type LiveMapHandle, type LiveMapPin } from '../../components/map/LiveMap';
-import { useUserGeo } from '../../hooks/useUserGeo';
+function resolveFallbackCoords(address: string): { lat: number; lng: number } {
+  for (const [re, lat, lng] of NIGERIA_CITY_CENTERS) {
+    if (re.test(address)) {
+      return { lat, lng };
+    }
+  }
+  return { lat: 9.0765, lng: 7.3986 };
+}
 
 export const SalonLocationScreen = () => {
   const safeRouter = useSafeRouter();
@@ -242,17 +184,29 @@ export const SalonLocationScreen = () => {
       const minP = prices.length ? Math.min(...prices) : 0;
       const maxP = prices.length ? Math.max(...prices) : minP;
       const addr = [liveBusiness.address, liveBusiness.city].filter(Boolean).join(', ');
+      const rawGallery: string[] = [];
+      const pushUrl = (u: any) => {
+        if (typeof u === 'string' && u.trim() && !rawGallery.includes(u.trim())) {
+          rawGallery.push(u.trim());
+        }
+      };
+      if (Array.isArray(liveBusiness.gallery)) liveBusiness.gallery.forEach(pushUrl);
+      if (Array.isArray(liveBusiness.photos)) liveBusiness.photos.forEach(pushUrl);
+      bizServices.forEach((s: any) => {
+        if (Array.isArray(s.images)) s.images.forEach(pushUrl);
+        pushUrl(s.image);
+      });
       return {
         id: String(liveBusiness.id || salonId),
         name: liveBusiness.name || (params.name as string) || 'TREND Salon',
         rating: liveBusiness.average_rating != null ? Number(liveBusiness.average_rating) : 0,
         reviews: Number(liveBusiness.reviews_count || 0),
-        location: addr || (params.address as string) || 'Nigeria',
+        location: addr || (params.address as string) || '',
         priceFrom: minP > 0 ? formatNaira(minP) : (params.price as string) || '',
         priceTo: maxP > 0 ? formatNaira(maxP) : '',
-        isOpen: liveBusiness.is_open !== false,
+        isOpen: liveBusiness.is_open !== false && liveBusiness.is_open !== 0,
         isVerified: Boolean(liveBusiness.verified_badge),
-        images: Array.isArray(liveBusiness.gallery) ? liveBusiness.gallery : [],
+        images: rawGallery,
       };
     }
     return {
@@ -265,7 +219,7 @@ export const SalonLocationScreen = () => {
       priceTo: '',
       isOpen: true,
       isVerified: false,
-      images: [] as any[],
+      images: [] as string[],
     };
   }, [salonId, params, liveBusiness]);
 
@@ -287,36 +241,92 @@ export const SalonLocationScreen = () => {
     return [];
   }, [liveBusiness]);
 
-  // Safe rating string to avoid any .toFixed crash when params.rating is string
+  // Live rating string (zero fake 4.5 fallback)
   const formattedRating = useMemo(() => {
-    const r: any = salon.rating;
-    if (typeof r === 'number') return r.toFixed(1);
-    if (typeof r === 'string' && r.length > 0 && !isNaN(Number(r))) return Number(r).toFixed(1);
-    return '4.5';
+    const r = Number(salon.rating);
+    if (Number.isFinite(r) && r > 0) return r.toFixed(1);
+    return 'New';
   }, [salon.rating]);
 
   const salonAddress = useMemo(() => {
-    const raw = (params.address as string) || salon.location;
-    if (!raw || raw.trim() === 'Jabi, Abuja' || raw.trim() === 'Jabi' || raw.length < 15) {
-      return FULL_DEFAULT_ADDRESS;
-    }
-    return raw;
+    const raw = (salon.location || (params.address as string) || '').trim();
+    return raw || 'Nigeria';
   }, [params.address, salon.location]);
+
+  // ── Live OpenStreetMap (Leaflet): real salon pin + your GPS dot + real driving route (OSRM) ──
+  const mapRef = useRef<LiveMapHandle>(null);
+  const { coords: userCoords, requestLocation } = useUserGeo();
+  const [geocodedCoords, setGeocodedCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [routeInfo, setRouteInfo] = useState<LiveMapRouteInfo | null>(null);
+
+  // If the backend business record doesn't have stored lat/lng yet, geocode its real address via Nominatim
+  useEffect(() => {
+    const lat = Number(liveBusiness?.lat);
+    const lng = Number(liveBusiness?.lng);
+    const hasBackendCoords =
+      liveBusiness?.lat != null &&
+      liveBusiness?.lng != null &&
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      !(lat === 0 && lng === 0);
+    if (hasBackendCoords) {
+      setGeocodedCoords(null);
+      return;
+    }
+    const query = (salonAddress || '').trim();
+    if (!query || query.toLowerCase() === 'nigeria') return;
+
+    let cancelled = false;
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
+      query.toLowerCase().includes('nigeria') ? query : `${query}, Nigeria`
+    )}`;
+    fetch(url, { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows: any[]) => {
+        if (cancelled || !Array.isArray(rows) || rows.length === 0) return;
+        const gLat = Number(rows[0]?.lat);
+        const gLng = Number(rows[0]?.lon);
+        if (Number.isFinite(gLat) && Number.isFinite(gLng)) {
+          setGeocodedCoords({ lat: gLat, lng: gLng });
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [liveBusiness?.lat, liveBusiness?.lng, salonAddress]);
+
+  const salonCoords = useMemo(() => {
+    const lat = Number(liveBusiness?.lat);
+    const lng = Number(liveBusiness?.lng);
+    if (
+      liveBusiness?.lat != null &&
+      liveBusiness?.lng != null &&
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      !(lat === 0 && lng === 0)
+    ) {
+      return { lat, lng };
+    }
+    if (geocodedCoords) return geocodedCoords;
+    return resolveFallbackCoords(salonAddress);
+  }, [liveBusiness?.lat, liveBusiness?.lng, geocodedCoords, salonAddress]);
 
   // Open native navigation/directions (Google Maps / Apple Maps turn-by-turn directions)
   const handleShowDirections = async () => {
-    const hasCoords =
-      liveBusiness?.lat != null &&
-      liveBusiness?.lng != null &&
-      Number.isFinite(Number(liveBusiness.lat)) &&
-      Number.isFinite(Number(liveBusiness.lng));
-    const encoded = hasCoords
-      ? `${Number(liveBusiness.lat)},${Number(liveBusiness.lng)}`
+    const encoded = salonCoords
+      ? `${salonCoords.lat},${salonCoords.lng}`
       : encodeURIComponent(salonAddress);
     const googleDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encoded}&travelmode=driving`;
     const googleNavUrl = `google.navigation:q=${encoded}&mode=d`;
-    const geoUrl = `geo:${hasCoords ? encoded : '0,0'}?q=${encoded}`;
+    const geoUrl = `geo:${salonCoords ? encoded : '0,0'}?q=${encoded}`;
     const appleMapsUrl = `maps://?daddr=${encoded}&dirflg=d`;
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.open(googleDirectionsUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
 
     if (Platform.OS === 'android') {
       try {
@@ -344,27 +354,26 @@ export const SalonLocationScreen = () => {
     }
   };
 
-  // ── 1:1 Figma Carousel Banner Images ──
+  // ── 100% Live Salon Carousel & Gallery Images (zero mock photos) ──
   const bannerImages = useMemo(() => {
-    const list: any[] = [];
-    if (salon.id === 'salon2') {
-      list.push(require('../../../assets/images/custom/salon_pilatius_hero.png'));
-    }
     if (Array.isArray(salon.images) && salon.images.length > 0) {
-      salon.images.forEach((img) => {
-        list.push(typeof img === 'string' ? { uri: img } : img);
-      });
+      return salon.images.map((img) => (typeof img === 'string' ? { uri: img } : img));
     }
-    // Also include gallery items if needed so there are always multiple slides
-    if (list.length < 4) {
-      GALLERY_ITEMS.forEach((g) => {
-        if (list.length < 4) {
-          list.push(g.image);
-        }
-      });
-    }
-    return list;
-  }, [salon]);
+    return [];
+  }, [salon.images]);
+
+  const liveGalleryItems = useMemo(
+    () =>
+      salon.images.slice(0, 6).map((url, idx) => ({
+        id: `live_g_${idx}`,
+        image: { uri: url },
+        title: `${salon.name} Photo ${idx + 1}`,
+        price: salon.priceFrom || '',
+        duration: '',
+        rating: formattedRating,
+      })),
+    [salon.images, salon.name, salon.priceFrom, formattedRating]
+  );
 
   const serviceHeroImage = bannerImages[0];
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
@@ -373,7 +382,7 @@ export const SalonLocationScreen = () => {
   const handleBannerScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetX = e.nativeEvent.contentOffset.x;
     const w = e.nativeEvent.layoutMeasurement?.width || bannerWidth;
-    if (w > 0) {
+    if (w > 0 && bannerImages.length > 0) {
       const idx = Math.min(
         bannerImages.length - 1,
         Math.max(0, Math.round(offsetX / w))
@@ -387,7 +396,7 @@ export const SalonLocationScreen = () => {
   const handleBannerMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetX = e.nativeEvent.contentOffset.x;
     const w = e.nativeEvent.layoutMeasurement?.width || bannerWidth;
-    if (w > 0) {
+    if (w > 0 && bannerImages.length > 0) {
       const idx = Math.min(
         bannerImages.length - 1,
         Math.max(0, Math.round(offsetX / w))
@@ -398,23 +407,23 @@ export const SalonLocationScreen = () => {
 
   const handleToggleWishlist = async () => {
     const heroImage = serviceHeroImage;
-    const galleryImages = GALLERY_ITEMS.map((g) => g.image);
-    const numPrice = parsePrice(salon.priceFrom, 27000);
+    const galleryImages = liveGalleryItems.map((g) => g.image);
+    const numPrice = parsePrice(salon.priceFrom, 0);
 
     if (!isBookmarked) {
       await toggleFavorite({
         id: salon.id,
-        name: salon.name || 'Luminious Lux',
+        name: salon.name || 'TREND Salon',
         price: numPrice,
-        rating: String(salon.rating || '4.5'),
+        rating: formattedRating,
         location: salonAddress,
         category: 'Salon',
         imageUri: heroImage,
-        images: [heroImage, ...galleryImages],
+        images: heroImage ? [heroImage, ...galleryImages] : galleryImages,
       });
       bookmarkStore.openBookmark({
-        serviceName: salon.name || 'Luminious Lux',
-        images: [heroImage, galleryImages[0], galleryImages[1]],
+        serviceName: salon.name || 'TREND Salon',
+        images: [heroImage, galleryImages[0], galleryImages[1]].filter(Boolean),
       });
     } else {
       await removeFavorite(salon.id);
@@ -430,8 +439,8 @@ export const SalonLocationScreen = () => {
       title: salon.name,
       status: salon.isOpen ? 'Available' : 'Closed',
       statusColor: salon.isOpen ? 'rgba(12, 121, 12, 0.96)' : 'rgba(204, 41, 41, 0.9)',
-      url: `https://trend.app/salon/${salon.id}/location`,
-      avatar: 'images' in salon && salon.images?.[0] ? { uri: salon.images[0] } : undefined,
+      url: `https://trend.org.ng/salon/${salon.id}/location`,
+      avatar: salon.images?.[0] ? { uri: salon.images[0] } : undefined,
     });
   };
 
@@ -443,28 +452,32 @@ export const SalonLocationScreen = () => {
     }
   };
 
-  // ── Live OpenStreetMap (Leaflet): real salon pin + your GPS dot + real driving route (OSRM) ──
-  const mapRef = useRef<LiveMapHandle>(null);
-  const { coords: userCoords } = useUserGeo();
-  const salonCoords = useMemo(() => {
-    const lat = Number(liveBusiness?.lat);
-    const lng = Number(liveBusiness?.lng);
-    if (liveBusiness?.lat == null || liveBusiness?.lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) {
-      return null;
-    }
-    return { lat, lng };
-  }, [liveBusiness?.lat, liveBusiness?.lng]);
   const salonPins = useMemo<LiveMapPin[]>(
-    () =>
-      salonCoords
-        ? [{ id: salonId || 'salon', lat: salonCoords.lat, lng: salonCoords.lng, label: salon.name, variant: 'salon' }]
-        : [],
-    [salonCoords, salonId, salon.name]
+    () => [
+      {
+        id: salonId || 'salon',
+        lat: salonCoords.lat,
+        lng: salonCoords.lng,
+        label: salon.name,
+        variant: 'salon',
+      },
+    ],
+    [salonCoords.lat, salonCoords.lng, salonId, salon.name]
   );
 
   const handleZoomIn = () => mapRef.current?.zoomIn();
   const handleZoomOut = () => mapRef.current?.zoomOut();
-  const handleRecenter = () => mapRef.current?.recenter();
+  const handleRecenter = async () => {
+    const { coords, error } = await requestLocation();
+    if (coords) {
+      mapRef.current?.recenter(coords);
+    } else {
+      mapRef.current?.recenter(null);
+      if (error) {
+        toastStore.showToast({ message: error, type: 'info' });
+      }
+    }
+  };
 
   // ── Animated Draggable Bottom Sheet (Half-screen draggable matching Explore) ──
   const safeTop = typeof insets?.top === 'number' && !isNaN(insets.top) ? insets.top : 0;
@@ -635,6 +648,8 @@ export const SalonLocationScreen = () => {
           routeToPinId={salonPins[0]?.id ?? null}
           topInset={HEADER_TOTAL_HEIGHT}
           bottomInset={DEFAULT_HEIGHT + 64}
+          onMapPress={() => animateToSnap(SNAP_COLLAPSED)}
+          onRouteInfo={setRouteInfo}
           fallbackImage={require('../../../assets/images/salon_map_google.jpg')}
         />
 
@@ -706,7 +721,7 @@ export const SalonLocationScreen = () => {
           >
           {/* ──────── SECTION 1: Service Center Banner & Details ──────── */}
           <View style={styles.serviceCenterSection}>
-            {/* Banner Image Frame (Horizontal Image Carousel) */}
+            {/* Banner Image Frame (Horizontal Image Carousel — 100% live photos) */}
             <View
               style={styles.imageFrame}
               onLayout={(e) => {
@@ -716,34 +731,43 @@ export const SalonLocationScreen = () => {
                 }
               }}
             >
-              <ScrollView
-                horizontal
-                pagingEnabled
-                showsHorizontalScrollIndicator={false}
-                nestedScrollEnabled={true}
-                directionalLockEnabled={true}
-                decelerationRate="fast"
-                snapToInterval={bannerWidth}
-                snapToAlignment="center"
-                disableIntervalMomentum={true}
-                scrollEventThrottle={16}
-                onScroll={handleBannerScroll}
-                onMomentumScrollEnd={handleBannerMomentumEnd}
-                style={{ width: '100%', height: '100%' }}
-                contentContainerStyle={{ alignItems: 'center' }}
-              >
-                {bannerImages.map((img, idx) => (
-                  <View key={`banner-${idx}`} style={{ width: bannerWidth, height: 176 }}>
-                    <SafeImage
-                      source={img}
-                      style={styles.bannerImage}
-                      resizeMode="cover"
-                    />
-                  </View>
-                ))}
-              </ScrollView>
+              {bannerImages.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  pagingEnabled
+                  showsHorizontalScrollIndicator={false}
+                  nestedScrollEnabled={true}
+                  directionalLockEnabled={true}
+                  decelerationRate="fast"
+                  snapToInterval={bannerWidth}
+                  snapToAlignment="center"
+                  disableIntervalMomentum={true}
+                  scrollEventThrottle={16}
+                  onScroll={handleBannerScroll}
+                  onMomentumScrollEnd={handleBannerMomentumEnd}
+                  style={{ width: '100%', height: '100%' }}
+                  contentContainerStyle={{ alignItems: 'center' }}
+                >
+                  {bannerImages.map((img, idx) => (
+                    <View key={`banner-${idx}`} style={{ width: bannerWidth, height: 176 }}>
+                      <SafeImage
+                        source={img}
+                        style={styles.bannerImage}
+                        resizeMode="cover"
+                      />
+                    </View>
+                  ))}
+                </ScrollView>
+              ) : (
+                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4F5F7' }}>
+                  <MapPin size={28} color="rgba(96, 96, 102, 0.6)" strokeWidth={1.5} />
+                  <Text style={{ marginTop: 8, fontSize: 13, color: 'rgba(96, 96, 102, 0.8)' }}>
+                    No salon photos uploaded yet
+                  </Text>
+                </View>
+              )}
 
-              {/* "Open" Status Tag (Bottom Left) */}
+              {/* "Open" / "Closed" Status Tag (Bottom Left) */}
               <View
                 style={[
                   styles.openStatusBadge,
@@ -762,17 +786,19 @@ export const SalonLocationScreen = () => {
               </View>
 
               {/* Carousel Indicator Dots (Bottom Center) */}
-              <View style={styles.carouselIndicator} pointerEvents="none">
-                {bannerImages.map((_, idx) => (
-                  <View
-                    key={`dot-${idx}`}
-                    style={[
-                      styles.carouselDot,
-                      idx === activeBannerIndex && styles.carouselDotActive,
-                    ]}
-                  />
-                ))}
-              </View>
+              {bannerImages.length > 1 && (
+                <View style={styles.carouselIndicator} pointerEvents="none">
+                  {bannerImages.map((_, idx) => (
+                    <View
+                      key={`dot-${idx}`}
+                      style={[
+                        styles.carouselDot,
+                        idx === activeBannerIndex && styles.carouselDotActive,
+                      ]}
+                    />
+                  ))}
+                </View>
+              )}
             </View>
 
             {/* Service Center Details */}
@@ -781,236 +807,204 @@ export const SalonLocationScreen = () => {
               <View style={styles.nameAndRateRow}>
                 <View style={styles.verifiedSalonRow}>
                   <Text style={styles.salonNameText} numberOfLines={1}>
-                    {salon.name || 'Luminious Lux'}
+                    {salon.name}
                   </Text>
-                  <VerifiedShieldIcon size={20} />
+                  {salon.isVerified && <VerifiedShieldIcon size={20} />}
                 </View>
 
                 <View style={styles.ratesRow}>
-                  <Star size={24} color="rgba(248, 155, 24, 0.96)" fill="rgba(248, 155, 24, 0.96)" />
+                  <Star size={20} color="rgba(248, 155, 24, 0.96)" fill="rgba(248, 155, 24, 0.96)" />
                   <Text style={styles.ratingText}>
-                    {formattedRating} ({salon.reviews || 102})
+                    {formattedRating} ({salon.reviews})
                   </Text>
                 </View>
               </View>
 
               {/* Price and Location Container */}
               <View style={styles.priceAndLocationContainer}>
-                {/* Price Row */}
-                <View style={styles.priceRow}>
-                  <View style={styles.priceGroup}>
-                    <Text style={styles.primaryPriceText}>{salon.priceFrom || '₦27,000'}</Text>
+                {/* Price Row (only shown when salon has live priced services) */}
+                {salon.priceFrom ? (
+                  <View style={styles.priceRow}>
+                    <View style={styles.priceGroup}>
+                      <Text style={styles.primaryPriceText}>{salon.priceFrom}</Text>
+                    </View>
                   </View>
-                </View>
+                ) : null}
 
-                {/* Location and Status Row */}
+                {/* Location and Route ETA Row */}
                 <TouchableOpacity
                   style={styles.locationRow}
                   activeOpacity={0.7}
                   onPress={handleShowDirections}
                 >
                   <MapPin size={20} color="rgba(192, 192, 204, 0.96)" strokeWidth={1.5} />
-                  <Text style={styles.addressText} numberOfLines={1}>
+                  <Text style={styles.addressText} numberOfLines={2}>
                     {salonAddress}
+                    {routeInfo ? ` • ${Math.round(routeInfo.durationMin)} min (${routeInfo.distanceKm.toFixed(1)} km)` : ''}
                   </Text>
                 </TouchableOpacity>
               </View>
             </View>
           </View>
 
-          {/* ──────── SECTION 2: Salon Portfolio (Gallery) ──────── */}
+          {/* ──────── SECTION 2: Salon Portfolio (Gallery — 100% live photos) ──────── */}
           <View style={styles.gallerySection}>
             {/* Gallery Header */}
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.galleryHeading}>Gallery</Text>
-              <TouchableOpacity
-                style={styles.seeAllCircleBtn}
-                activeOpacity={0.7}
-                onPress={() =>
-                  safeRouter.push({
-                    pathname: '/salon/gallery',
-                    params: { salonId: salon.id, name: salon.name },
-                  } as any)
-                }
-              >
-                <ArrowRight size={20} color="rgba(0, 8, 20, 0.96)" strokeWidth={1.5} />
-              </TouchableOpacity>
-            </View>
-
-            {/* 6 Portfolio Images Grid (3 per row x 2 rows, 1:1 Figma: 103.33x103.33, gap: 32px row, 24px col) */}
-            <View style={styles.portfolioGrid}>
-              <View style={styles.portfolioRow}>
-                {GALLERY_ITEMS.slice(0, 3).map((item, idx) => (
-                  <TouchableOpacity
-                    key={item.id}
-                    style={styles.portfolioCell}
-                    activeOpacity={0.88}
-                    onPress={() => {
-                      previewStore.setPreviewImages(
-                        GALLERY_ITEMS.map((g) => g.image),
-                        `${salon.name} Portfolio`,
-                        GALLERY_ITEMS.map((g) => ({
-                          image: g.image,
-                          title: g.title,
-                          price: g.price,
-                          duration: g.duration,
-                          rating: g.rating,
-                        })),
-                        idx
-                      );
-                      safeRouter.push({
-                        pathname: '/professional/gallery-preview',
-                        params: {
-                          index: idx,
-                          initialIndex: idx,
-                          source: 'salon',
-                          title: `${salon.name} Portfolio`,
-                        },
-                      } as any);
-                    }}
-                  >
-                    <SafeImage source={item.image} style={styles.portfolioImage} resizeMode="cover" />
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              <View style={styles.portfolioRow}>
-                {GALLERY_ITEMS.slice(3, 6).map((item, idx) => {
-                  const actualIdx = idx + 3;
-                  return (
-                    <TouchableOpacity
-                      key={item.id}
-                      style={styles.portfolioCell}
-                      activeOpacity={0.88}
-                      onPress={() => {
-                        previewStore.setPreviewImages(
-                          GALLERY_ITEMS.map((g) => g.image),
-                          `${salon.name} Portfolio`,
-                          GALLERY_ITEMS.map((g) => ({
-                            image: g.image,
-                            title: g.title,
-                            price: g.price,
-                            duration: g.duration,
-                            rating: g.rating,
-                          })),
-                          actualIdx
-                        );
-                        safeRouter.push({
-                          pathname: '/professional/gallery-preview',
-                          params: {
-                            index: actualIdx,
-                            initialIndex: actualIdx,
-                            source: 'salon',
-                            title: `${salon.name} Portfolio`,
-                          },
-                        } as any);
-                      }}
-                    >
-                      <SafeImage source={item.image} style={styles.portfolioImage} resizeMode="cover" />
-                      {/* Centered White Play Triangle on 4th image (1:1 Figma: Polygon 4) */}
-                      {actualIdx === 3 && (
-                        <View style={styles.playButtonOverlay} pointerEvents="none">
-                          <PlayTriangleIcon />
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          </View>
-
-          {/* ──────── SECTION 3: Reviews ──────── */}
-          <View style={styles.reviewsSection}>
-            {/* Sub-section A: Efficiency Tags */}
-            <View style={styles.efficiencyTagsContainer}>
-              <Text style={styles.efficiencyHeading}>Based on customers review</Text>
-
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.reviewTagsScrollContent}
-              >
-                {REVIEW_TAGS.map((tag) => (
-                  <View key={tag.id} style={styles.reviewTagPill}>
-                    <Text style={styles.tagEmoji}>{tag.emoji}</Text>
-                    <Text style={styles.tagNameText}>{tag.name}</Text>
-                    <Text style={styles.tagCountText}>{tag.count}</Text>
-                  </View>
-                ))}
-              </ScrollView>
-            </View>
-
-            {/* Sub-section B: Customer Review Cards */}
-            <View style={styles.reviewCardsSection}>
-              {/* Header */}
-              <View style={styles.sectionHeaderRow}>
-                <Text style={styles.reviewsHeading}>Reviews</Text>
+              {liveGalleryItems.length > 0 && (
                 <TouchableOpacity
                   style={styles.seeAllCircleBtn}
                   activeOpacity={0.7}
                   onPress={() =>
                     safeRouter.push({
-                      pathname: '/salon/reviews',
+                      pathname: '/salon/gallery',
                       params: { salonId: salon.id, name: salon.name },
                     } as any)
                   }
                 >
                   <ArrowRight size={20} color="rgba(0, 8, 20, 0.96)" strokeWidth={1.5} />
                 </TouchableOpacity>
+              )}
+            </View>
+
+            {liveGalleryItems.length > 0 ? (
+              <View style={styles.portfolioGrid}>
+                {[liveGalleryItems.slice(0, 3), liveGalleryItems.slice(3, 6)]
+                  .filter((row) => row.length > 0)
+                  .map((rowItems, rowIndex) => (
+                    <View key={`row-${rowIndex}`} style={styles.portfolioRow}>
+                      {rowItems.map((item, colIdx) => {
+                        const actualIdx = rowIndex * 3 + colIdx;
+                        return (
+                          <TouchableOpacity
+                            key={item.id}
+                            style={styles.portfolioCell}
+                            activeOpacity={0.88}
+                            onPress={() => {
+                              previewStore.setPreviewImages(
+                                liveGalleryItems.map((g) => g.image),
+                                `${salon.name} Portfolio`,
+                                liveGalleryItems.map((g) => ({
+                                  image: g.image,
+                                  title: g.title,
+                                  price: g.price,
+                                  duration: g.duration,
+                                  rating: g.rating,
+                                })),
+                                actualIdx
+                              );
+                              safeRouter.push({
+                                pathname: '/professional/gallery-preview',
+                                params: {
+                                  index: actualIdx,
+                                  initialIndex: actualIdx,
+                                  source: 'salon',
+                                  title: `${salon.name} Portfolio`,
+                                },
+                              } as any);
+                            }}
+                          >
+                            <SafeImage source={item.image} style={styles.portfolioImage} resizeMode="cover" />
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  ))}
+              </View>
+            ) : (
+              <Text style={styles.addressText}>No gallery photos uploaded yet.</Text>
+            )}
+          </View>
+
+          {/* ──────── SECTION 3: Reviews (100% live reviews) ──────── */}
+          <View style={styles.reviewsSection}>
+            <View style={styles.reviewCardsSection}>
+              {/* Header */}
+              <View style={styles.sectionHeaderRow}>
+                <Text style={styles.reviewsHeading}>Reviews</Text>
+                {liveReviews.length > 0 && (
+                  <TouchableOpacity
+                    style={styles.seeAllCircleBtn}
+                    activeOpacity={0.7}
+                    onPress={() =>
+                      safeRouter.push({
+                        pathname: '/salon/reviews',
+                        params: { salonId: salon.id, name: salon.name },
+                      } as any)
+                    }
+                  >
+                    <ArrowRight size={20} color="rgba(0, 8, 20, 0.96)" strokeWidth={1.5} />
+                  </TouchableOpacity>
+                )}
               </View>
 
-              {/* Horizontal Scroll of Review Cards */}
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.reviewCardsScrollContent}
-              >
-                {liveReviews.map((rev: any, index: number) => (
-                  <React.Fragment key={rev.id}>
-                    <View style={styles.userReviewCard}>
-                      <Image source={rev.avatar} style={styles.userAvatar} />
+              {liveReviews.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.reviewCardsScrollContent}
+                >
+                  {liveReviews.map((rev: any, index: number) => (
+                    <React.Fragment key={rev.id}>
+                      <View style={styles.userReviewCard}>
+                        {rev.avatar ? (
+                          <Image source={rev.avatar} style={styles.userAvatar} />
+                        ) : (
+                          <View style={[styles.userAvatar, { backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' }]}>
+                            <Text style={{ fontSize: 16, fontWeight: '600', color: '#000814' }}>
+                              {(rev.author || 'C').charAt(0).toUpperCase()}
+                            </Text>
+                          </View>
+                        )}
 
-                      <View style={styles.reviewTextCol}>
-                        {/* Username and Star Rating */}
-                        <View style={styles.userNameAndRateRow}>
-                          <Text style={styles.userNameText} numberOfLines={1}>
-                            {rev.author}
+                        <View style={styles.reviewTextCol}>
+                          {/* Username and Star Rating */}
+                          <View style={styles.userNameAndRateRow}>
+                            <Text style={styles.userNameText} numberOfLines={1}>
+                              {rev.author}
+                            </Text>
+                            <View style={styles.dotDivider} />
+                            <View style={styles.fiveStarsRow}>
+                              {[1, 2, 3, 4, 5].map((starVal) => (
+                                <Star
+                                  key={starVal}
+                                  size={16}
+                                  color="rgba(248, 155, 24, 0.96)"
+                                  fill={starVal <= Math.round(rev.rating || 5) ? 'rgba(248, 155, 24, 0.96)' : 'none'}
+                                />
+                              ))}
+                            </View>
+                          </View>
+
+                          {/* Review Comment */}
+                          <Text style={styles.reviewCommentText} numberOfLines={2}>
+                            {rev.comment}
                           </Text>
-                          <View style={styles.dotDivider} />
-                          <View style={styles.fiveStarsRow}>
-                            {[...Array(5)].map((_, i) => (
-                              <Star
-                                key={i}
-                                size={16}
-                                color="rgba(248, 155, 24, 0.96)"
-                                fill="rgba(248, 155, 24, 0.96)"
-                              />
-                            ))}
+
+                          {/* Date and Time */}
+                          <View style={styles.dateTimeRow}>
+                            <Text style={styles.dateTimeText}>{rev.date}</Text>
+                            {rev.time ? (
+                              <>
+                                <View style={styles.dotDividerSmall} />
+                                <Text style={styles.dateTimeText}>{rev.time}</Text>
+                              </>
+                            ) : null}
                           </View>
                         </View>
-
-                        {/* Review Comment */}
-                        <Text style={styles.reviewCommentText} numberOfLines={2}>
-                          {rev.comment}
-                        </Text>
-
-                        {/* Date and Time */}
-                        <View style={styles.dateTimeRow}>
-                          <Text style={styles.dateTimeText}>{rev.date}</Text>
-                          <View style={styles.dotDividerSmall} />
-                          <Text style={styles.dateTimeText}>{rev.time}</Text>
-                        </View>
                       </View>
-                    </View>
 
-                    {/* Vertical Divider line between review cards */}
-                    {index < liveReviews.length - 1 && (
-                      <View style={styles.cardVerticalDivider} />
-                    )}
-                  </React.Fragment>
-                ))}
-              </ScrollView>
+                      {/* Vertical Divider line between review cards */}
+                      {index < liveReviews.length - 1 && (
+                        <View style={styles.cardVerticalDivider} />
+                      )}
+                    </React.Fragment>
+                  ))}
+                </ScrollView>
+              ) : (
+                <Text style={styles.addressText}>No customer reviews yet.</Text>
+              )}
             </View>
           </View>
         </ScrollView>
@@ -1171,9 +1165,10 @@ const styles = StyleSheet.create({
   dragArea: {
     width: '100%',
     paddingTop: 12,
-    paddingBottom: 8,
+    paddingBottom: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ touchAction: 'none', cursor: 'grab' } as any) : {}),
   },
   dragHandleContainer: {
     paddingVertical: 4,
@@ -1189,8 +1184,8 @@ const styles = StyleSheet.create({
   },
   sheetContentContainer: {
     paddingHorizontal: 16,
-    paddingTop: 8,
-    gap: 40,
+    paddingTop: 12,
+    gap: 32,
   },
 
   // ── Section 1: Service Center (Figma: service center, gap: 24px) ──
