@@ -213,7 +213,7 @@ export const StyleSelectionScreen = ({ navigation }: { navigation?: any }) => {
       title: s.name,
       price: '₦14,200',
       duration: '1hr',
-      rating: s.rating || '4.8',
+      rating: s.rating || 'New',
     }));
     previewStore.setPreviewImages(styleImgs, 'Select Style', styleItems, styleIndex);
     safeRouter.push({ pathname: '/professional/gallery-preview', params: { index: styleIndex, initialIndex: styleIndex, source: 'styles' } });
@@ -235,7 +235,7 @@ export const StyleSelectionScreen = ({ navigation }: { navigation?: any }) => {
               title: 'Service type',
               status: 'Available',
               statusColor: 'rgba(12, 121, 12, 0.96)',
-              url: 'https://trend.app/style-selection',
+              url: 'https://trend.org.ng/style-selection',
             })
           }
         >

@@ -78,326 +78,30 @@ const STATUS_CONFIG: Record<
   },
 };
 
-const nailPortfolioItems = BISOLA_PORTFOLIO_ITEMS.map((item) => ({
-  image: item.image,
-  title: item.title,
-  price: item.price,
-  duration: item.duration,
-  rating: item.rating,
-}));
-
-const barberPortfolioItems = [
-  { image: require('../../../assets/images/services/men_haircut.png'), title: 'Low Skin Fade & Lineup', price: '₦8,500', duration: '40min', rating: '4.9' },
-  { image: require('../../../assets/images/profile/men_braids.jpg'), title: 'Corn Row Braids', price: '₦15,000', duration: '1hr 30min', rating: '4.8' },
-  { image: require('../../../assets/images/trending/trend_1.png'), title: 'Textured Taper Fade', price: '₦9,000', duration: '45min', rating: '4.9' },
-  { image: require('../../../assets/images/trending/trend_2.png'), title: 'Barrel Roll Locs Styling', price: '₦16,000', duration: '1hr 15min', rating: '4.7' },
-  { image: require('../../../assets/images/trending/trend_3.png'), title: 'Classic Beard Sculpting', price: '₦6,500', duration: '30min', rating: '4.8' },
-  { image: require('../../../assets/images/popular/pop_men_haircut.png'), title: 'Buzz Cut & Razor Line', price: '₦7,500', duration: '35min', rating: '4.9' },
-];
-
-const skincarePortfolioItems = [
-  { image: require('../../../assets/images/profile/1007674598.jpg'), title: 'Deep Pore Cleansing Facial', price: '₦18,000', duration: '1hr', rating: '4.9' },
-  { image: require('../../../assets/images/profile/1007653036.jpg'), title: 'Hydra Glow Therapy', price: '₦25,000', duration: '1hr 15min', rating: '5.0' },
-  { image: require('../../../assets/images/profile/1007653038.jpg'), title: 'Dermaplaning & Exfoliation', price: '₦20,000', duration: '50min', rating: '4.8' },
-  { image: require('../../../assets/images/profile/cont2.jpg'), title: 'Organic Skin Rejuvenation', price: '₦22,500', duration: '1hr', rating: '4.9' },
-  { image: require('../../../assets/images/profile/cont3.jpg'), title: 'Acne Defense Treatment', price: '₦19,000', duration: '45min', rating: '4.7' },
-  { image: require('../../../assets/images/profile/1007664887.jpg'), title: 'Collagen Boost Session', price: '₦28,000', duration: '1hr 30min', rating: '4.9' },
-];
-
-const PROFILES: Record<string, any> = {
-  p1: {
-    id: 'p1',
-    name: 'Bisola Andrew',
-    title: 'Nail Art Specialist',
-    avatar: { uri: 'https://images.unsplash.com/photo-1531123897727-8f129e1bf98c?w=400&q=80' },
-    workHours: '7:30am - 9:30pm',
-    clientsServed: '101',
-    rating: '4.4',
-    reviewCount: '101',
-    workDays: 'Mon & Sun',
-    experience: '5 Years',
-    recommendations: '55',
-    verifiedBy: 'GoodCare Spa',
-    portfolioType: 'nails',
-  },
-  '1': {
-    id: 'p1',
-    name: 'Bisola Andrew',
-    title: 'Nail Art Specialist',
-    avatar: { uri: 'https://images.unsplash.com/photo-1531123897727-8f129e1bf98c?w=400&q=80' },
-    workHours: '7:30am - 9:30pm',
-    clientsServed: '101',
-    rating: '4.4',
-    reviewCount: '101',
-    workDays: 'Mon & Sun',
-    experience: '5 Years',
-    recommendations: '55',
-    verifiedBy: 'GoodCare Spa',
-    portfolioType: 'nails',
-  },
-  p2: {
-    id: 'p2',
-    name: 'Samuel Dare',
-    title: 'Barber & Stylist',
-    avatar: { uri: 'https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?w=400&q=80' },
-    workHours: '8:00am - 8:00pm',
-    clientsServed: '99',
-    rating: '4.0',
-    reviewCount: '99',
-    workDays: 'Tue & Sat',
-    experience: '3 Years',
-    recommendations: '42',
-    verifiedBy: 'Imperial Care',
-    portfolioType: 'barber',
-  },
-  '2': {
-    id: 'p2',
-    name: 'Samuel Dare',
-    title: 'Barber & Stylist',
-    avatar: { uri: 'https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?w=400&q=80' },
-    workHours: '8:00am - 8:00pm',
-    clientsServed: '99',
-    rating: '4.0',
-    reviewCount: '99',
-    workDays: 'Tue & Sat',
-    experience: '3 Years',
-    recommendations: '42',
-    verifiedBy: 'Imperial Care',
-    portfolioType: 'barber',
-  },
-  p3: {
-    id: 'p3',
-    name: 'Zainab Ahmed',
-    title: 'Aesthetician & Skincare',
-    avatar: { uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80' },
-    workHours: '9:00am - 6:00pm',
-    clientsServed: '142',
-    rating: '4.8',
-    reviewCount: '142',
-    workDays: 'Wed & Fri',
-    experience: '4 Years',
-    recommendations: '68',
-    verifiedBy: 'Luxe Aesthetics',
-    portfolioType: 'skincare',
-  },
-  '3': {
-    id: 'p3',
-    name: 'Zainab Ahmed',
-    title: 'Aesthetician & Skincare',
-    avatar: { uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80' },
-    workHours: '9:00am - 6:00pm',
-    clientsServed: '142',
-    rating: '4.8',
-    reviewCount: '142',
-    workDays: 'Wed & Fri',
-    experience: '4 Years',
-    recommendations: '68',
-    verifiedBy: 'Luxe Aesthetics',
-    portfolioType: 'skincare',
-  },
-  p4: {
-    id: 'p4',
-    name: 'David Adeleke',
-    title: 'Master Barber & Stylist',
-    avatar: { uri: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80' },
-    workHours: '8:30am - 7:30pm',
-    clientsServed: '210',
-    rating: '4.9',
-    reviewCount: '210',
-    workDays: 'Mon - Sat',
-    experience: '6 Years',
-    recommendations: '89',
-    verifiedBy: 'Signature Cuts',
-    portfolioType: 'barber',
-  },
-  '4': {
-    id: 'p4',
-    name: 'David Adeleke',
-    title: 'Master Barber & Stylist',
-    avatar: { uri: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80' },
-    workHours: '8:30am - 7:30pm',
-    clientsServed: '210',
-    rating: '4.9',
-    reviewCount: '210',
-    workDays: 'Mon - Sat',
-    experience: '6 Years',
-    recommendations: '89',
-    verifiedBy: 'Signature Cuts',
-    portfolioType: 'barber',
-  },
-  p5: {
-    id: 'p5',
-    name: 'Chioma Okafor',
-    title: 'Cosmetologist & Lash Expert',
-    avatar: { uri: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&q=80' },
-    workHours: '9:00am - 7:00pm',
-    clientsServed: '87',
-    rating: '4.6',
-    reviewCount: '87',
-    workDays: 'Tue - Sun',
-    experience: '4 Years',
-    recommendations: '34',
-    verifiedBy: 'Glow Beauty Lounge',
-    portfolioType: 'nails',
-  },
-  '5': {
-    id: 'p5',
-    name: 'Chioma Okafor',
-    title: 'Cosmetologist & Lash Expert',
-    avatar: { uri: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&q=80' },
-    workHours: '9:00am - 7:00pm',
-    clientsServed: '87',
-    rating: '4.6',
-    reviewCount: '87',
-    workDays: 'Tue - Sun',
-    experience: '4 Years',
-    recommendations: '34',
-    verifiedBy: 'Glow Beauty Lounge',
-    portfolioType: 'nails',
-  },
-  p6: {
-    id: 'p6',
-    name: 'Emeka Nwosu',
-    title: 'Dreadlocks & Braids Specialist',
-    avatar: { uri: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80' },
-    workHours: '8:00am - 9:00pm',
-    clientsServed: '175',
-    rating: '4.7',
-    reviewCount: '175',
-    workDays: 'Mon - Fri',
-    experience: '7 Years',
-    recommendations: '76',
-    verifiedBy: 'The Royal Treatment',
-    portfolioType: 'barber',
-  },
-  '6': {
-    id: 'p6',
-    name: 'Emeka Nwosu',
-    title: 'Dreadlocks & Braids Specialist',
-    avatar: { uri: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80' },
-    workHours: '8:00am - 9:00pm',
-    clientsServed: '175',
-    rating: '4.7',
-    reviewCount: '175',
-    workDays: 'Mon - Fri',
-    experience: '7 Years',
-    recommendations: '76',
-    verifiedBy: 'The Royal Treatment',
-    portfolioType: 'barber',
-  },
-  // Staff profiles
-  staff_1: {
-    id: 'staff_1',
-    name: 'Bisola Andrew',
-    title: 'Nail Art Specialist',
-    avatar: require('../../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg'),
-    workHours: '8:00am - 8:00pm',
-    clientsServed: '142',
-    rating: '4.8',
-    reviewCount: '142',
-    workDays: 'Mon & Sun',
-    experience: '5 Years',
-    recommendations: '60',
-    verifiedBy: 'Luminous Lux',
-    portfolioType: 'nails',
-  },
-  staff_2: {
-    id: 'staff_2',
-    name: 'Essie Micheal',
-    title: 'Massage Therapist',
-    avatar: require('../../../assets/images/profile/30b9a5ab22324bd8357f666111d5584ad2e3c83e.jpg'),
-    workHours: '9:00am - 7:00pm',
-    clientsServed: '98',
-    rating: '4.7',
-    reviewCount: '98',
-    workDays: 'Tue - Fri',
-    experience: '4 Years',
-    recommendations: '45',
-    verifiedBy: 'Luminous Lux',
-    portfolioType: 'skincare',
-  },
-  staff_3: {
-    id: 'staff_3',
-    name: 'Tunde Adeleke',
-    title: 'Senior Barber',
-    avatar: require('../../../assets/images/profile/cont1.jpg'),
-    workHours: '8:00am - 9:00pm',
-    clientsServed: '215',
-    rating: '4.9',
-    reviewCount: '215',
-    workDays: 'Mon - Sat',
-    experience: '6 Years',
-    recommendations: '92',
-    verifiedBy: 'Luminous Lux',
-    portfolioType: 'barber',
-  },
-  staff_4: {
-    id: 'staff_4',
-    name: 'Chidinma Okonkwo',
-    title: 'Facial & Skin Specialist',
-    avatar: require('../../../assets/images/profile/cont2.jpg'),
-    workHours: '9:30am - 6:30pm',
-    clientsServed: '76',
-    rating: '4.6',
-    reviewCount: '76',
-    workDays: 'Wed - Sun',
-    experience: '3 Years',
-    recommendations: '38',
-    verifiedBy: 'Luminous Lux',
-    portfolioType: 'skincare',
-  },
-};
+const PROFILES: Record<string, any> = {};
 
 const getProfessionalById = (id?: string | string[], params?: any) => {
-  const targetId = (Array.isArray(id) ? id[0] : id) || 'p1';
-  
-  // Normalize staff ID if prefixed like staff_salon2_1 -> staff_1
-  let lookupId = targetId;
-  if (targetId.startsWith('staff_') && targetId.includes('_')) {
-    const parts = targetId.split('_');
-    const lastNum = parts[parts.length - 1];
-    if (PROFILES[`staff_${lastNum}`]) {
-      lookupId = `staff_${lastNum}`;
-    }
-  }
-
-  const base = PROFILES[lookupId];
-  if (base) {
-    return {
-      ...base,
-      id: targetId,
-      name: (params?.name as string) || base.name,
-      title: (params?.title as string) || (params?.role as string) || base.title,
-      verifiedBy: (params?.workplace as string) || (params?.salonName as string) || base.verifiedBy,
-      experience: (params?.experience as string) || base.experience,
-      rating: params?.rating ? Number(params.rating).toFixed(1) : base.rating,
-      reviewCount: (params?.reviewsCount ? params.reviewsCount.replace(/\D/g, '') : params?.reviewCount) || base.reviewCount,
-    };
-  }
-
-  // Dynamic fallback synthesis for any unknown specialist ID
-  const isBarber = (params?.role || params?.title || '').toLowerCase().includes('barber') ||
-                   (params?.role || params?.title || '').toLowerCase().includes('hair');
-  const isSkin = (params?.role || params?.title || '').toLowerCase().includes('skin') ||
-                 (params?.role || params?.title || '').toLowerCase().includes('facial') ||
-                 (params?.role || params?.title || '').toLowerCase().includes('massage');
-
-  const portfolioType = isBarber ? 'barber' : isSkin ? 'skincare' : 'nails';
+  const targetId = (Array.isArray(id) ? id[0] : id) || '';
+  const numericRating =
+    params?.rating != null && !isNaN(Number(params.rating)) && Number(params.rating) > 0
+      ? Number(params.rating).toFixed(1)
+      : 'New';
 
   return {
     id: targetId,
-    name: (params?.name as string) || (params?.providerName as string) || 'Specialist Professional',
-    title: (params?.title as string) || (params?.role as string) || 'Beauty & Wellness Specialist',
-    avatar: params?.avatar || params?.image || { uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80' },
-    workHours: (params?.workHours as string) || '8:00am - 8:00pm',
-    clientsServed: (params?.clientsServed as string) || (params?.reviewsCount ? params.reviewsCount.replace(/\D/g, '') : '85') || '85',
-    rating: params?.rating ? Number(params.rating).toFixed(1) : '4.8',
-    reviewCount: (params?.reviewsCount ? params.reviewsCount.replace(/\D/g, '') : params?.reviewCount) || '95',
-    workDays: (params?.workDays as string) || 'Mon - Sat',
-    experience: (params?.experience as string) || '4 Years',
-    recommendations: (params?.recommendations as string) || '48',
-    verifiedBy: (params?.workplace as string) || (params?.salonName as string) || 'TREND Verified Partner',
-    portfolioType,
+    name: (params?.name as string) || (params?.providerName as string) || 'Specialist',
+    title: (params?.title as string) || (params?.role as string) || 'Beauty Specialist',
+    avatar: params?.avatar || params?.image || null,
+    workHours: (params?.workHours as string) || 'See schedule',
+    clientsServed: (params?.clientsServed as string) || '0',
+    rating: numericRating,
+    reviewCount:
+      (params?.reviewsCount ? String(params.reviewsCount).replace(/\D/g, '') : params?.reviewCount) || '0',
+    workDays: (params?.workDays as string) || 'See schedule',
+    experience: (params?.experience as string) || '',
+    recommendations: (params?.recommendations as string) || '0',
+    verifiedBy: (params?.workplace as string) || (params?.salonName as string) || 'TREND Salon',
+    portfolioType: 'live',
   };
 };
 
@@ -410,7 +114,7 @@ export default function ProfessionalProfileScreen() {
   const profile = getProfessionalById(params.id, params);
   const profileName = (params.name as string) || profile.name;
 
-  const initialStatus: WorkStatus = (params.status as WorkStatus) || (profile.status as WorkStatus) || 'available';
+  const initialStatus: WorkStatus = (params.status as WorkStatus) || 'available';
   const [currentStatus, setCurrentStatus] = useState<WorkStatus>(initialStatus);
 
   const cycleStatus = () => {
@@ -419,27 +123,16 @@ export default function ProfessionalProfileScreen() {
     else setCurrentStatus('available');
   };
 
-  const portfolioItems =
-    profile.portfolioType === 'barber'
-      ? barberPortfolioItems
-      : profile.portfolioType === 'skincare'
-      ? skincarePortfolioItems
-      : nailPortfolioItems;
+  const portfolioItems: Array<{ image: any; title: string; price: string; duration: string; rating: string }> = [];
   const portfolioImages = portfolioItems.map((item) => item.image);
 
-  const reviewTags = [
-    { label: 'Professionalism', count: 22, emoji: '💼' },
-    { label: 'Cleanness', count: 12, emoji: '✨' },
-    { label: 'Hospitality', count: 30, emoji: '🤝' },
-    { label: 'Communication', count: 25, emoji: '🗣' },
-    { label: 'Price Accuracy', count: 100, emoji: '💰' },
-    { label: 'Comfort', count: 41, emoji: '🛋' },
-    { label: 'Environment', count: 31, emoji: '🌿' },
-    { label: 'Location', count: 80, emoji: '📍' },
-    { label: 'Speed', count: 90, emoji: '⚡' },
-  ];
+  const reviewTags: Array<{ label: string; count: number; emoji: string }> = [];
 
-  const avatarSource = typeof profile.avatar === 'string' ? { uri: profile.avatar } : profile.avatar;
+  const avatarSource = profile.avatar
+    ? typeof profile.avatar === 'string'
+      ? { uri: profile.avatar }
+      : profile.avatar
+    : null;
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -463,7 +156,7 @@ export default function ProfessionalProfileScreen() {
                 title: `${profileName} Profile`,
                 status: currentStatus === 'available' ? 'Available' : 'Unavailable',
                 statusColor: STATUS_CONFIG[currentStatus].color,
-                url: `https://trend.app/professional/${profile.id}`,
+                url: `https://trend.org.ng/professional/${profile.id}`,
                 avatar: avatarSource,
               })
             }
@@ -480,7 +173,15 @@ export default function ProfessionalProfileScreen() {
               {/* Left Side: Avatar and Info */}
               <View style={styles.profileCardLeft}>
                 <View style={styles.avatarContainer}>
-                  <Image source={avatarSource} style={styles.avatar} resizeMode="cover" />
+                  {avatarSource ? (
+                    <Image source={avatarSource} style={styles.avatar} resizeMode="cover" />
+                  ) : (
+                    <View style={[styles.avatar, { backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' }]}>
+                      <Text style={{ fontSize: 28, fontWeight: '600', color: '#000814' }}>
+                        {(profileName || 'S').charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                  )}
                   <View style={styles.badgeContainer}>
                     <BadgeCheck size={18} color="#FFFFFF" fill="rgba(26, 130, 255, 0.9)" />
                   </View>

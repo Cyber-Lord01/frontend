@@ -59,7 +59,7 @@ export default function NotificationDetailRoute() {
                   title: 'Trend Notification',
                   status: 'Available',
                   statusColor: 'rgba(12, 121, 12, 0.96)',
-                  url: `https://trend.app/notifications/${id}`,
+                  url: `https://trend.org.ng/notifications/${id}`,
                 })
               }
               activeOpacity={0.7}

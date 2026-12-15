@@ -22,48 +22,7 @@ import { trendApi, extractArray } from '../../api/trendApi';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 import { theme } from '../../constants/theme';
 
-export const SPECIALIST_LIST: SpecialistItem[] = [
-  {
-    id: 's1',
-    name: 'Micheal Ureal',
-    role: 'Nail Art Specialist',
-    rating: '5.0',
-    reviews: 22,
-    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80',
-  },
-  {
-    id: 's2',
-    name: 'Eze Joseph',
-    role: 'Nail Art Specialist',
-    rating: '5.0',
-    reviews: 22,
-    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80',
-  },
-  {
-    id: 's3',
-    name: 'Samson Nnkanu',
-    role: 'Nail Art Specialist',
-    rating: '5.0',
-    reviews: 22,
-    image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80',
-  },
-  {
-    id: 's4',
-    name: 'Omotola David',
-    role: 'Nail Art Specialist',
-    rating: '5.0',
-    reviews: 22,
-    image: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&q=80',
-  },
-  {
-    id: 's_addon_bisola_a',
-    name: 'Bisola Andrew',
-    role: 'Nail & Pedicure Expert',
-    rating: '5.1',
-    reviews: 32,
-    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80',
-  },
-];
+export const SPECIALIST_LIST: SpecialistItem[] = [];
 
 interface SpecialistSelectionScreenProps {
   onBack?: () => void;

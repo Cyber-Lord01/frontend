@@ -69,7 +69,7 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
     (params.duration as string) || bookingStore.getDuration() || '24min';
 
   const baseServiceRating =
-    (params.rating as string) || bookingStore.getRating() || '5.0';
+    (params.rating as string) || bookingStore.getRating() || 'New';
 
   const catalogService = getServiceByIdOrName(
     (params.serviceId as string) || bookingStore.getServiceId(),
@@ -385,15 +385,19 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
                 >
                   <View style={styles.specialistLeftCol}>
                     <View style={styles.avatarWrapper}>
-                      <Image
-                        source={
-                          typeof spec.image === 'string'
-                            ? { uri: spec.image }
-                            : spec.image || { uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80' }
-                        }
-                        style={styles.avatarImage}
-                        resizeMode="cover"
-                      />
+                      {spec.image ? (
+                        <Image
+                          source={typeof spec.image === 'string' ? { uri: spec.image } : spec.image}
+                          style={styles.avatarImage}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <View style={[styles.avatarImage, { backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' }]}>
+                          <Text style={{ fontSize: 18, fontWeight: '600', color: '#000814' }}>
+                            {(spec.name || 'S').charAt(0).toUpperCase()}
+                          </Text>
+                        </View>
+                      )}
                       <TouchableOpacity
                         style={styles.removeCircleBadge}
                         activeOpacity={0.8}
@@ -404,12 +408,12 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
                     </View>
 
                     <View style={styles.specialistInfo}>
-                      <Text style={styles.specialistName}>{spec.name || 'Micheal Ureal'}</Text>
-                      <Text style={styles.specialistRole}>{spec.role || 'Hair stylist'}</Text>
+                      <Text style={styles.specialistName}>{spec.name || 'Any Available Specialist'}</Text>
+                      <Text style={styles.specialistRole}>{spec.role || 'Specialist'}</Text>
                       <View style={styles.metaRow}>
                         <View style={styles.metaItem}>
                           <Star size={16} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" style={styles.starIcon} strokeWidth={1.5} />
-                          <Text style={styles.metaText}>{spec.rating || '5.0'}</Text>
+                          <Text style={styles.metaText}>{spec.rating || 'New'}</Text>
                         </View>
                       </View>
                     </View>
@@ -428,15 +432,23 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
               <View style={styles.specialistRow}>
                 <View style={styles.specialistLeftCol}>
                   <View style={styles.avatarWrapper}>
-                    <Image
-                      source={
-                        typeof selectedSpecialist?.image === 'string'
-                          ? { uri: selectedSpecialist.image }
-                          : selectedSpecialist?.image || { uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80' }
-                      }
-                      style={styles.avatarImage}
-                      resizeMode="cover"
-                    />
+                    {selectedSpecialist?.image ? (
+                      <Image
+                        source={
+                          typeof selectedSpecialist.image === 'string'
+                            ? { uri: selectedSpecialist.image }
+                            : selectedSpecialist.image
+                        }
+                        style={styles.avatarImage}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={[styles.avatarImage, { backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' }]}>
+                        <Text style={{ fontSize: 18, fontWeight: '600', color: '#000814' }}>
+                          {(selectedSpecialist?.name || 'S').charAt(0).toUpperCase()}
+                        </Text>
+                      </View>
+                    )}
                     <TouchableOpacity
                       style={styles.removeCircleBadge}
                       activeOpacity={0.8}
@@ -451,12 +463,12 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
                   </View>
 
                   <View style={styles.specialistInfo}>
-                    <Text style={styles.specialistName}>{selectedSpecialist?.name || 'Micheal Ureal'}</Text>
-                    <Text style={styles.specialistRole}>{selectedSpecialist?.role || 'Hair stylist'}</Text>
+                    <Text style={styles.specialistName}>{selectedSpecialist?.name || 'Any Available Specialist'}</Text>
+                    <Text style={styles.specialistRole}>{selectedSpecialist?.role || 'Specialist'}</Text>
                     <View style={styles.metaRow}>
                       <View style={styles.metaItem}>
                         <Star size={16} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" style={styles.starIcon} strokeWidth={1.5} />
-                        <Text style={styles.metaText}>{selectedSpecialist?.rating || '5.0'}</Text>
+                        <Text style={styles.metaText}>{selectedSpecialist?.rating || 'New'}</Text>
                       </View>
                     </View>
                   </View>
@@ -574,7 +586,7 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
                         </View>
                         <View style={styles.metaItem}>
                           <Star size={16} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" style={styles.starIcon} strokeWidth={1.5} />
-                          <Text style={styles.metaText}>{item.rating || '5.1'}</Text>
+                          <Text style={styles.metaText}>{item.rating || 'New'}</Text>
                         </View>
                       </View>
                     </View>
@@ -609,15 +621,23 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
                 <View style={styles.specialistRow}>
                   <View style={styles.specialistLeftCol}>
                     <View style={styles.avatarWrapper}>
-                      <Image
-                        source={
-                          typeof addOnSpecialist?.image === 'string'
-                            ? { uri: addOnSpecialist.image }
-                            : addOnSpecialist?.image || { uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80' }
-                        }
-                        style={styles.avatarImage}
-                        resizeMode="cover"
-                      />
+                      {addOnSpecialist?.image ? (
+                        <Image
+                          source={
+                            typeof addOnSpecialist.image === 'string'
+                              ? { uri: addOnSpecialist.image }
+                              : addOnSpecialist.image
+                          }
+                          style={styles.avatarImage}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <View style={[styles.avatarImage, { backgroundColor: '#F1F2F6', alignItems: 'center', justifyContent: 'center' }]}>
+                          <Text style={{ fontSize: 18, fontWeight: '600', color: '#000814' }}>
+                            {(addOnSpecialist?.name || 'S').charAt(0).toUpperCase()}
+                          </Text>
+                        </View>
+                      )}
                       <TouchableOpacity
                         style={styles.removeCircleBadge}
                         activeOpacity={0.8}
@@ -628,12 +648,12 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
                     </View>
 
                     <View style={styles.specialistInfo}>
-                      <Text style={styles.specialistName}>{addOnSpecialist?.name || 'Micheal Ureal'}</Text>
-                      <Text style={styles.specialistRole}>{addOnSpecialist?.role || 'Nail Art Specialist'}</Text>
+                      <Text style={styles.specialistName}>{addOnSpecialist?.name || 'Any Available Specialist'}</Text>
+                      <Text style={styles.specialistRole}>{addOnSpecialist?.role || 'Specialist'}</Text>
                       <View style={styles.metaRow}>
                         <View style={styles.metaItem}>
                           <Star size={16} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" style={styles.starIcon} strokeWidth={1.5} />
-                          <Text style={styles.metaText}>{addOnSpecialist?.rating || '5.0'}</Text>
+                          <Text style={styles.metaText}>{addOnSpecialist?.rating || 'New'}</Text>
                         </View>
                       </View>
                     </View>

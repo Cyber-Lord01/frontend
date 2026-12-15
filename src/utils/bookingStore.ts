@@ -32,60 +32,27 @@ export interface BookingPaymentDetails {
   receiver?: string;
 }
 
-export const MOCK_SPECIALISTS: SpecialistItem[] = [
-  {
-    id: 's1',
-    name: 'Micheal Ureal',
-    role: 'Nail Art Specialist',
-    rating: '5.0',
-    reviews: 22,
-    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80',
-  },
-  {
-    id: 's2',
-    name: 'Eze Joseph',
-    role: 'Nail Art Specialist',
-    rating: '5.0',
-    reviews: 22,
-    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80',
-  },
-  {
-    id: 's3',
-    name: 'Samson Nnkanu',
-    role: 'Nail Art Specialist',
-    rating: '5.0',
-    reviews: 22,
-    image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80',
-  },
-  {
-    id: 's4',
-    name: 'Omotola David',
-    role: 'Nail Art Specialist',
-    rating: '5.0',
-    reviews: 22,
-    image: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&q=80',
-  },
-];
+export const MOCK_SPECIALISTS: SpecialistItem[] = [];
 
 type Listener = () => void;
 
 class BookingStore {
-  private serviceId: string = 'na5';
-  private serviceName: string = 'Acrylic nails';
+  private serviceId: string = '';
+  private serviceName: string = '';
   private serviceImage: any = null;
   private selectedStyle: SelectedStyleItem = {
-    id: 's_tapper_fade',
-    name: 'Tapper Fade',
-    audience: 'Male only',
-    image: require('../../assets/images/profile/cont1.jpg'),
-    rating: '5.1',
+    id: '',
+    name: '',
+    audience: 'Unisex',
+    image: null,
+    rating: 'New',
   };
-  private salonName: string = 'Luminous Lux';
-  private salonAddress: string = '1st floor off David Chris Cresent, Kado Abuja';
-  private salonId: string = 'salon2';
-  private duration: string = '24min';
-  private rating: string = '5.1';
-  private basePrice: number = 10200;
+  private salonName: string = '';
+  private salonAddress: string = '';
+  private salonId: string = '';
+  private duration: string = '';
+  private rating: string = 'New';
+  private basePrice: number = 0;
   private selectedAddOnIds: Set<string> = new Set([]);
   private selectedPackageId: string | null = null;
   private selectedSpecialist: SpecialistItem | null = null;

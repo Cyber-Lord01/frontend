@@ -393,7 +393,7 @@ export default function SelectedStyleScreen() {
       <View style={styles.headerContainer}>
         <TouchableOpacity
           style={styles.iconButton}
-          onPress={() => (safeRouter.canGoBack() ? safeRouter.back() : safeRouter.replace(`/salon/${salonId || 'salon2'}` as any))}
+          onPress={() => (safeRouter.canGoBack() ? safeRouter.back() : safeRouter.replace((salonId ? `/salon/${salonId}` : '/home') as any))}
           activeOpacity={0.7}
         >
           <ArrowLeft size={24} color="rgba(0, 8, 20, 0.96)" strokeWidth={1.8} />
@@ -427,7 +427,7 @@ export default function SelectedStyleScreen() {
               title: styleName,
               status: 'Available',
               statusColor: 'rgba(12, 121, 12, 0.96)',
-              url: `https://trend.app/service/${serviceId}`,
+              url: `https://trend.org.ng/service/${serviceId}`,
               avatar: topSalonImages[0],
             })
           }

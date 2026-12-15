@@ -160,12 +160,12 @@ export const CancelledBookingDetailScreen = () => {
   const serviceName = (params.name || params.serviceName || params.title || 'Haircut') as string;
   const price = (params.price || '₦22,700') as string;
   const duration = (params.duration || '24min') as string;
-  const rating = (params.rating || '5.1') as string;
-  const bookedDate = (params.date || 'Jan 03,2026') as string;
-  const bookedTime = (params.time || '10:30am') as string;
-  const cancellationTimestamp = (params.cancellationTimestamp || '5-03-2026, 22:03:12') as string;
-  const ticketNumber = (params.ticketNumber || '#740375') as string;
-  const locationAddress = (params.location || '1st floor off David Chris Cresent, Kado Abuja') as string;
+  const rating = (params.rating || 'New') as string;
+  const bookedDate = (params.date || '') as string;
+  const bookedTime = (params.time || '') as string;
+  const cancellationTimestamp = (params.cancellationTimestamp || '') as string;
+  const ticketNumber = (params.ticketNumber || '') as string;
+  const locationAddress = (params.location || '') as string;
   const cancellationNote = (params.note || 'Service provider cancelled your appointment') as string;
 
   const handleGoBack = () => {
@@ -230,10 +230,14 @@ export const CancelledBookingDetailScreen = () => {
   };
 
   const handleBookAgain = () => {
-    const salonId = (params.salonId as string) || 'salon2';
+    const salonId = (params.salonId as string) || '';
+    if (!salonId) {
+      safeRouter.push('/home/explore' as any);
+      return;
+    }
     safeRouter.push({
       pathname: '/salon/[id]',
-      params: { id: salonId, name: 'Luminous Lux' },
+      params: { id: salonId, name: (params.salonName as string) || 'TREND Salon' },
     } as any);
   };
 
@@ -326,8 +330,8 @@ export const CancelledBookingDetailScreen = () => {
               safeRouter.push({
                 pathname: '/salon/location',
                 params: {
-                  salonId: (params.salonId as string) || 'salon2',
-                  name: (params.salonName as string) || 'Luminous Lux',
+                  salonId: (params.salonId as string) || '',
+                  name: (params.salonName as string) || 'TREND Salon',
                   address: locationAddress,
                   price: price,
                   rating: rating,

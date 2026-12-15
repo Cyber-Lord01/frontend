@@ -141,7 +141,7 @@ export const AddOneProductScreen = ({ navigation }: { navigation?: any }) => {
               title: 'Add One Product',
               status: 'Available',
               statusColor: 'rgba(12, 121, 12, 0.96)',
-              url: 'https://trend.app/add-one-product',
+              url: 'https://trend.org.ng/add-one-product',
             })
           }
         >

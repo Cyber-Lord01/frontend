@@ -256,7 +256,7 @@ export const AddOneScreen = ({ navigation }: { navigation?: any }) => {
                 title: 'Add-Ons',
                 status: 'Available',
                 statusColor: 'rgba(12, 121, 12, 0.96)',
-                url: 'https://trend.app/add-ons',
+                url: 'https://trend.org.ng/add-ons',
               })
             }
           >

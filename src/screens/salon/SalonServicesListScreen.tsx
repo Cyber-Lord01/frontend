@@ -7,7 +7,7 @@ import {
   Star,
   X
 } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Platform,
   ScrollView,
@@ -26,6 +26,8 @@ import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 import { bookingStore } from '../../utils/bookingStore';
 import { shareStore } from '../../utils/shareStore';
 import { theme } from '../../constants/theme';
+import { trendApi } from '../../api/trendApi';
+import { formatDuration, formatNaira } from '../../hooks/useLiveCatalog';
 
 // ── Exact Figma Filter Funnel Icon ──
 const FilterFunnelIcon = ({ size = 20, color = '#141B34' }: { size?: number; color?: string }) => (
@@ -335,7 +337,47 @@ export const SalonServicesListScreen = () => {
 
   const serviceType = rawServiceType.trim();
   const salonName = ((params.salonName || params.salon || params.name || 'TREND Salon') as string).trim();
-  const salonId = ((params.salonId || params.id || 'salon2') as string).trim();
+  const salonId = ((params.salonId || params.id || '') as string).trim();
+  const [liveServices, setLiveServices] = useState<DynamicSalonService[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    if (!salonId) return;
+    trendApi.businesses
+      .getById(salonId)
+      .then((res) => {
+        if (!active || !res.ok || !res.data) return;
+        const rows: any[] = Array.isArray(res.data.services) ? res.data.services : [];
+        const mapped: DynamicSalonService[] = rows
+          .filter((s: any) => {
+            if (!serviceType || serviceType.toLowerCase() === 'all') return true;
+            const cat = String(s.category || '').toLowerCase();
+            const nm = String(s.name || '').toLowerCase();
+            const q = serviceType.toLowerCase();
+            return cat.includes(q) || nm.includes(q) || q.includes(cat);
+          })
+          .map((s: any) => {
+            const imgs = Array.isArray(s.images) ? s.images.filter((u: any) => typeof u === 'string' && u.length > 0) : [];
+            const firstImg = imgs[0] || (typeof s.image === 'string' ? s.image : '');
+            return {
+              id: String(s.id),
+              name: String(s.name || 'Service'),
+              category: String(s.category || serviceType),
+              price: formatNaira(Number(s.price || 0)),
+              numericPrice: Number(s.price || 0),
+              originalPrice: '',
+              duration: formatDuration(s.duration),
+              rating: s.rating != null && Number(s.rating) > 0 ? Number(s.rating).toFixed(1) : 'New',
+              image: firstImg ? { uri: firstImg } : null,
+            };
+          });
+        setLiveServices(mapped);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [salonId, serviceType]);
 
   // Dynamic header title
   const displayTitle = serviceType.toLowerCase().endsWith('services')
@@ -352,66 +394,7 @@ export const SalonServicesListScreen = () => {
     duration: '',
   });
 
-  const baseServices: DynamicSalonService[] = useMemo(() => {
-    const key = serviceType.toLowerCase();
-    if (CATEGORY_SERVICES_MAP[key]) return CATEGORY_SERVICES_MAP[key];
-
-    // Check partial matches
-    if (key.includes('braid') || key.includes('men')) return CATEGORY_SERVICES_MAP['men braids'];
-    if (key.includes('nail')) return CATEGORY_SERVICES_MAP['nail art'];
-    if (key.includes('cut') || key.includes('hair')) return CATEGORY_SERVICES_MAP['hair cut'];
-    if (key.includes('pedicure') || key.includes('feet')) return CATEGORY_SERVICES_MAP['pedicure'];
-    if (key.includes('facial') || key.includes('face') || key.includes('spa')) return CATEGORY_SERVICES_MAP['facial'];
-
-    // Dynamic fallback
-    return [
-      {
-        id: 's1',
-        name: `${serviceType} Classic`,
-        category: serviceType,
-        price: '₦14,200',
-        numericPrice: 14200,
-        originalPrice: '₦18,000',
-        duration: '1hr',
-        rating: '4.8',
-        image: require('../../../assets/images/profile/men_braids.jpg'),
-      },
-      {
-        id: 's2',
-        name: `${serviceType} Deluxe`,
-        category: serviceType,
-        price: '₦16,500',
-        numericPrice: 16500,
-        originalPrice: '₦21,000',
-        duration: '1hr 30min',
-        rating: '4.9',
-        image: require('../../../assets/images/profile/men_braids.jpg'),
-      },
-      {
-        id: 's3',
-        name: `${serviceType} Express`,
-        category: serviceType,
-        price: '₦11,000',
-        numericPrice: 11000,
-        originalPrice: '₦14,500',
-        duration: '45min',
-        rating: '4.6',
-        image: require('../../../assets/images/profile/men_braids.jpg'),
-      },
-      {
-        id: 's4',
-        name: `${serviceType} Premium`,
-        category: serviceType,
-        price: '₦18,000',
-        numericPrice: 18000,
-        originalPrice: '₦23,000',
-        duration: '2hr',
-        rating: '5.0',
-        discountBadge: '10% OFF',
-        image: require('../../../assets/images/profile/men_braids.jpg'),
-      },
-    ];
-  }, [serviceType]);
+  const baseServices: DynamicSalonService[] = liveServices;
 
   // Track how many times user has used the filter page for filtering
   const [filterUsageCount, setFilterUsageCount] = useState<number>(0);
@@ -464,7 +447,7 @@ export const SalonServicesListScreen = () => {
       title: `${displayTitle} - ${salonName}`,
       status: 'Available',
       statusColor: 'rgba(12, 121, 12, 0.96)',
-      url: `https://trend.app/salon/${salonId}/services`,
+      url: `https://trend.org.ng/salon/${salonId}/services`,
     });
   };
 

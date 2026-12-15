@@ -119,7 +119,7 @@ export default function BisolaReviewsScreen() {
                 title: headerTitle,
                 status: 'Available',
                 statusColor: 'rgba(12, 121, 12, 0.96)',
-                url: `https://trend.app/professional/${specialistId}/reviews`,
+                url: `https://trend.org.ng/professional/${specialistId}/reviews`,
               })
             }
           >

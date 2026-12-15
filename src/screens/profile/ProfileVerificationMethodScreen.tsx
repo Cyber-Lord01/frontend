@@ -39,7 +39,7 @@ export const ProfileVerificationMethodScreen: React.FC = () => {
   );
 
   const emailAddress = params?.targetEmail || profileData?.email || 'Saulgoodman@gmail.com';
-  const phoneNumber = params?.targetPhone || profileData?.phone || '+234 8019238946';
+  const phoneNumber = params?.targetPhone || profileData?.phone || '';
 
   const subtitleText =
     params?.type === 'phone' || (isPhoneAvailable && !isEmailAvailable)

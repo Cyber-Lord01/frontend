@@ -162,7 +162,7 @@ export const BookedAppointmentReceiptScreen = () => {
   const primaryServiceName = (params.name || params.serviceName || currentAppointment?.serviceName || bookingStore.getServiceName() || 'Acrylic nails') as string;
   const primaryServicePrice = (params.price || (currentAppointment ? `₦${currentAppointment.basePrice.toLocaleString()}` : (bookingStore.getBasePrice() ? `₦${bookingStore.getBasePrice().toLocaleString()}` : '₦12,000'))) as string;
   const primaryServiceDuration = (params.duration || (currentAppointment ? '24min' : bookingStore.getDuration()) || '24min') as string;
-  const primaryServiceRating = (params.rating || (currentAppointment ? '5.1' : bookingStore.getRating()) || '5.1') as string;
+  const primaryServiceRating = (params.rating || (currentAppointment ? (currentAppointment.rating || 'New') : bookingStore.getRating()) || 'New') as string;
 
   // Dynamic Service Image resolution
   const catalogService = getServiceByIdOrName((params.serviceId as string) || bookingStore.getServiceId(), primaryServiceName);
@@ -237,7 +237,7 @@ export const BookedAppointmentReceiptScreen = () => {
           price: `₦${ao.price.toLocaleString()}`,
           rawPrice: ao.price,
           duration: catalogItem?.duration || '24min',
-          rating: String(catalogItem?.rating || '5.1'),
+          rating: String(catalogItem?.rating || 'New'),
           image: catalogItem?.image || null,
           specialist: catalogItem?.specialist
             ? {
@@ -261,7 +261,7 @@ export const BookedAppointmentReceiptScreen = () => {
           price: `₦${ao.price.toLocaleString()}`,
           rawPrice: ao.price,
           duration: ao.duration || '24min',
-          rating: String(ao.rating || '5.1'),
+          rating: String(ao.rating || 'New'),
           image: ao.image || null,
           specialist: ao.specialist
             ? {
@@ -284,7 +284,7 @@ export const BookedAppointmentReceiptScreen = () => {
           price: (params.addOnPrice as string) || '₦22,700',
           rawPrice: parsePrice(String(params.addOnPrice), 22700),
           duration: (params.addOnDuration as string) || '24min',
-          rating: (params.addOnRating as string) || '4.9',
+          rating: (params.addOnRating as string) || 'New',
           image: null,
         },
       ];

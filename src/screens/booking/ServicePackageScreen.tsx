@@ -64,7 +64,7 @@ export const ServicePackageScreen = ({ navigation }: { navigation?: any }) => {
       title: 'Service Packages',
       status: 'Available',
       statusColor: 'rgba(12, 121, 12, 0.96)',
-      url: 'https://trend.app/service-package',
+      url: 'https://trend.org.ng/service-package',
     });
   };
 

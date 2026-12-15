@@ -17,9 +17,9 @@ import Svg, { Path } from 'react-native-svg';
 import { ShareIcon } from '../../components/ShareIcon';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
-import { MOCK_SALONS } from '../home/mockSalons';
 import { previewStore } from '../../utils/previewStore';
 import { shareStore } from '../../utils/shareStore';
+import { trendApi } from '../../api/trendApi';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -44,94 +44,16 @@ const VerifiedShieldIcon = ({ size = 18 }: { size?: number }) => (
   </Svg>
 );
 
-// 8 Masonry Gallery items (staggered heights: Left 239, 188, 239, 188; Right 188, 239, 188, 239)
-export const SALON_MASONRY_IMAGES = [
-  // Left Column
-  {
-    id: 'l1',
-    col: 'left',
-    height: 239,
-    source: require('../../../assets/images/profile/b4bdda58fe4760cb04cb35cca583a63e04b99e77.jpg'),
-    title: 'Corn Row Dreadlocks',
-    price: '₦14,200',
-    duration: '1hr',
-    rating: '4.6',
-  },
-  {
-    id: 'l2',
-    col: 'left',
-    height: 188,
-    source: require('../../../assets/images/profile/30b9a5ab22324bd8357f666111d5584ad2e3c83e.jpg'),
-    title: 'Men Fade & Beard Trim',
-    price: '₦9,500',
-    duration: '45min',
-    rating: '4.8',
-  },
-  {
-    id: 'l3',
-    col: 'left',
-    height: 239,
-    source: require('../../../assets/images/profile/eb3281d09659fdef5e45647cf5529f61e83190f1.jpg'),
-    title: 'Locs Maintenance & Retwist',
-    price: '₦18,000',
-    duration: '1hr 30min',
-    rating: '4.7',
-  },
-  {
-    id: 'l4',
-    col: 'left',
-    height: 188,
-    source: require('../../../assets/images/profile/a44768df76965402c7083306472d2392050076db.jpg'),
-    title: 'Box Braids With Fade',
-    price: '₦22,000',
-    duration: '2hrs',
-    rating: '4.9',
-  },
-
-  // Right Column
-  {
-    id: 'r1',
-    col: 'right',
-    height: 188,
-    source: require('../../../assets/images/profile/14dcc3440340f9f140251ac160473457c89b198c.jpg'),
-    title: 'Acrylic Nail Extensions',
-    price: '₦12,500',
-    duration: '50min',
-    rating: '4.5',
-  },
-  {
-    id: 'r2',
-    col: 'right',
-    height: 239,
-    source: require('../../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg'),
-    title: '47 Handsome Barrel Roll Locs',
-    price: '₦16,000',
-    duration: '1hr 15min',
-    rating: '4.7',
-  },
-  {
-    id: 'r3',
-    col: 'right',
-    height: 188,
-    source: require('../../../assets/images/profile/ee549b1ea85771de4cd8695943af94f474fedf19.jpg'),
-    title: 'Full Body Massage',
-    price: '₦14,200',
-    duration: '1hr',
-    rating: '3.6',
-  },
-  {
-    id: 'r4',
-    col: 'right',
-    height: 239,
-    source: require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
-    title: 'Dry Wow Pedicure',
-    price: '₦11,000',
-    duration: '40min',
-    rating: '4.6',
-  },
-];
-
-import { trendApi } from '../../api/trendApi';
+export const SALON_MASONRY_IMAGES: Array<{
+  id: string;
+  col: 'left' | 'right';
+  height: number;
+  source: any;
+  title: string;
+  price: string;
+  duration: string;
+  rating: string;
+}> = [];
 
 export const SalonGalleryScreen = () => {
   const params = useLocalSearchParams();
@@ -141,6 +63,7 @@ export const SalonGalleryScreen = () => {
   const salonId = (params.salonId as string) || '';
   const [liveGallery, setLiveGallery] = React.useState<string[]>([]);
   const [liveSalonName, setLiveSalonName] = React.useState<string>('');
+  const [liveVerified, setLiveVerified] = React.useState<boolean>(false);
 
   React.useEffect(() => {
     let active = true;
@@ -150,9 +73,14 @@ export const SalonGalleryScreen = () => {
       .then((res) => {
         if (!active || !res.ok || !res.data) return;
         if (res.data.name) setLiveSalonName(res.data.name);
-        if (Array.isArray(res.data.gallery)) {
-          setLiveGallery(res.data.gallery.filter((u: any) => typeof u === 'string' && u.length > 0));
-        }
+        setLiveVerified(Boolean(res.data.verified_badge));
+        const urls: string[] = [];
+        const pushUrl = (u: any) => {
+          if (typeof u === 'string' && u.trim() && !urls.includes(u.trim())) urls.push(u.trim());
+        };
+        if (Array.isArray(res.data.gallery)) res.data.gallery.forEach(pushUrl);
+        if (Array.isArray(res.data.photos)) res.data.photos.forEach(pushUrl);
+        setLiveGallery(urls);
       })
       .catch(() => {});
     return () => {
@@ -164,9 +92,9 @@ export const SalonGalleryScreen = () => {
     return {
       id: salonId,
       name: liveSalonName || (params.name as string) || 'TREND Salon',
-      isVerified: true,
+      isVerified: liveVerified,
     };
-  }, [salonId, params, liveSalonName]);
+  }, [salonId, params, liveSalonName, liveVerified]);
 
   const mappedGallery = useMemo(
     () =>
@@ -193,7 +121,7 @@ export const SalonGalleryScreen = () => {
       title: `${salon.name} Gallery`,
       status: 'Available',
       statusColor: 'rgba(12, 121, 12, 0.96)',
-      url: `https://trend.app/salon/${salon.id}/gallery`,
+      url: `https://trend.org.ng/salon/${salon.id}/gallery`,
     });
   };
 

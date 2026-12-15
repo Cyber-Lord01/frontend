@@ -307,7 +307,7 @@ export const SalonListingScreen: React.FC<SalonListingScreenProps> = ({
       title: screenTitle,
       status: 'Available',
       statusColor: 'rgba(12, 121, 12, 0.96)',
-      url: `https://trend.app/salons`,
+      url: `https://trend.org.ng/salons`,
     });
   };
 

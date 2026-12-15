@@ -347,14 +347,14 @@ export const PendingAppointmentDetailScreen = () => {
   const serviceName = (params.name as string) || (params.serviceName as string) || targetAppointment?.serviceName || bookingStore.getServiceName() || 'Acrylic nails';
   const price = (params.price as string) || (targetAppointment ? `₦${targetAppointment.totalPrice.toLocaleString()}` : `₦${(bookingStore.getFinalTotal() || 12000).toLocaleString()}`);
   const duration = (params.duration as string) || targetAppointment?.duration || bookingStore.getDuration() || '24min';
-  const rating = (params.rating as string) || targetAppointment?.rating || bookingStore.getRating() || '4.9';
+  const rating = (params.rating as string) || targetAppointment?.rating || bookingStore.getRating() || 'New';
   const appointmentType = (params.appointmentType as string) || (targetAppointment ? 'In-Person' : bookingStore.getAppointmentType() || 'In-Person');
   const ticketNumber = (params.ticketNumber as string) || targetAppointment?.ticketNumber || '#740375';
   const bookedDate = (params.date as string) || (params.bookedDay as string) || targetAppointment?.date || bookingStore.getAppointmentDate() || 'Wednesday, Oct 24';
   const bookedTime = (params.time as string) || (params.bookedTime as string) || targetAppointment?.time || bookingStore.getAppointmentTime() || '10:00 AM';
   const locationAddress = (params.address as string) || targetAppointment?.salonAddress || bookingStore.getSalonAddress() || 'Jabi, lake mall abuja';
-  const salonName = (params.salonName as string) || (params.salon as string) || targetAppointment?.salonName || bookingStore.getSalonName() || 'Luminous Lux';
-  const salonId = (params.salonId as string) || (targetAppointment as any)?.salonId || bookingStore.getSalonId() || 'salon2';
+  const salonName = (params.salonName as string) || (params.salon as string) || targetAppointment?.salonName || bookingStore.getSalonName() || 'TREND Salon';
+  const salonId = (params.salonId as string) || (targetAppointment as any)?.salonId || bookingStore.getSalonId() || '';
   const similarSalonsCount = liveSalons.filter((s) => s.id !== salonId).length;
 
   const handleBookAlternativeSalons = () => {
@@ -458,8 +458,8 @@ export const PendingAppointmentDetailScreen = () => {
     safeRouter.push({
       pathname: '/salon/location',
       params: {
-        salonId: (params.salonId as string) || 'salon2',
-        name: (params.salonName as string) || 'Luminous Lux',
+        salonId: (params.salonId as string) || '',
+        name: (params.salonName as string) || 'TREND Salon',
         address: locationAddress,
         price: price,
         rating: rating,
@@ -831,7 +831,7 @@ export const PendingAppointmentDetailScreen = () => {
         visible={isShareModalOpen}
         onClose={() => setIsShareModalOpen(false)}
         title={`${serviceName} Appointment`}
-        url={`https://trend.app/appointment/${ticketNumber}`}
+        url={`https://trend.org.ng/appointment/${ticketNumber}`}
       />
     </SafeAreaView>
   );

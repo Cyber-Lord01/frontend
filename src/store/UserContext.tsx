@@ -141,6 +141,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updates.username !== undefined ||
       updates.phone !== undefined ||
       updates.email !== undefined ||
+      updates.location !== undefined ||
       updates.avatarUri !== undefined ||
       updates.notificationSettings !== undefined;
 
@@ -159,6 +160,16 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       if (updates.phone !== undefined && updates.phone) {
         payload.phone = updates.phone;
+      }
+      if (updates.location !== undefined && updates.location) {
+        const locParts = String(updates.location)
+          .split(',')
+          .map((p) => p.trim())
+          .filter(Boolean);
+        payload.address = updates.location;
+        if (locParts.length >= 2) {
+          payload.state = locParts[locParts.length - 1];
+        }
       }
       if (updates.avatarUri) {
         const uploadRes = await trendApi.uploads.uploadMedia(updates.avatarUri, 'avatar.jpg');

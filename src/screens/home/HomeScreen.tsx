@@ -355,7 +355,7 @@ export const HomeScreen = () => {
 
     const formattedPrice = typeof item.price === 'number' ? `₦${item.price.toLocaleString()}` : (item.price || `₦${numPrice.toLocaleString()}`);
     const originalPrice = item.originalPrice ? (typeof item.originalPrice === 'number' ? `₦${item.originalPrice.toLocaleString()}` : item.originalPrice) : undefined;
-    const rating = typeof item.rating === 'number' ? item.rating.toString() : (item.rating || '4.8');
+    const rating = typeof item.rating === 'number' && item.rating > 0 ? item.rating.toFixed(1) : (item.rating && item.rating !== '0' ? String(item.rating) : 'New');
 
     let serviceCategory = categoryTitle || item.category;
     if (!serviceCategory) {
@@ -416,7 +416,7 @@ export const HomeScreen = () => {
         id: salonId,
         name: item.title,
         rating: item.rating ? item.rating.toString() : '4.8',
-        location: item.location || 'Jabi, Abuja',
+        location: item.location || '',
       },
     } as any);
   };

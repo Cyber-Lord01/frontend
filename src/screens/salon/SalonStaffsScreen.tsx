@@ -21,8 +21,8 @@ import {
 import { ShareIcon } from '../../components/ShareIcon';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
-import { MOCK_SALONS } from '../home/mockSalons';
 import { shareStore } from '../../utils/shareStore';
+import { trendApi } from '../../api/trendApi';
 
 export interface SalonStaffMember {
   id: string;
@@ -35,47 +35,6 @@ export interface SalonStaffMember {
   image: any;
   available: boolean;
 }
-
-const STAFF_PROFILES = [
-  {
-    name: 'Bisola Andrew',
-    experience: '5years',
-    rating: '4.8',
-    reviews: '142 Reviews',
-    role: 'Nail Art Specialist',
-    image: require('../../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg'),
-    available: true,
-  },
-  {
-    name: 'Essie Micheal',
-    experience: '4years',
-    rating: '4.7',
-    reviews: '98 Reviews',
-    role: 'Massage Therapist',
-    image: require('../../../assets/images/profile/30b9a5ab22324bd8357f666111d5584ad2e3c83e.jpg'),
-    available: false,
-  },
-  {
-    name: 'Tunde Adeleke',
-    experience: '6years',
-    rating: '4.9',
-    reviews: '215 Reviews',
-    role: 'Senior Barber',
-    image: require('../../../assets/images/profile/cont1.jpg'),
-    available: true,
-  },
-  {
-    name: 'Chidinma Okonkwo',
-    experience: '3years',
-    rating: '4.6',
-    reviews: '76 Reviews',
-    role: 'Facial & Skin Specialist',
-    image: require('../../../assets/images/profile/cont2.jpg'),
-    available: false,
-  },
-];
-
-import { trendApi } from '../../api/trendApi';
 
 export const SalonStaffsScreen = () => {
   const params = useLocalSearchParams();
@@ -133,7 +92,7 @@ export const SalonStaffsScreen = () => {
       title: `${salon.name} Staff`,
       status: 'Available',
       statusColor: 'rgba(12, 121, 12, 0.96)',
-      url: `https://trend.app/salon/${salon.id}/staffs`,
+      url: `https://trend.org.ng/salon/${salon.id}/staffs`,
       avatar: 'images' in salon && salon.images?.[0] ? { uri: salon.images[0] } : undefined,
     });
   };

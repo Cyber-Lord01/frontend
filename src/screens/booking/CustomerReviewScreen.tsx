@@ -122,7 +122,7 @@ export const CustomerReviewScreen = () => {
   const bottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, 56) : Math.max(insets.bottom, 16);
   const params = useLocalSearchParams();
 
-  const salonName = (params.salonName as string) || 'Luminous Lux';
+  const salonName = (params.salonName as string) || 'TREND Salon';
   const specialistName = (params.specialistName as string) || 'Precious Emmanuel';
   const specialistRole = (params.specialistRole as string) || 'Hair stylist';
 

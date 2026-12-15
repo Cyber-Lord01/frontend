@@ -109,9 +109,9 @@ export const ProfileScreen = () => {
     }
   }, [params?.toast, params?.message]);
 
-  const username = profileData.username || 'fabulous_nails';
-  const location = profileData.location || 'Jabi, Lake Mall, Abuja';
-  const phoneNumber = profileData.phone || '+234 8019238946';
+  const username = profileData.username || profileData.fullName || 'TREND Member';
+  const location = profileData.location || 'Location not set';
+  const phoneNumber = profileData.phone || 'Not set';
 
   const joinedText = React.useMemo(() => {
     const joinedTimestamp = profileData.joinedAt || (Date.now() - 86400000);

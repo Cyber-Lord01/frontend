@@ -142,7 +142,7 @@ export default function GalleryPreviewScreen() {
       title: currentItemTitle,
       status: 'Available',
       statusColor: 'rgba(12, 121, 12, 0.96)',
-      url: `https://trend.app/gallery-preview`,
+      url: `https://trend.org.ng/gallery-preview`,
       avatar: images[activeIndex],
     });
   };

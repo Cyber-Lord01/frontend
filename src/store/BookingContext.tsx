@@ -342,10 +342,10 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
           image: specialistImage,
         }
       : {
-          id: 'sp-1',
-          name: 'Micheal Ureal',
-          role: 'Nail Art Specialist',
-          rating: '5.0',
+          id: 'any_available',
+          name: 'Any Available Specialist',
+          role: 'Assigned on arrival',
+          rating: 'New',
         };
 
     const finalAddOns =
@@ -483,8 +483,8 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       salonAddress: bookingStore.getSalonAddress() || draft.salonAddress || '',
       serviceName: sName,
       serviceImage: resolvedImage,
-      duration: bookingStore.getDuration() || '24min',
-      rating: bookingStore.getRating() || '4.9',
+      duration: bookingStore.getDuration() || '',
+      rating: bookingStore.getRating() || 'New',
       styleName: draft.styleName || sName,
       specialist,
       specialists: mappedSpecialists,

@@ -199,7 +199,7 @@ export const EmptyWishlistScreen: React.FC<EmptyWishlistScreenProps> = ({
           onPress={() =>
             shareStore.openShare({
               title: 'Trend Services',
-              url: 'https://trend.app/wishlist',
+              url: 'https://trend.org.ng/wishlist',
               status: 'Available',
               statusColor: 'rgba(12, 121, 12, 0.96)',
               avatar: youMightLikeItems[0]?.image || undefined,

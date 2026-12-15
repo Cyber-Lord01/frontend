@@ -56,7 +56,7 @@ export const ProfileOtpVerificationScreen: React.FC = () => {
     params?.method === 'email' ||
     params?.type === 'email' ||
     (targetParam ? targetParam.includes('@') : true);
-  const target = targetParam || (isEmail ? 'Saulgoodman@gmail.com' : '+234 8019238946');
+  const target = targetParam || '';
 
   // OTP state
   const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(''));

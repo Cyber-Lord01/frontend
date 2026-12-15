@@ -255,9 +255,9 @@ export const WishlistScreen = () => {
     list.map((f) => ({
       id: f.id,
       name: f.name,
-      location: f.location || 'Jabi, Abuja',
-      price: f.price ? (typeof f.price === 'number' ? `₦${f.price.toLocaleString()}` : f.price) : '₦35,000',
-      rating: f.rating || '4.8',
+      location: f.location || '',
+      price: f.price ? (typeof f.price === 'number' ? `₦${f.price.toLocaleString()}` : f.price) : '',
+      rating: f.rating || 'New',
       image: f.imageUri || (f.images && f.images[0]) || null,
       images: f.images,
     }));
@@ -326,7 +326,7 @@ export const WishlistScreen = () => {
           onPress={() => {
             shareStore.openShare({
               title: 'My Trend Wishlist',
-              url: 'https://trend.app/wishlist',
+              url: 'https://trend.org.ng/wishlist',
               status: 'Available',
               statusColor: 'rgba(12, 121, 12, 0.96)',
               avatar: items[0]?.image || undefined,
@@ -365,7 +365,7 @@ export const WishlistScreen = () => {
         visible={isShareModalOpen}
         onClose={() => setIsShareModalOpen(false)}
         title="My Trend Wishlist"
-        url="https://trend.app/wishlist"
+        url="https://trend.org.ng/wishlist"
       />
     </SafeAreaView>
   );

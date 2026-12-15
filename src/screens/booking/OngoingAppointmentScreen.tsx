@@ -192,7 +192,7 @@ export const OngoingAppointmentScreen = () => {
   const serviceName = (params.name as string) || (params.serviceName as string) || targetAppointment?.serviceName || bookingStore.getServiceName() || 'Acrylic nails';
   const price = (params.price as string) || (targetAppointment ? `₦${targetAppointment.totalPrice.toLocaleString()}` : `₦${(bookingStore.getFinalTotal() || 12000).toLocaleString()}`);
   const duration = (params.duration as string) || targetAppointment?.duration || bookingStore.getDuration() || '24min';
-  const rating = (params.rating as string) || targetAppointment?.rating || bookingStore.getRating() || '4.9';
+  const rating = (params.rating as string) || targetAppointment?.rating || bookingStore.getRating() || 'New';
   const appointmentType = (params.appointmentType as string) || (targetAppointment ? 'In-Person' : bookingStore.getAppointmentType() || 'In-Person');
   const ticketNumber = (params.ticketNumber as string) || targetAppointment?.ticketNumber || '#740375';
   const bookedDate = (params.date as string) || (params.bookedDay as string) || targetAppointment?.date || bookingStore.getAppointmentDate() || 'Wednesday, Oct 24';
@@ -274,9 +274,9 @@ export const OngoingAppointmentScreen = () => {
         appointmentId: targetAppointment?.id || (params.id as string) || '',
         serviceId: targetAppointment?.serviceId || (params.serviceId as string) || bookingStore.getServiceId() || '',
         salonId: targetAppointment?.salonId || (params.salonId as string) || bookingStore.getSalonId() || '',
-        salonName: targetAppointment?.salonName || 'Luminous Lux',
-        specialistName: targetAppointment?.specialist?.name || (targetAppointment?.specialists && targetAppointment.specialists[0]?.name) || 'Precious Emmanuel',
-        specialistRole: targetAppointment?.specialist?.role || (targetAppointment?.specialists && targetAppointment.specialists[0]?.role) || 'Hair stylist',
+        salonName: targetAppointment?.salonName || 'TREND Salon',
+        specialistName: targetAppointment?.specialist?.name || (targetAppointment?.specialists && targetAppointment.specialists[0]?.name) || 'Specialist',
+        specialistRole: targetAppointment?.specialist?.role || (targetAppointment?.specialists && targetAppointment.specialists[0]?.role) || 'Specialist',
         name: serviceName,
         price: price,
         duration: duration,
@@ -294,8 +294,8 @@ export const OngoingAppointmentScreen = () => {
     safeRouter.push({
       pathname: '/salon/location',
       params: {
-        salonId: (params.salonId as string) || (activeAppointment as any)?.salonId || 'salon2',
-        name: (params.salonName as string) || activeAppointment?.salonName || 'Luminous Lux',
+        salonId: (params.salonId as string) || (activeAppointment as any)?.salonId || '',
+        name: (params.salonName as string) || activeAppointment?.salonName || 'TREND Salon',
         address: locationAddress,
         price: price,
         rating: rating,
@@ -488,7 +488,7 @@ export const OngoingAppointmentScreen = () => {
         visible={isShareModalOpen}
         onClose={() => setIsShareModalOpen(false)}
         title="Ongoing Appointment"
-        url={`https://trend.app/ongoing/${ticketNumber}`}
+        url={`https://trend.org.ng/ongoing/${ticketNumber}`}
       />
     </SafeAreaView>
   );

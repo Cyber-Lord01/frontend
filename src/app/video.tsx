@@ -286,7 +286,7 @@ export default function VideoScreen() {
       title: `${serviceName} - Video`,
       status: 'Available',
       statusColor: 'rgba(12, 121, 12, 0.96)',
-      url: `https://trend.app/video/${serviceName.toLowerCase().replace(/\s+/g, '-')}`,
+      url: `https://trend.org.ng/video/${serviceName.toLowerCase().replace(/\s+/g, '-')}`,
     });
   };
 

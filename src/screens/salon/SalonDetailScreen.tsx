@@ -754,7 +754,7 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
       title: salon.name,
       status: salon.isOpen ? 'Available' : 'Closed',
       statusColor: salon.isOpen ? 'rgba(12, 121, 12, 0.96)' : 'rgba(204, 41, 41, 0.9)',
-      url: `https://trend.app/salon/${salon.id}`,
+      url: `https://trend.org.ng/salon/${salon.id}`,
       avatar: salon.images?.[0] ? { uri: salon.images[0] } : undefined,
     });
   };

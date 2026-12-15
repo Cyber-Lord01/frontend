@@ -105,7 +105,7 @@ export default function ProfessionalPortfolioScreen() {
                 title: headerTitle,
                 status: 'Available',
                 statusColor: 'rgba(12, 121, 12, 0.96)',
-                url: `https://trend.app/professional/${specialistId}/portfolio`,
+                url: `https://trend.org.ng/professional/${specialistId}/portfolio`,
               })
             }
           >

@@ -356,7 +356,7 @@ export function SuggestedAddOnsModal({
                               color="rgba(248, 155, 24, 0.96)"
                               fill="rgba(248, 155, 24, 0.96)"
                             />
-                            <Text style={styles.metaText}>{item.rating || '5.1'}</Text>
+                            <Text style={styles.metaText}>{item.rating || 'New'}</Text>
                           </View>
                         </View>
                       </View>

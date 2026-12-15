@@ -109,7 +109,7 @@ export const ProfessionalCategoryScreen = () => {
       title: `${providerName} - Services`,
       status: 'Available',
       statusColor: 'rgba(12, 121, 12, 0.96)',
-      url: `https://trend.app/professional/${providerId}/services`,
+      url: `https://trend.org.ng/professional/${providerId}/services`,
     });
   };
 

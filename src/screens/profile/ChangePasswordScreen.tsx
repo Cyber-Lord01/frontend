@@ -9,12 +9,14 @@ import {
   Platform,
   KeyboardAvoidingView,
   Keyboard,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import { ArrowLeft, Check } from 'lucide-react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
 import { ShakeOnError } from '../../components/ui/MotionPrimitives';
+import { trendApi } from '../../api/trendApi';
 
 // ── Custom Exact Eye Open Icon (Figma Spec) ──
 const EyeOpenIcon = ({
@@ -97,6 +99,7 @@ export const ChangePasswordScreen: React.FC = () => {
   const [currentPasswordError, setCurrentPasswordError] = useState<string | null>(null);
   const [confirmPasswordError, setConfirmPasswordError] = useState<string | null>(null);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     const showSub = Keyboard.addListener(
@@ -145,7 +148,7 @@ export const ChangePasswordScreen: React.FC = () => {
   const handleNewPasswordChange = (text: string) => {
     setNewPassword(text);
     if (confirmPassword.length > 0 && text !== confirmPassword) {
-      setConfirmPasswordError('Password dose not match');
+      setConfirmPasswordError('Passwords do not match');
     } else {
       setConfirmPasswordError(null);
     }
@@ -154,26 +157,28 @@ export const ChangePasswordScreen: React.FC = () => {
   const handleConfirmPasswordChange = (text: string) => {
     setConfirmPassword(text);
     if (text.length > 0 && text !== newPassword) {
-      setConfirmPasswordError('Password dose not match');
+      setConfirmPasswordError('Passwords do not match');
     } else {
       setConfirmPasswordError(null);
     }
   };
 
-  const handleSaveChanges = () => {
+  const handleSaveChanges = async () => {
+    if (isSaving) return;
     let hasError = false;
 
-    // Validate current password
     if (currentPassword.length === 0) {
-      setCurrentPasswordError('Incorrect password input');
+      setCurrentPasswordError('Please enter your current password');
       hasError = true;
     } else {
       setCurrentPasswordError(null);
     }
 
-    // Validate confirm password
-    if (!newPassword || confirmPassword !== newPassword) {
-      setConfirmPasswordError('Password dose not match');
+    if (!newPassword || newPassword.length < 4) {
+      setConfirmPasswordError('New password must be at least 4 characters');
+      hasError = true;
+    } else if (confirmPassword !== newPassword) {
+      setConfirmPasswordError('Passwords do not match');
       hasError = true;
     } else {
       setConfirmPasswordError(null);
@@ -181,11 +186,28 @@ export const ChangePasswordScreen: React.FC = () => {
 
     if (hasError) return;
 
-    // Navigate to dedicated in-app profile verification method screen
-    safeRouter.push({
-      pathname: '/profile-verification-method',
-      params: { type: 'password' },
-    });
+    setIsSaving(true);
+    try {
+      const res = await trendApi.auth.changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      if (!res.ok) {
+        const msg = res.error || 'Unable to update password. Please check your current password.';
+        if (msg.toLowerCase().includes('current') || res.status === 401) {
+          setCurrentPasswordError(msg);
+        } else {
+          setConfirmPasswordError(msg);
+        }
+        return;
+      }
+      safeRouter.replace({
+        pathname: '/profile' as any,
+        params: { toast: 'password_reset' },
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -379,21 +401,26 @@ export const ChangePasswordScreen: React.FC = () => {
               style={[
                 styles.saveButton,
                 hasAnyInput ? styles.saveButtonActive : styles.saveButtonDisabled,
+                isSaving && { opacity: 0.78 },
               ]}
               activeOpacity={hasAnyInput ? 0.8 : 1}
-              disabled={!hasAnyInput}
+              disabled={!hasAnyInput || isSaving}
               onPress={handleSaveChanges}
             >
-              <Text
-                style={[
-                  styles.saveButtonText,
-                  hasAnyInput
-                    ? styles.saveButtonTextActive
-                    : styles.saveButtonTextDisabled,
-                ]}
-              >
-                Save Changes
-              </Text>
+              {isSaving ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text
+                  style={[
+                    styles.saveButtonText,
+                    hasAnyInput
+                      ? styles.saveButtonTextActive
+                      : styles.saveButtonTextDisabled,
+                  ]}
+                >
+                  Save Changes
+                </Text>
+              )}
             </TouchableOpacity>
           </View>
         )}

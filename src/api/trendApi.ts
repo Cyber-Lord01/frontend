@@ -358,6 +358,13 @@ export const trendApi = {
         body: { role: 'client', ...payload },
       }),
 
+    changePassword: (payload: { current_password?: string; new_password: string }) =>
+      apiRequest<any>('/api/auth/change-password', {
+        method: 'POST',
+        auth: true,
+        body: payload,
+      }),
+
     me: () => apiRequest<any>('/api/auth/me', { method: 'GET', auth: true }),
 
     deleteAccount: async () => {

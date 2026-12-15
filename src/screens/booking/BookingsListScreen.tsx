@@ -104,11 +104,11 @@ export const BookingsListScreen = () => {
         duration: item.duration,
         rating: item.rating,
         image: item.image,
-        date: 'Jan 03,2026',
-        time: '10:30am',
-        completionTimestamp: 'Jan 03, 22:03:12',
-        ticketNumber: '#740375',
-        location: '1st floor off David Chris Cresent, Kado Abuja',
+        date: (item as any).date || '',
+        time: (item as any).time || '',
+        completionTimestamp: (item as any).completionTimestamp || '',
+        ticketNumber: (item as any).ticketNumber || '',
+        location: (item as any).location || '',
       },
     } as any);
   };
