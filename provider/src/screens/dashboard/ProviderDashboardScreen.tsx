@@ -11,7 +11,6 @@ import {
   Modal,
   Platform,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -326,52 +325,35 @@ export const ProviderDashboardScreen: React.FC = () => {
   const { business, toggleIsOpen, updateProfile } = useBusinessStore();
   const { appointments, cancelAppointment } = useAppointments();
   const { ongoingAppointments } = useOngoingAppointments();
-  const [linkCopied, setLinkCopied] = useState(false);
   const [alertPerm, setAlertPerm] = useState(() => getAlertPermissionState());
+  const [isAlertsModalOpen, setIsAlertsModalOpen] = useState(false);
   const [quickActionBusy, setQuickActionBusy] = useState<'accept' | 'decline' | null>(null);
 
-  const handleShareSalonLink = useCallback(async () => {
-    const salonUrl = business.id
-      ? `https://trend.org.ng/salon/${encodeURIComponent(business.id)}`
-      : 'https://trend.org.ng';
-    const message = `Book your next appointment at ${business.name || 'my salon'} on TREND: ${salonUrl}`;
-    triggerLightHaptic();
-    if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
-      try {
-        if ((navigator as any).share) {
-          await (navigator as any).share({
-            title: business.name || 'TREND Salon',
-            text: message,
-            url: salonUrl,
-          });
-          return;
-        }
-      } catch {
-        // User cancelled share sheet or unsupported — fall through to clipboard
-      }
-      try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(salonUrl);
-          setLinkCopied(true);
-          setTimeout(() => setLinkCopied(false), 2500);
-          return;
-        }
-      } catch {
-        // ignore clipboard fallback
-      }
-    }
+  const handleDismissAlertsModal = useCallback(() => {
+    setIsAlertsModalOpen(false);
     try {
-      await Share.share({ message, url: salonUrl, title: business.name || 'TREND Salon' });
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('trend_provider_alert_prompt_dismissed_at', String(Date.now()));
+      }
     } catch {
       // ignore
     }
-  }, [business.id, business.name]);
+  }, []);
 
   const handleEnableAlerts = useCallback(async () => {
+    setIsAlertsModalOpen(false);
     const next = await requestAlertPermission();
     setAlertPerm(next);
     if (next === 'granted') {
       playNotificationChime('booking');
+    } else {
+      try {
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem('trend_provider_alert_prompt_dismissed_at', String(Date.now()));
+        }
+      } catch {
+        // ignore
+      }
     }
   }, []);
 
@@ -474,6 +456,28 @@ export const ProviderDashboardScreen: React.FC = () => {
     handleMaybeLater,
     handleDismissTrialNotice,
   } = useFirstTime();
+
+  // Show a clean confirmation-style notification pop-up once dashboard is ready (web only, never during tutorial)
+  useEffect(() => {
+    if (Platform.OS !== 'web' || alertPerm !== 'default') return;
+    if (phase !== 'idle' && phase !== 'done') return;
+    if (isDashboardLoading) return;
+    try {
+      const lastDismissed = Number(
+        typeof window !== 'undefined'
+          ? window.localStorage.getItem('trend_provider_alert_prompt_dismissed_at')
+          : 0
+      );
+      const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+      if (lastDismissed && Date.now() - lastDismissed < THREE_DAYS_MS) return;
+    } catch {
+      // ignore storage errors
+    }
+    const timer = setTimeout(() => {
+      setIsAlertsModalOpen(true);
+    }, 2200);
+    return () => clearTimeout(timer);
+  }, [alertPerm, phase, isDashboardLoading]);
 
   const scrollViewRef = useRef<ScrollView>(null);
   const hasInitiatedSignupTourRef = useRef(false);
@@ -719,31 +723,6 @@ export const ProviderDashboardScreen: React.FC = () => {
                 disabled={phase === 'tour'}
               />
             </TutorialTarget>
-          </View>
-
-          {/* ── Quick Actions Strip: 1-Tap Share Salon Link + Live Browser Alerts ── */}
-          <View style={styles.quickActionsRow}>
-            <TouchableOpacity
-              activeOpacity={0.85}
-              style={styles.shareLinkPill}
-              onPress={handleShareSalonLink}
-              disabled={phase === 'tour'}
-            >
-              <Text style={styles.shareLinkPillText}>
-                {linkCopied ? 'Salon link copied!' : 'Share My Salon Link'}
-              </Text>
-            </TouchableOpacity>
-
-            {Platform.OS === 'web' && alertPerm === 'default' && (
-              <TouchableOpacity
-                activeOpacity={0.85}
-                style={styles.enableAlertsPill}
-                onPress={handleEnableAlerts}
-                disabled={phase === 'tour'}
-              >
-                <Text style={styles.enableAlertsPillText}>Enable Alerts</Text>
-              </TouchableOpacity>
-            )}
           </View>
 
           {/* ── Inline Pending Booking Quick-Action Card (when a new request arrives) ── */}
@@ -1246,6 +1225,65 @@ export const ProviderDashboardScreen: React.FC = () => {
         }}
       />
 
+      {/* ── Notification Alerts Opt-In Confirmation Modal (delete-confirmation style with Bell Icon) ── */}
+      <Modal
+        visible={isAlertsModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={handleDismissAlertsModal}
+      >
+        <TouchableOpacity
+          style={styles.alertModalBackdrop}
+          activeOpacity={1}
+          onPress={handleDismissAlertsModal}
+        >
+          <TouchableOpacity activeOpacity={1} style={styles.alertModalCard}>
+            <View style={styles.alertModalIconCircle}>
+              <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
+                <Path
+                  d="M18 8C18 6.4087 17.3679 4.88258 16.2426 3.75736C15.1174 2.63214 13.5913 2 12 2C10.4087 2 8.88258 2.63214 7.75736 3.75736C6.63214 4.88258 6 6.4087 6 8C6 15 3 17 3 17H21C21 17 18 15 18 8Z"
+                  stroke="#000814"
+                  strokeWidth={1.8}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <Path
+                  d="M13.73 21C13.5542 21.3031 13.3019 21.5547 12.9982 21.7295C12.6946 21.9044 12.3504 21.9965 12 21.9965C11.6496 21.9965 11.3054 21.9044 11.0018 21.7295C10.6982 21.5547 10.4458 21.3031 10.27 21"
+                  stroke="#000814"
+                  strokeWidth={1.8}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <Circle cx="18" cy="6" r="3" fill="#CC2929" />
+              </Svg>
+            </View>
+
+            <Text style={styles.alertModalTitle}>Enable Notifications</Text>
+            <Text style={styles.alertModalMessage}>
+              Get instant booking alerts and customer message notifications with sound while your dashboard is open.
+            </Text>
+
+            <View style={styles.alertModalButtons}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={styles.alertModalPrimaryBtn}
+                onPress={handleEnableAlerts}
+              >
+                <Text style={styles.alertModalPrimaryText}>Enable Alerts</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={styles.alertModalSecondaryBtn}
+                onPress={handleDismissAlertsModal}
+              >
+                <Text style={styles.alertModalSecondaryText}>Not Now</Text>
+              </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
       {/* ── 4-Dot Dimmed Loading Overlay after Returning from Payouts or Report Success ── */}
       <LoadingOverlay
         visible={showDashboardOverlayAfterPayout || showDashboardOverlayAfterReport}
@@ -1284,43 +1322,91 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 48,
   },
-  quickActionsRow: {
-    width: 358,
-    flexDirection: 'row',
+  alertModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 8, 20, 0.45)',
+    justifyContent: 'center',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 10,
+    paddingHorizontal: 24,
+  },
+  alertModalCard: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    paddingVertical: 28,
+    paddingHorizontal: 22,
+    alignItems: 'center',
+    shadowColor: '#000814',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.18,
+    shadowRadius: 28,
+    elevation: 12,
+  },
+  alertModalIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(245, 246, 250, 0.98)',
+    borderWidth: 1,
+    borderColor: 'rgba(235, 235, 245, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  alertModalTitle: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_600SemiBold',
+    fontWeight: '600',
+    fontSize: 18,
+    lineHeight: 24,
+    color: 'rgba(0, 8, 20, 0.96)',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  alertModalMessage: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
+    fontWeight: '400',
+    fontSize: 14,
+    lineHeight: 20,
+    color: 'rgba(96, 96, 102, 0.96)',
+    textAlign: 'center',
     marginBottom: 24,
   },
-  shareLinkPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: 'rgba(0, 8, 20, 0.96)',
+  alertModalButtons: {
+    width: '100%',
+    gap: 10,
   },
-  shareLinkPillText: {
+  alertModalPrimaryBtn: {
+    width: '100%',
+    height: 46,
+    borderRadius: 24,
+    backgroundColor: 'rgba(0, 8, 20, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  alertModalPrimaryText: {
     fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
     fontWeight: '500',
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 15,
     color: '#FFFFFF',
   },
-  enableAlertsPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: 'rgba(26, 130, 255, 0.12)',
+  alertModalSecondaryBtn: {
+    width: '100%',
+    height: 46,
+    borderRadius: 24,
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
     borderWidth: 1,
-    borderColor: 'rgba(26, 130, 255, 0.35)',
+    borderColor: 'rgba(192, 192, 204, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  enableAlertsPillText: {
+  alertModalSecondaryText: {
     fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
     fontWeight: '500',
-    fontSize: 13,
-    lineHeight: 18,
-    color: '#1A82FF',
+    fontSize: 15,
+    color: 'rgba(0, 8, 20, 0.96)',
   },
   pendingQuickCard: {
     width: 358,
