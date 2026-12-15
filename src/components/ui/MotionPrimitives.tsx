@@ -3,6 +3,7 @@ import {
   Animated,
   Easing,
   LayoutChangeEvent,
+  Platform,
   StyleProp,
   StyleSheet,
   Text,
@@ -11,8 +12,10 @@ import {
   ViewStyle,
 } from 'react-native';
 
+const WEB_SHIMMER_PROPS: any = Platform.OS === 'web' ? { className: 'trend-shimmer' } : {};
+
 /**
- * SmoothFadeIn — Subtle 200ms fade + 6px lift entrance for content reveals
+ * SmoothFadeIn — Crisp 240ms fade + 12px lift entrance for content reveals
  * (e.g. skeleton -> real data cross-fade without hard jumps).
  */
 export const SmoothFadeIn: React.FC<{
@@ -20,25 +23,26 @@ export const SmoothFadeIn: React.FC<{
   duration?: number;
   delay?: number;
   style?: StyleProp<ViewStyle>;
-}> = ({ children, duration = 200, delay = 0, style }) => {
+}> = ({ children, duration = 240, delay = 0, style }) => {
   const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(6)).current;
+  const translateY = useRef(new Animated.Value(12)).current;
 
   useEffect(() => {
+    const useNative = Platform.OS !== 'web';
     Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
         duration,
         delay,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: useNative,
       }),
       Animated.timing(translateY, {
         toValue: 0,
         duration,
         delay,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: useNative,
       }),
     ]).start();
   }, [opacity, translateY, duration, delay]);
@@ -68,12 +72,13 @@ export const ShakeOnError: React.FC<{
     }
     lastTrigger.current = trigger;
     translateX.setValue(0);
+    const useNative = Platform.OS !== 'web';
     Animated.sequence([
-      Animated.timing(translateX, { toValue: -7, duration: 48, useNativeDriver: true }),
-      Animated.timing(translateX, { toValue: 7, duration: 48, useNativeDriver: true }),
-      Animated.timing(translateX, { toValue: -5, duration: 44, useNativeDriver: true }),
-      Animated.timing(translateX, { toValue: 5, duration: 44, useNativeDriver: true }),
-      Animated.timing(translateX, { toValue: 0, duration: 40, useNativeDriver: true }),
+      Animated.timing(translateX, { toValue: -7, duration: 48, useNativeDriver: useNative }),
+      Animated.timing(translateX, { toValue: 7, duration: 48, useNativeDriver: useNative }),
+      Animated.timing(translateX, { toValue: -5, duration: 44, useNativeDriver: useNative }),
+      Animated.timing(translateX, { toValue: 5, duration: 44, useNativeDriver: useNative }),
+      Animated.timing(translateX, { toValue: 0, duration: 40, useNativeDriver: useNative }),
     ]).start();
   }, [trigger, translateX]);
 
@@ -129,42 +134,45 @@ export const UploadProgressBar: React.FC<{
 };
 
 /**
- * SmoothListSkeleton — Lightweight pulsing shimmer list for Search, Salon Listing, and BOS lists
- * while live API data loads (disappears the instant real data arrives).
+ * SmoothListSkeleton — Real moving light-wave shimmer list (Instagram/Airbnb style)
+ * for Search, Salon Listing, Salon About/Location, Chat, and BOS lists.
  */
 export const SmoothListSkeleton: React.FC<{
   count?: number;
   variant?: 'card' | 'row';
   style?: StyleProp<ViewStyle>;
 }> = ({ count = 4, variant = 'card', style }) => {
-  const pulse = useRef(new Animated.Value(0.45)).current;
+  const pulse = useRef(new Animated.Value(0.55)).current;
 
   useEffect(() => {
+    if (Platform.OS === 'web') return;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 0.9, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.45, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 650, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.5, duration: 650, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
       ])
     );
     loop.start();
     return () => loop.stop();
   }, [pulse]);
 
+  const animatedOpacity = Platform.OS === 'web' ? 1 : pulse;
+
   return (
     <View style={[styles.skeletonList, style]}>
       {Array.from({ length: count }).map((_, idx) =>
         variant === 'card' ? (
-          <Animated.View key={idx} style={[styles.skeletonCard, { opacity: pulse }]}>
-            <View style={styles.skeletonImage} />
-            <View style={styles.skeletonLineWide} />
-            <View style={styles.skeletonLineShort} />
+          <Animated.View key={idx} style={[styles.skeletonCard, { opacity: animatedOpacity }]}>
+            <View {...WEB_SHIMMER_PROPS} style={styles.skeletonImage} />
+            <View {...WEB_SHIMMER_PROPS} style={styles.skeletonLineWide} />
+            <View {...WEB_SHIMMER_PROPS} style={styles.skeletonLineShort} />
           </Animated.View>
         ) : (
-          <Animated.View key={idx} style={[styles.skeletonRow, { opacity: pulse }]}>
-            <View style={styles.skeletonThumb} />
+          <Animated.View key={idx} style={[styles.skeletonRow, { opacity: animatedOpacity }]}>
+            <View {...WEB_SHIMMER_PROPS} style={styles.skeletonThumb} />
             <View style={styles.skeletonRowText}>
-              <View style={styles.skeletonLineWide} />
-              <View style={styles.skeletonLineShort} />
+              <View {...WEB_SHIMMER_PROPS} style={styles.skeletonLineWide} />
+              <View {...WEB_SHIMMER_PROPS} style={styles.skeletonLineShort} />
             </View>
           </Animated.View>
         )
@@ -196,7 +204,7 @@ export const SlidingSegmentedControl: React.FC<{
     if (tabWidth <= 0) return;
     Animated.spring(slideX, {
       toValue: activeIdx * tabWidth,
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== 'web',
       stiffness: 320,
       damping: 28,
       mass: 0.85,

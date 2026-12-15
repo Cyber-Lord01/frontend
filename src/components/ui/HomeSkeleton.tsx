@@ -29,6 +29,24 @@ export const SkeletonBox: React.FC<SkeletonBoxProps> = ({
   borderRadius = 8,
   style,
 }) => {
+  if (Platform.OS === 'web') {
+    return (
+      <View
+        {...({ className: 'trend-shimmer' } as any)}
+        style={[
+          {
+            width: width as any,
+            height,
+            borderRadius,
+            backgroundColor: '#ECEEF2',
+            overflow: 'hidden',
+          },
+          style,
+        ]}
+      />
+    );
+  }
+
   const [layoutWidth, setLayoutWidth] = useState<number>(() => {
     return typeof width === 'number' ? width : (typeof SCREEN_WIDTH === 'number' ? SCREEN_WIDTH : 300);
   });

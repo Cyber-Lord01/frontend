@@ -313,10 +313,11 @@ export const ProviderAppointmentsScreen: React.FC = () => {
 
         {/* ── Appointment Cards List ── */}
         <View style={styles.appointmentsList}>
-          {initialLoading && filteredAppointments.length === 0 ? (
+          {initialLoading ? (
             <SmoothListSkeleton count={3} variant="row" />
           ) : filteredAppointments.length > 0 ? (
-            filteredAppointments.map((item) => {
+            <SmoothFadeIn style={{ gap: 16 }}>
+            {filteredAppointments.map((item) => {
               const itemCreatedAt = item.createdAt ?? mountTimeRef.current;
               const liveCountdown = formatPendingCountdown(itemCreatedAt, nowMs);
               const remainingSecs = getPendingRemainingSeconds(itemCreatedAt, nowMs);
@@ -404,7 +405,8 @@ export const ProviderAppointmentsScreen: React.FC = () => {
                 </View>
               </TouchableOpacity>
               );
-            })
+            })}
+            </SmoothFadeIn>
           ) : (
             <View style={styles.emptyContainer}>
               {/* Rectangle 304 / 305 (150x150) */}

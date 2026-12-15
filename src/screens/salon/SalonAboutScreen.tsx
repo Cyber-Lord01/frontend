@@ -32,6 +32,7 @@ import Svg, { Path } from 'react-native-svg';
 import { ShareIcon } from '../../components/ShareIcon';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 import { SafeImage } from '../../components/ui/SafeImage';
+import { SmoothFadeIn, SmoothListSkeleton } from '../../components/ui/MotionPrimitives';
 import { previewStore } from '../../utils/previewStore';
 import { shareStore } from '../../utils/shareStore';
 import { trendApi } from '../../api/trendApi';
@@ -105,10 +106,19 @@ export const SalonAboutScreen = () => {
 
   const salonId = (params.salonId || params.id || '') as string;
   const [liveBusiness, setLiveBusiness] = React.useState<any | null>(null);
+  const [isHydrating, setIsHydrating] = React.useState(true);
 
   React.useEffect(() => {
     let active = true;
-    if (!salonId) return;
+    const minTimer = setTimeout(() => {
+      if (active) setIsHydrating(false);
+    }, 380);
+    if (!salonId) {
+      return () => {
+        active = false;
+        clearTimeout(minTimer);
+      };
+    }
     trendApi.businesses
       .getById(salonId)
       .then((res) => {
@@ -116,9 +126,17 @@ export const SalonAboutScreen = () => {
           setLiveBusiness(res.data);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) {
+          setTimeout(() => {
+            if (active) setIsHydrating(false);
+          }, 120);
+        }
+      });
     return () => {
       active = false;
+      clearTimeout(minTimer);
     };
   }, [salonId]);
 
@@ -387,6 +405,12 @@ export const SalonAboutScreen = () => {
         style={{ flex: 1 }}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: 24 }]}
       >
+        {isHydrating ? (
+          <View style={{ paddingHorizontal: 16, paddingTop: 12, width: '100%' }}>
+            <SmoothListSkeleton count={3} variant="card" />
+          </View>
+        ) : (
+        <SmoothFadeIn style={{ width: '100%', alignItems: 'center', gap: 40 }}>
         {/* ── 1. Salon Profile Card (Figma: width 358px, height 226px, padding 16px, gap 24px, radius 24px) ── */}
         <View style={styles.profileCard}>
           <View style={styles.profileCardTop}>
@@ -763,6 +787,8 @@ export const SalonAboutScreen = () => {
             {salon.isVerified ? `${salon.name} is verified by TREND` : `${salon.name} is listed on TREND`}
           </Text>
         </View>
+        </SmoothFadeIn>
+        )}
       </ScrollView>
       <NativeDockSpacer />
     </SafeAreaView>

@@ -414,6 +414,13 @@ export const SalonListingScreen: React.FC<SalonListingScreenProps> = ({
     });
   }, [searchQuery, filterState, allSalons]);
 
+  const [isEntryShimmer, setIsEntryShimmer] = useState(true);
+  React.useEffect(() => {
+    setIsEntryShimmer(true);
+    const t = setTimeout(() => setIsEntryShimmer(false), 400);
+    return () => clearTimeout(t);
+  }, [categoryId, serviceId, serviceName]);
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* ── Top Header ── */}
@@ -485,8 +492,8 @@ export const SalonListingScreen: React.FC<SalonListingScreenProps> = ({
           )}
         </View>
 
-        {catalogLoading && filteredSalons.length === 0 ? (
-          <SmoothListSkeleton count={4} variant="card" />
+        {isEntryShimmer || (catalogLoading && filteredSalons.length === 0) ? (
+          <SmoothListSkeleton count={3} variant="card" />
         ) : filteredSalons.length > 0 ? (
           <SmoothFadeIn style={{ gap: 24 }}>
             {filteredSalons.map((salon) => (

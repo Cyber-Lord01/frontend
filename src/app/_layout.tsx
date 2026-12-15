@@ -36,6 +36,7 @@ import { BookmarkBottomSheetModal } from '../components/BookmarkBottomSheetModal
 import { GlobalTopToast } from '../components/ui/GlobalTopToast';
 import { ExitAppDialog } from '../components/ExitAppDialog';
 import { WebInstallPrompt } from '../components/WebInstallPrompt';
+import { TopRouteProgressBar, WebRouteTransitionTrigger } from '../components/ui/WebMotionLayer';
 import { calculateNativeDock } from '../utils/useNativeDock';
 
 /**
@@ -136,6 +137,8 @@ export default function RootLayout() {
               <MessagesProvider>
                 {/* Dark status bar text on white background */}
                 <StatusBar style="dark" />
+                <TopRouteProgressBar />
+                <WebRouteTransitionTrigger />
 
                 <Stack
                   screenOptions={{

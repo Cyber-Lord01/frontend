@@ -31,6 +31,7 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import { ShareIcon } from '../../components/ShareIcon';
 import { SafeImage } from '../../components/ui/SafeImage';
+import { SmoothFadeIn, SmoothListSkeleton } from '../../components/ui/MotionPrimitives';
 import { previewStore } from '../../utils/previewStore';
 import { shareStore } from '../../utils/shareStore';
 import { toastStore } from '../../utils/toastStore';
@@ -160,10 +161,19 @@ export const SalonLocationScreen = () => {
   const salonId = (params.salonId as string) || (params.id as string) || '';
   const isBookmarked = isFavorite(salonId);
   const [liveBusiness, setLiveBusiness] = useState<any | null>(null);
+  const [isHydrating, setIsHydrating] = useState(true);
 
   React.useEffect(() => {
     let active = true;
-    if (!salonId) return;
+    const minTimer = setTimeout(() => {
+      if (active) setIsHydrating(false);
+    }, 380);
+    if (!salonId) {
+      return () => {
+        active = false;
+        clearTimeout(minTimer);
+      };
+    }
     trendApi.businesses
       .getById(salonId)
       .then((res) => {
@@ -171,9 +181,17 @@ export const SalonLocationScreen = () => {
           setLiveBusiness(res.data);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) {
+          setTimeout(() => {
+            if (active) setIsHydrating(false);
+          }, 100);
+        }
+      });
     return () => {
       active = false;
+      clearTimeout(minTimer);
     };
   }, [salonId]);
 
@@ -719,6 +737,10 @@ export const SalonLocationScreen = () => {
               { paddingBottom: scrollBottomPadding },
             ]}
           >
+          {isHydrating ? (
+            <SmoothListSkeleton count={2} variant="card" />
+          ) : (
+          <SmoothFadeIn style={{ gap: 32, width: '100%' }}>
           {/* ──────── SECTION 1: Service Center Banner & Details ──────── */}
           <View style={styles.serviceCenterSection}>
             {/* Banner Image Frame (Horizontal Image Carousel — 100% live photos) */}
@@ -1007,6 +1029,8 @@ export const SalonLocationScreen = () => {
               )}
             </View>
           </View>
+          </SmoothFadeIn>
+          )}
         </ScrollView>
       </View>
     </Animated.View>

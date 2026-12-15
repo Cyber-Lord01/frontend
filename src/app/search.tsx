@@ -30,7 +30,7 @@ import { SafeImage } from '../components/ui/SafeImage';
 import { NativeDockSpacer } from '../components/ui/NativeDockSpacer';
 import { previewStore } from '../utils/previewStore';
 import { useLiveCatalog } from '../hooks/useLiveCatalog';
-import { SmoothListSkeleton } from '../components/ui/MotionPrimitives';
+import { SmoothFadeIn, SmoothListSkeleton } from '../components/ui/MotionPrimitives';
 import { searchHistoryStore } from '../utils/searchHistoryStore';
 import { trackSearch } from '../utils/analytics';
 
@@ -496,6 +496,26 @@ export default function SearchScreen() {
 
   const { feedCards: liveFeedCards, salons: liveSalons, isLoading: catalogLoading } = useLiveCatalog();
 
+  // Crisp 360ms moving-wave shimmer on initial open + 300ms debounced shimmer while typing
+  const [isEntryShimmer, setIsEntryShimmer] = useState(true);
+  const [isTypingShimmer, setIsTypingShimmer] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setIsEntryShimmer(false), 360);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) {
+      setIsTypingShimmer(false);
+      return;
+    }
+    setIsTypingShimmer(true);
+    const t = setTimeout(() => setIsTypingShimmer(false), 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
   const liveSearchCatalog = useMemo<
     Array<SearchItem & { salonId?: string; salonName?: string; images?: string[] }>
   >(() => {
@@ -788,12 +808,13 @@ export default function SearchScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
       >
-        {catalogLoading && liveSalons.length === 0 ? (
+        {isEntryShimmer || isTypingShimmer || (catalogLoading && liveSalons.length === 0) ? (
           <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-            <SmoothListSkeleton count={4} variant="row" />
+            <SmoothListSkeleton count={5} variant="row" />
           </View>
         ) : isSearching ? (
-          isNotFound ? (
+          <SmoothFadeIn>
+            {isNotFound ? (
             /* ─── Search Not Found State (Figma: Error search 1:1) ─── */
             <View style={styles.notFoundContainer}>
               <View style={styles.notFoundImagePlaceholder}>
@@ -885,7 +906,8 @@ export default function SearchScreen() {
                 </View>
               </View>
             </>
-          )
+          )}
+          </SmoothFadeIn>
         ) : (
           /* ─── Empty Search Input State: 1:1 Figma "empty search state" ─── */
           <>
