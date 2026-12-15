@@ -17,7 +17,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { Eye, EyeOff, ChevronDown } from 'lucide-react-native';
+import { Eye, EyeOff, ChevronDown, Check } from 'lucide-react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ProviderCountryPickerSheet, CountryItem } from '../../components/ProviderCountryPickerSheet';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { PayoutTermsNotice } from '../../components/payout/PayoutTermsNotice';
@@ -31,6 +32,7 @@ import {
 } from '../../api/firebaseAuth';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const BOS_SAVED_LOGIN_KEY = '@trend_bos_saved_login_v1';
 
 // ── 1:1 Vector Checkmark Circle (Component 5 / checkmark-circle-02) ──
 function CheckmarkCircleIcon({ size = 24 }: { size?: number }) {
@@ -110,6 +112,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [isPasswordMasked, setIsPasswordMasked] = useState(true);
+  const [saveLogins, setSaveLogins] = useState(true);
 
   // ── Country Selection State (Default: Nigeria +234) ──
   const [selectedCountry, setSelectedCountry] = useState<CountryItem>({
@@ -233,6 +236,17 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
         password,
       });
 
+      try {
+        if (saveLogins) {
+          await AsyncStorage.setItem(
+            BOS_SAVED_LOGIN_KEY,
+            JSON.stringify({ identifier: fullPhone, saveLogins: true })
+          );
+        } else {
+          await AsyncStorage.removeItem(BOS_SAVED_LOGIN_KEY);
+        }
+      } catch {}
+
       if (onSuccess) {
         onSuccess({ phone, countryCode: selectedCountry.code });
       } else {
@@ -244,7 +258,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
     } finally {
       setIsSubmitting(false);
     }
-  }, [isSubmitting, phone, password, selectedCountry, onCreateAccount, onSuccess, safeRouter]);
+  }, [isSubmitting, phone, password, selectedCountry, saveLogins, onCreateAccount, onSuccess, safeRouter]);
 
   const handleLoginPress = () => {
     if (onNavigateLogin) {
@@ -473,6 +487,26 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
                 <Text style={styles.errorHelperText}>{passwordError}</Text>
               )}
             </View>
+
+            {/* ── Save logins checkbox (1:1 Figma) ── */}
+            <TouchableOpacity
+              activeOpacity={0.75}
+              style={styles.saveLoginsRow}
+              onPress={() => setSaveLogins((prev) => !prev)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: saveLogins }}
+              accessibilityLabel="Save logins"
+            >
+              <View
+                style={[
+                  styles.saveLoginsCheckbox,
+                  saveLogins && styles.saveLoginsCheckboxChecked,
+                ]}
+              >
+                {saveLogins && <Check size={13} color="#FFFFFF" strokeWidth={2.8} />}
+              </View>
+              <Text style={styles.saveLoginsText}>Save logins</Text>
+            </TouchableOpacity>
           </View>
 
           {/* ── Create account Action Button (358px x 48px, radius 24px) ── */}
@@ -771,6 +805,39 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: 'rgba(26, 130, 255, 0.96)',
     textDecorationLine: 'underline',
+    includeFontPadding: false,
+  },
+
+  /* ── Save logins Checkbox Row ── */
+  saveLoginsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 10,
+    marginTop: -4,
+    paddingVertical: 4,
+  },
+  saveLoginsCheckbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: 'rgba(192, 192, 204, 0.96)',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveLoginsCheckboxChecked: {
+    borderColor: 'rgba(0, 8, 20, 0.96)',
+    backgroundColor: 'rgba(0, 8, 20, 0.96)',
+  },
+  saveLoginsText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
+    fontWeight: '400',
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.2,
+    color: 'rgba(0, 8, 20, 0.96)',
     includeFontPadding: false,
   },
 

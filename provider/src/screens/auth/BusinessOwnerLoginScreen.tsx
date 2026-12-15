@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import Svg, { Path } from 'react-native-svg';
 import { Search, X, Check, Eye, EyeOff } from 'lucide-react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Country as CountryData } from 'country-state-city';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { DommyLoader } from '../../components/DommyLoader';
@@ -29,6 +30,8 @@ import {
   consumeProviderGoogleRedirectResult,
 } from '../../api/firebaseAuth';
 import { businessStore } from '../../store/businessStore';
+
+const BOS_SAVED_LOGIN_KEY = '@trend_bos_saved_login_v1';
 
 // ── Google SVG Icon (24x24 Official Colors) ──
 const GoogleIcon = ({ size = 24 }: { size?: number }) => (
@@ -84,6 +87,24 @@ export const BusinessOwnerLoginScreen: React.FC<BusinessOwnerLoginScreenProps> =
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [saveLogins, setSaveLogins] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(BOS_SAVED_LOGIN_KEY)
+      .then((raw) => {
+        if (!active || !raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed?.identifier && typeof parsed.identifier === 'string') {
+          setIdentifier(parsed.identifier);
+          setSaveLogins(parsed.saveLogins !== false);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // ── Validation & Touched ──
   const [identifierTouched, setIdentifierTouched] = useState(false);
@@ -209,6 +230,17 @@ export const BusinessOwnerLoginScreen: React.FC<BusinessOwnerLoginScreenProps> =
     } catch {
       // Non-fatal hydration error
     }
+
+    try {
+      if (saveLogins) {
+        await AsyncStorage.setItem(
+          BOS_SAVED_LOGIN_KEY,
+          JSON.stringify({ identifier: rawId, saveLogins: true })
+        );
+      } else {
+        await AsyncStorage.removeItem(BOS_SAVED_LOGIN_KEY);
+      }
+    } catch {}
 
     setIsLoading(false);
     safeRouter.resetRoot('/dashboard' as any);
@@ -444,8 +476,27 @@ export const BusinessOwnerLoginScreen: React.FC<BusinessOwnerLoginScreenProps> =
             )}
           </View>
 
-          {/* ── Forgotten Password Link ── */}
+          {/* ── Save logins & Forgotten Password Row (1:1 Figma) ── */}
           <View style={styles.forgotPasswordContainer}>
+            <TouchableOpacity
+              activeOpacity={0.75}
+              style={styles.saveLoginsRow}
+              onPress={() => setSaveLogins((prev) => !prev)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: saveLogins }}
+              accessibilityLabel="Save logins"
+            >
+              <View
+                style={[
+                  styles.saveLoginsCheckbox,
+                  saveLogins && styles.saveLoginsCheckboxChecked,
+                ]}
+              >
+                {saveLogins && <Check size={13} color="#FFFFFF" strokeWidth={2.8} />}
+              </View>
+              <Text style={styles.saveLoginsText}>Save logins</Text>
+            </TouchableOpacity>
+
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={() => safeRouter.push('/forgot-password' as any)}
@@ -741,13 +792,48 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
 
-  /* ── Forgotten Password Link (Aligned Right) ── */
+  /* ── Save logins & Forgotten Password Row ── */
   forgotPasswordContainer: {
-    width: 358,
-    alignItems: 'flex-end',
-    height: 32,
-    justifyContent: 'center',
+    width: '100%',
+    maxWidth: 358,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 32,
     marginBottom: 32,
+  },
+
+  saveLoginsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 4,
+  },
+
+  saveLoginsCheckbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: 'rgba(192, 192, 204, 0.96)',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  saveLoginsCheckboxChecked: {
+    borderColor: 'rgba(0, 8, 20, 0.96)',
+    backgroundColor: 'rgba(0, 8, 20, 0.96)',
+  },
+
+  saveLoginsText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
+    fontWeight: '400',
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.2,
+    color: 'rgba(0, 8, 20, 0.96)',
+    includeFontPadding: false,
   },
 
   forgotPasswordText: {

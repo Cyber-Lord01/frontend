@@ -1,9 +1,10 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import {
   Animated,
   Dimensions,
+  Image,
   ImageBackground,
   Platform,
   StyleSheet,
@@ -92,6 +93,7 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
   businessOwnerOnly = false,
   onSelectRole,
 }) => {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<'login' | 'create_account'>(initialTab);
   const [pressedRole, setPressedRole] = useState<'business_owner' | 'staff' | null>(null);
@@ -142,6 +144,89 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
       }
     }, 120);
   };
+
+  if (businessOwnerOnly) {
+    return (
+      <View style={styles.webViewportOuter}>
+        <View
+          style={[
+            styles.businessWelcomeContainer,
+            {
+              paddingTop: Math.max(insets.top + 16, Platform.OS === 'web' ? 28 : 52),
+              paddingBottom: Math.max(insets.bottom + 20, 28),
+            },
+          ]}
+        >
+          <StatusBar style="dark" />
+
+          {/* Top-left circular TREND logo + Trend Business */}
+          <View style={styles.businessHeaderRow}>
+            <Image
+              source={require('../../../../assets/images/trend-beauty-logo.jpg')}
+              style={styles.businessLogoImage}
+              resizeMode="cover"
+            />
+            <Text style={styles.businessBrandTitle}>Trend Business</Text>
+          </View>
+
+          {/* Centered Hero Illustration */}
+          <View style={styles.businessIllustrationWrap}>
+            <Image
+              source={require('../../../assets/images/staff/staff_welcome_illustration.png')}
+              style={styles.businessIllustration}
+              resizeMode="contain"
+            />
+          </View>
+
+          {/* Bottom Actions: Sign in, Create business account, Terms of service */}
+          <View style={styles.businessActionsSection}>
+            <TactilePressable
+              pressScale={0.97}
+              style={styles.businessPrimaryButton}
+              onPress={() => {
+                triggerLightHaptic();
+                onSelectRole?.('business_owner', 'login');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Sign in"
+            >
+              <Text style={styles.businessPrimaryButtonText}>Sign in</Text>
+            </TactilePressable>
+
+            <TactilePressable
+              pressScale={0.97}
+              style={styles.businessSecondaryButton}
+              onPress={() => {
+                triggerLightHaptic();
+                onSelectRole?.('business_owner', 'create_account');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Create business account"
+            >
+              <Text style={styles.businessSecondaryButtonText}>
+                Create business account
+              </Text>
+            </TactilePressable>
+
+            <TouchableOpacity
+              activeOpacity={0.7}
+              style={styles.businessTermsButton}
+              onPress={() => {
+                triggerLightHaptic();
+                router.push('/terms-policy' as any);
+              }}
+              accessibilityRole="link"
+              accessibilityLabel="Terms of service"
+            >
+              <Text style={styles.businessTermsText}>Terms of service</Text>
+            </TouchableOpacity>
+          </View>
+
+          <NativeDockSpacer backgroundColor="#FFFFFF" />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.webViewportOuter}>
@@ -317,6 +402,103 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
+  },
+  /* ── 1:1 Figma Trend Business Welcome Screen ── */
+  businessWelcomeContainer: {
+    flex: 1,
+    width: '100%',
+    maxWidth: Platform.OS === 'web' ? 420 : undefined,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    justifyContent: 'space-between',
+  },
+  businessHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  businessLogoImage: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+  },
+  businessBrandTitle: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '500',
+    fontSize: 18,
+    lineHeight: 24,
+    letterSpacing: 0.2,
+    color: 'rgba(0, 8, 20, 0.96)',
+    includeFontPadding: false,
+  },
+  businessIllustrationWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+  },
+  businessIllustration: {
+    width: '88%',
+    maxWidth: 320,
+    height: 300,
+  },
+  businessActionsSection: {
+    width: '100%',
+    alignItems: 'center',
+    gap: 16,
+  },
+  businessPrimaryButton: {
+    width: '100%',
+    maxWidth: 358,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(0, 8, 20, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  businessPrimaryButtonText: {
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
+    fontWeight: '500',
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.15,
+    color: '#FFFFFF',
+    includeFontPadding: false,
+  },
+  businessSecondaryButton: {
+    width: '100%',
+    maxWidth: 358,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
+    borderWidth: 1,
+    borderColor: 'rgba(192, 192, 204, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  businessSecondaryButtonText: {
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
+    fontWeight: '500',
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.15,
+    color: 'rgba(0, 8, 20, 0.96)',
+    includeFontPadding: false,
+  },
+  businessTermsButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginTop: 8,
+  },
+  businessTermsText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
+    fontWeight: '400',
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.2,
+    color: 'rgba(0, 8, 20, 0.96)',
+    textDecorationLine: 'underline',
+    includeFontPadding: false,
   },
   /* onbarding */
   onbarding: {
