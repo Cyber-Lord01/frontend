@@ -146,10 +146,13 @@ const styles = StyleSheet.create({
     height: 39,
     paddingHorizontal: 10,
     borderRadius: 55,
-    backgroundColor: 'rgba(255, 255, 255, 0.78)',
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    ...(Platform.OS === 'web'
+      ? ({ backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' } as any)
+      : {}),
   },
   brandLogo: {
     width: 24,
@@ -181,7 +184,7 @@ const styles = StyleSheet.create({
   actionsStack: {
     width: '100%',
     maxWidth: 358,
-    gap: 32,
+    gap: 44,
     alignItems: 'center',
   },
   primaryButton: {
@@ -234,7 +237,7 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   termsButton: {
-    marginTop: 12,
+    marginTop: 48,
     paddingVertical: 6,
     paddingHorizontal: 12,
   },
