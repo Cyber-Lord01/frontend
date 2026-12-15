@@ -70,15 +70,10 @@ export const CancelAppointmentWarningModal: React.FC<CancelAppointmentWarningMod
   step = 1,
   onProceedToStep2,
 }) => {
-  // Modal 1 vs Modal 2 copy based on 1:1 Figma CSS tokens
+  // Modal 1 vs Modal 2 copy based on latest Figma update
   const currentTitle = title || (step === 1 ? 'Cancel Appointment' : 'Cancel Appointment?');
-  const currentDescription = description || (
-    step === 1
-      ? 'You will loose this customer if you cancel'
-      : 'Canceling this appointment, you may loose the client trust.'
-  );
-  const currentCancelText = confirmButtonText || 'Cancel';
-  const currentKeepText = discardButtonText || (step === 1 ? 'Keep' : 'Keep');
+  const currentCancelText = confirmButtonText || (step === 2 ? 'Yes, Cancel it.' : 'Cancel');
+  const currentKeepText = discardButtonText || (step === 2 ? 'Don’t cancel' : 'Keep');
 
   const handleCancelClick = useSingleFlight(() => {
     if (!visible) return;
@@ -120,7 +115,17 @@ export const CancelAppointmentWarningModal: React.FC<CancelAppointmentWarningMod
                   <Text style={styles.titleText}>{currentTitle}</Text>
 
                   {/* Subtitle description (14px 400) */}
-                  <Text style={styles.descriptionText}>{currentDescription}</Text>
+                  {description ? (
+                    <Text style={styles.descriptionText}>{description}</Text>
+                  ) : step === 1 ? (
+                    <Text style={styles.descriptionText}>
+                      You will loose this customer if you cancel
+                    </Text>
+                  ) : (
+                    <Text style={styles.descriptionText}>
+                      You have <Text style={styles.descriptionBold}>3</Text> cancellation points per week, if you finish it you&apos;ll be charged <Text style={styles.descriptionBold}>₦30</Text> per cancellation.
+                    </Text>
+                  )}
                 </View>
 
                 {/* ── action buttons: width 268px (Step 1) / 310px (Step 2), height 40px ── */}
@@ -165,10 +170,10 @@ const styles = StyleSheet.create({
   popUpCard: {
     width: 342,
     maxWidth: '100%',
-    height: 232,
+    minHeight: 232,
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
-    padding: 16,
+    padding: 20,
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',
@@ -190,20 +195,20 @@ const styles = StyleSheet.create({
   contentFrame: {
     width: 310,
     maxWidth: '100%',
-    height: 144,
+    minHeight: 144,
     flexDirection: 'column',
     alignItems: 'flex-start',
     gap: 24,
   },
 
-  /* cancel description (310x80px, gap: 16px, 1:1 Figma) */
+  /* cancel description (310px, gap: 12px) */
   cancelDescription: {
     width: 310,
     maxWidth: '100%',
-    height: 80,
+    minHeight: 80,
     flexDirection: 'column',
     alignItems: 'center',
-    gap: 16,
+    gap: 12,
   },
 
   /* Cancel Appointment? (16px SF Pro 510 / DM Sans 500, line-height 24px) */
@@ -225,7 +230,7 @@ const styles = StyleSheet.create({
   descriptionText: {
     width: 310,
     maxWidth: '100%',
-    height: 40,
+    minHeight: 40,
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
     fontWeight: '400',
     fontSize: 14,
@@ -234,6 +239,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: 'rgba(96, 96, 102, 0.96)',
     includeFontPadding: false,
+  },
+  descriptionBold: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_600SemiBold',
+    fontWeight: '600',
+    color: 'rgba(0, 8, 20, 0.96)',
   },
 
   /* action buttons (310x40px, 1:1 Figma) */
