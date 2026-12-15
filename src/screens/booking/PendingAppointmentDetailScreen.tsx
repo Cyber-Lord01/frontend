@@ -22,6 +22,7 @@ import { pendingTimerStore } from '../../utils/pendingTimerStore';
 import { getServiceByIdOrName } from '../../constants/serviceCatalog';
 import { typography } from '../../constants/theme';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
+import { useLiveCatalog } from '../../hooks/useLiveCatalog';
 
 // ── Exact Figma Vector Icons ──
 
@@ -308,7 +309,9 @@ export const PendingAppointmentDetailScreen = () => {
     return pendingTimerStore.getRemainingSeconds(aptKey, 180, targetAppointment?.createdAt);
   });
   const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
+  const [isOptionSheetOpen, setIsOptionSheetOpen] = useState<boolean>(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState<boolean>(false);
+  const { salons: liveSalons } = useLiveCatalog();
 
   useEffect(() => {
     if (!hasAppointment || appointmentState === 'approved') return;
@@ -352,6 +355,12 @@ export const PendingAppointmentDetailScreen = () => {
   const locationAddress = (params.address as string) || targetAppointment?.salonAddress || bookingStore.getSalonAddress() || 'Jabi, lake mall abuja';
   const salonName = (params.salonName as string) || (params.salon as string) || targetAppointment?.salonName || bookingStore.getSalonName() || 'Luminous Lux';
   const salonId = (params.salonId as string) || (targetAppointment as any)?.salonId || bookingStore.getSalonId() || 'salon2';
+  const similarSalonsCount = liveSalons.filter((s) => s.id !== salonId).length;
+
+  const handleBookAlternativeSalons = () => {
+    setIsOptionSheetOpen(false);
+    safeRouter.push('/home/explore' as any);
+  };
 
   // Dynamic Service Image resolution
   const catalogService = getServiceByIdOrName((params.serviceId as string) || bookingStore.getServiceId(), serviceName);
@@ -646,10 +655,14 @@ export const PendingAppointmentDetailScreen = () => {
               <Text style={styles.contactProviderText}>Message</Text>
             </TouchableOpacity>
 
-            {/* Right: Timer Countdown Display (Non-clickable during pending countdown) */}
-            <View style={styles.cancelCountdownButton}>
-              <Text style={styles.cancelCountdownText}>{formattedTimer}</Text>
-            </View>
+            {/* Right: Cancel Button (opens Select Option sheet: Cancel appointment or Book alternative salons) */}
+            <TouchableOpacity
+              style={styles.cancelApprovedButton}
+              activeOpacity={0.8}
+              onPress={() => setIsOptionSheetOpen(true)}
+            >
+              <Text style={styles.cancelApprovedText}>Cancel</Text>
+            </TouchableOpacity>
           </>
         ) : (
           <>
@@ -668,7 +681,7 @@ export const PendingAppointmentDetailScreen = () => {
             <TouchableOpacity
               style={styles.cancelApprovedButton}
               activeOpacity={0.8}
-              onPress={() => setIsCancelModalOpen(true)}
+              onPress={() => setIsOptionSheetOpen(true)}
             >
               <Text style={styles.cancelApprovedText}>Cancel</Text>
             </TouchableOpacity>
@@ -678,7 +691,105 @@ export const PendingAppointmentDetailScreen = () => {
 
       <NativeDockSpacer />
 
-      {/* ── Cancel Booking Pop-up Modal (Figma: Cancel Booking, Discard, Cancel) ── */}
+      {/* ── Select Option Bottom Sheet (1:1 Figma converter tokens: Cancel appointment / Book alternative salons) ── */}
+      <Modal
+        visible={isOptionSheetOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setIsOptionSheetOpen(false)}
+      >
+        <TouchableOpacity
+          style={styles.optionSheetBackdrop}
+          activeOpacity={1}
+          onPress={() => setIsOptionSheetOpen(false)}
+        >
+          <TouchableOpacity
+            activeOpacity={1}
+            style={[styles.optionBottomSheet, { paddingBottom: Math.max(insets.bottom, 24) }]}
+          >
+            {/* Header: Centered "Select option" + Right circular Close X (48x48) */}
+            <View style={styles.optionSheetHeader}>
+              <View style={styles.optionSheetHeaderSpacer} />
+              <Text style={styles.optionSheetTitle}>Select option</Text>
+              <TouchableOpacity
+                style={styles.optionSheetCloseBtn}
+                activeOpacity={0.75}
+                onPress={() => setIsOptionSheetOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close options"
+              >
+                <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+                  <Path
+                    d="M18 6L6 18M6 6L18 18"
+                    stroke="#141B34"
+                    strokeWidth={1.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Svg>
+              </TouchableOpacity>
+            </View>
+
+            {/* Option Cards List (gap: 32px, paddingHorizontal: 16px) */}
+            <View style={styles.optionCardsList}>
+              {/* Option 1: Cancel appointment */}
+              <TouchableOpacity
+                style={styles.optionCard}
+                activeOpacity={0.82}
+                onPress={() => {
+                  setIsOptionSheetOpen(false);
+                  setTimeout(() => setIsCancelModalOpen(true), 180);
+                }}
+              >
+                <View style={styles.optionCardTextCol}>
+                  <Text style={styles.optionCardTitle}>Cancel appointment</Text>
+                  <Text style={styles.optionCardSubtitle}>Free cancellation</Text>
+                </View>
+                <View style={styles.optionCardArrowBtn}>
+                  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+                    <Path
+                      d="M5 12H19M19 12L13 6M19 12L13 18"
+                      stroke="rgba(0, 8, 20, 0.96)"
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </Svg>
+                </View>
+              </TouchableOpacity>
+
+              {/* Option 2: Book alternative salons */}
+              <TouchableOpacity
+                style={styles.optionCard}
+                activeOpacity={0.82}
+                onPress={handleBookAlternativeSalons}
+              >
+                <View style={styles.optionCardTextCol}>
+                  <Text style={styles.optionCardTitle}>Book alternative salons</Text>
+                  <Text style={styles.optionCardSubtitle}>
+                    {similarSalonsCount > 0
+                      ? `${similarSalonsCount} Similar ${similarSalonsCount === 1 ? 'salon' : 'salons'} near you`
+                      : 'Explore similar salons near you'}
+                  </Text>
+                </View>
+                <View style={styles.optionCardArrowBtn}>
+                  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+                    <Path
+                      d="M5 12H19M19 12L13 6M19 12L13 18"
+                      stroke="rgba(0, 8, 20, 0.96)"
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </Svg>
+                </View>
+              </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* ── Cancel Appointment Confirmation Pop-up (1:1 Figma converter tokens) ── */}
       <Modal
         visible={isCancelModalOpen}
         transparent
@@ -687,10 +798,12 @@ export const PendingAppointmentDetailScreen = () => {
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.cancelModalContainer}>
-            <Text style={styles.cancelModalTitle}>Cancel Booking</Text>
-            <Text style={styles.cancelModalSubtitle}>
-              If you cancel your appointment, this booking will be removed
-            </Text>
+            <View style={styles.cancelDescriptionBlock}>
+              <Text style={styles.cancelModalTitle}>Cancel Appointment</Text>
+              <Text style={styles.cancelModalSubtitle}>
+                If cancel the appointment, you will lose all discounts.
+              </Text>
+            </View>
 
             <View style={styles.cancelModalActions}>
               <TouchableOpacity
@@ -698,15 +811,15 @@ export const PendingAppointmentDetailScreen = () => {
                 activeOpacity={0.85}
                 onPress={handleConfirmDiscard}
               >
-                <Text style={styles.modalDiscardText}>Discard</Text>
+                <Text style={styles.modalDiscardText}>Cancel</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={styles.modalDismissButton}
-                activeOpacity={0.7}
+                activeOpacity={0.75}
                 onPress={() => setIsCancelModalOpen(false)}
               >
-                <Text style={styles.modalDismissText}>Cancel</Text>
+                <Text style={styles.modalDismissText}>Keep</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1141,34 +1254,132 @@ const styles = StyleSheet.create({
     color: 'rgba(204, 41, 41, 0.9)',
   },
 
-  // ── Cancel Modal (Figma: Discard / Cancel) ──
+  // ── Select Option Bottom Sheet (1:1 Figma converter tokens) ──
+  optionSheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    justifyContent: 'flex-end',
+  },
+  optionBottomSheet: {
+    width: '100%',
+    minHeight: 370,
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 24,
+    paddingHorizontal: 16,
+  },
+  optionSheetHeader: {
+    width: '100%',
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 32,
+  },
+  optionSheetHeaderSpacer: {
+    width: 48,
+    height: 48,
+  },
+  optionSheetTitle: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '500',
+    fontSize: 20,
+    lineHeight: 28,
+    letterSpacing: 0.2,
+    color: '#000000',
+    textAlign: 'center',
+  },
+  optionSheetCloseBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(248, 249, 250, 0.98)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionCardsList: {
+    width: '100%',
+    gap: 28,
+  },
+  optionCard: {
+    width: '100%',
+    minHeight: 94,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(235, 235, 245, 0.96)',
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 16,
+  },
+  optionCardTextCol: {
+    flex: 1,
+    gap: 8,
+  },
+  optionCardTitle: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '500',
+    fontSize: 20,
+    lineHeight: 28,
+    letterSpacing: 0.2,
+    color: '#000000',
+  },
+  optionCardSubtitle: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
+    fontWeight: '400',
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.4,
+    color: 'rgba(96, 96, 102, 0.96)',
+  },
+  optionCardArrowBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 24,
+    backgroundColor: 'rgba(248, 249, 250, 0.98)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // ── Cancel Appointment Pop-up (1:1 Figma converter tokens) ──
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 8, 20, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
   },
   cancelModalContainer: {
     width: '100%',
-    maxWidth: 326,
-    borderRadius: 24,
+    maxWidth: 328,
+    minHeight: 176,
+    borderRadius: 16,
     backgroundColor: '#FFFFFF',
-    padding: 24,
-    gap: 16,
+    padding: 16,
+    gap: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
     shadowColor: 'rgba(0, 0, 0, 0.15)',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 1,
     shadowRadius: 30,
     elevation: 10,
   },
+  cancelDescriptionBlock: {
+    width: '100%',
+    gap: 8,
+    alignItems: 'center',
+  },
   cancelModalTitle: {
-    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_600SemiBold',
-    fontWeight: '600',
-    fontSize: 18,
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '500',
+    fontSize: 16,
     lineHeight: 24,
-    letterSpacing: 0.2,
-    color: '#000814',
+    letterSpacing: 0.5,
+    color: 'rgba(0, 8, 20, 0.96)',
     textAlign: 'center',
   },
   cancelModalSubtitle: {
@@ -1176,44 +1387,46 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontSize: 14,
     lineHeight: 20,
-    letterSpacing: 0.3,
+    letterSpacing: 0.4,
     color: 'rgba(96, 96, 102, 0.96)',
     textAlign: 'center',
   },
   cancelModalActions: {
+    width: '100%',
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 8,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 16,
   },
   modalDiscardButton: {
     flex: 1,
-    height: 44,
-    borderRadius: 22,
+    height: 48,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: 'rgba(235, 235, 245, 0.96)',
-    backgroundColor: '#FFFFFF',
+    borderColor: 'rgba(192, 192, 204, 0.96)',
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   modalDiscardText: {
     ...typography.button,
-    fontSize: 15,
+    fontSize: 16,
     color: 'rgba(204, 41, 41, 0.9)',
   },
   modalDismissButton: {
     flex: 1,
-    height: 44,
-    borderRadius: 22,
+    height: 48,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(192, 192, 204, 0.96)',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   modalDismissText: {
     ...typography.button,
-    fontSize: 15,
-    color: 'rgba(0, 8, 20, 0.96)',
+    fontSize: 16,
+    color: 'rgba(96, 96, 102, 0.96)',
   },
 });
 
