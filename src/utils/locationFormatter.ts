@@ -11,9 +11,16 @@ const STREET_SEGMENT_RE =
 const STREET_KEYWORD_RE =
   /\b(street|str\.?|road|rd\.?|crescent|crecent|cresent|avenue|ave\.?|close|lane|way|drive|boulevard|expressway|junction|estate|plaza|mall|tower|building|house|hotel|centre|center|floor)\b/i;
 
+function isFctState(raw: string): boolean {
+  return (
+    /federal\s+capital\s+territory/i.test(raw) ||
+    /\bf\.?\s*c\.?\s*t\.?\b/i.test(raw)
+  );
+}
+
 function cleanStateName(raw: string): string {
   let s = raw.trim().replace(/\.+$/, '');
-  if (/abuja\s+federal\s+capital\s+territory/i.test(s) || /federal\s+capital\s+territory/i.test(s) || /\bf\.?\s*c\.?\s*t\.?\b/i.test(s)) {
+  if (isFctState(s)) {
     return 'Abuja';
   }
   // Strip trailing "State" (e.g. "Anambra State" -> "Anambra", "Lagos State" -> "Lagos")
@@ -60,10 +67,11 @@ export function formatDisplayLocation(raw: string | null | undefined): string {
   if (parts.length === 0) return 'Abuja';
 
   const rawState = parts[parts.length - 1];
+  const stateIsFct = isFctState(rawState);
   const state = titleCase(cleanStateName(rawState));
 
   if (parts.length === 1) {
-    return state || 'Abuja';
+    return stateIsFct ? 'Abuja, FCT' : state || 'Abuja';
   }
 
   // Pick the town/district segment right before state, skipping pure street-address segments
@@ -86,6 +94,8 @@ export function formatDisplayLocation(raw: string | null | undefined): string {
   }
 
   if (!town || town.toLowerCase() === state.toLowerCase()) {
+    // Only a street + FCT was given: Abuja is the town, FCT is the state
+    if (stateIsFct) return 'Abuja, FCT';
     return state || 'Abuja';
   }
 

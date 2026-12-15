@@ -4,6 +4,7 @@ import { Heart, MapPin } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import { SafeImage } from './SafeImage';
 import { theme } from '../../constants/theme';
+import { formatDisplayLocation } from '../../utils/locationFormatter';
 
 const GoldStarIcon = ({ size = 20 }: { size?: number }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -22,9 +23,9 @@ export interface HorizontalSeeAllCardProps {
 
 export const HorizontalSeeAllCard = ({ item, onPress, showFavorite }: HorizontalSeeAllCardProps) => {
   // Gracefully handle slightly different data structures
-  const rawLocation = item.providerLocation || item.location || 'Wuse 2, Abuja';
-  const location = rawLocation.includes('Abuja') ? rawLocation : `${rawLocation}, Abuja`;
-  const rating = item.rating !== undefined ? item.rating : 4.8;
+  const rawLocation = item.providerLocation || item.location || '';
+  const location = rawLocation ? formatDisplayLocation(rawLocation) : '';
+  const rating = item.rating !== undefined ? item.rating : 0;
   const price = item.price;
   const title = item.title;
   const image = item.image;
