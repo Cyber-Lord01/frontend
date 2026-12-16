@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
+  ActivityIndicator,
   Animated,
   Dimensions,
   Image,
@@ -98,6 +99,7 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
   const [activeTab, setActiveTab] = useState<'login' | 'create_account'>(initialTab);
   const [pressedRole, setPressedRole] = useState<'business_owner' | 'staff' | null>(null);
   const [activePressCard, setActivePressCard] = useState<'business_owner' | 'staff' | null>(null);
+  const [loadingAction, setLoadingAction] = useState<'login' | 'create_account' | null>(null);
   const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pillAnim = useRef(new Animated.Value(initialTab === 'login' ? 0 : 162)).current;
 
@@ -105,6 +107,7 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
     useCallback(() => {
       setPressedRole(null);
       setActivePressCard(null);
+      setLoadingAction(null);
       return () => {
         if (navTimerRef.current) clearTimeout(navTimerRef.current);
       };
@@ -145,6 +148,16 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
     }, 120);
   };
 
+  const handleBusinessAction = (mode: 'login' | 'create_account') => {
+    if (loadingAction) return;
+    if (navTimerRef.current) clearTimeout(navTimerRef.current);
+    triggerLightHaptic();
+    setLoadingAction(mode);
+    navTimerRef.current = setTimeout(() => {
+      onSelectRole?.('business_owner', mode);
+    }, 450);
+  };
+
   if (businessOwnerOnly) {
     return (
       <View style={styles.webViewportOuter}>
@@ -182,30 +195,40 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
           <View style={styles.businessActionsSection}>
             <TactilePressable
               pressScale={0.97}
-              style={styles.businessPrimaryButton}
-              onPress={() => {
-                triggerLightHaptic();
-                onSelectRole?.('business_owner', 'login');
-              }}
+              style={[
+                styles.businessPrimaryButton,
+                loadingAction === 'login' && { opacity: 0.9 },
+              ]}
+              disabled={loadingAction !== null}
+              onPress={() => handleBusinessAction('login')}
               accessibilityRole="button"
               accessibilityLabel="Sign in"
             >
-              <Text style={styles.businessPrimaryButtonText}>Sign in</Text>
+              {loadingAction === 'login' ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.businessPrimaryButtonText}>Sign in</Text>
+              )}
             </TactilePressable>
 
             <TactilePressable
               pressScale={0.97}
-              style={styles.businessSecondaryButton}
-              onPress={() => {
-                triggerLightHaptic();
-                onSelectRole?.('business_owner', 'create_account');
-              }}
+              style={[
+                styles.businessSecondaryButton,
+                loadingAction === 'create_account' && { opacity: 0.85 },
+              ]}
+              disabled={loadingAction !== null}
+              onPress={() => handleBusinessAction('create_account')}
               accessibilityRole="button"
               accessibilityLabel="Create business account"
             >
-              <Text style={styles.businessSecondaryButtonText}>
-                Create business account
-              </Text>
+              {loadingAction === 'create_account' ? (
+                <ActivityIndicator size="small" color="rgba(0, 8, 20, 0.96)" />
+              ) : (
+                <Text style={styles.businessSecondaryButtonText}>
+                  Create business account
+                </Text>
+              )}
             </TactilePressable>
 
             <TouchableOpacity
