@@ -192,8 +192,13 @@ export const PackageBlockList: React.FC<PackageBlockListProps> = ({
       {/* Package Blocks */}
       {packages.map((pkg, pIndex) => (
         <View key={pkg.id} style={styles.packageBlock}>
-          {/* 1. Package images header */}
-          <Text style={styles.packageImagesLabel}>Package images</Text>
+          {/* 1. Package image header + min/max helper (Figma HERE: package section edited) */}
+          <View style={styles.packageImagesHeader}>
+            <Text style={styles.packageImagesLabel}>Package image</Text>
+            <Text style={styles.fieldSubtitle}>
+              Add a maximum of 6 images of the package you want clients to book and a minimum of 3 images.
+            </Text>
+          </View>
 
           {/* 6 Image Slots (3x2 grid) */}
           <ImageUploadGrid
@@ -225,7 +230,7 @@ export const PackageBlockList: React.FC<PackageBlockListProps> = ({
             }}
           >
             <View style={styles.labelWithInfoRow}>
-              <Text style={styles.fieldLabel}>Package Contents</Text>
+              <Text style={styles.fieldLabel}>What does the package contain?</Text>
               {onOpenGuide && (
                 <TouchableOpacity
                   activeOpacity={0.7}
@@ -245,84 +250,85 @@ export const PackageBlockList: React.FC<PackageBlockListProps> = ({
             >
               <TextInput
                 style={styles.descriptionInput}
-                placeholder="What service will this package feature?"
+                placeholder="What special service does the package contain eg. maintenance"
                 placeholderTextColor="rgba(192, 192, 204, 0.96)"
                 value={pkg.contents}
                 onChangeText={(text) => onUpdatePackage(pkg.id, { contents: text })}
                 onFocus={() => onFocusContents?.(pkg.id, contentsOffsets.current[pkg.id] || 240)}
                 multiline
                 textAlignVertical="top"
-                accessibilityLabel="Package contents"
+                accessibilityLabel="What does the package contain"
               />
             </View>
           </View>
 
-          {/* 3. Package Price & Duration */}
+          {/* 3. Stacked full-width Service price (Figma HERE: package section edited) */}
           <View
+            style={styles.stackedFieldGroup}
             onLayout={(e) => {
               priceOffsets.current[pkg.id] = e.nativeEvent.layout.y;
             }}
           >
-            <Text style={styles.subSectionHeaderLabel}>Package Price & Duration</Text>
-            <View style={styles.twoColumnRow}>
-              {/* Left: Price */}
-              <View style={styles.columnItem}>
-                <Text style={styles.subFieldLabel}>Price</Text>
-                <View
-                  style={[
-                    styles.priceInputField,
-                    errors[`pkg_price_${pkg.id}`] && styles.inputErrorBorder,
-                  ]}
-                >
-                  <View style={styles.currencyPrefixContainer}>
-                    <Text style={styles.currencyPrefixText}>NGN</Text>
-                  </View>
-                  <View style={styles.priceDivider} />
-                  <Text style={styles.nairaSymbol}>₦</Text>
-                  <TextInput
-                    style={styles.priceTextInput}
-                    placeholder="0.00"
-                    placeholderTextColor="rgba(192, 192, 204, 0.96)"
-                    value={pkg.priceRaw ? formatWithCommas(pkg.priceRaw) : ''}
-                    onChangeText={(t) => handlePriceChange(pkg.id, t)}
-                    onFocus={() => onFocusPrice?.(pkg.id, priceOffsets.current[pkg.id] || 440)}
-                    keyboardType="numeric"
-                    multiline={false}
-                    numberOfLines={1}
-                    scrollEnabled={true}
-                    accessibilityLabel="Package price in Naira"
-                  />
-                </View>
+            <Text style={styles.fieldLabel}>Service price</Text>
+            <View
+              style={[
+                styles.priceInputField,
+                errors[`pkg_price_${pkg.id}`] && styles.inputErrorBorder,
+              ]}
+            >
+              <View style={styles.currencyPrefixContainer}>
+                <Text style={styles.currencyPrefixText}>NGN</Text>
               </View>
-
-              {/* Right: Duration */}
-              <View style={styles.columnItem}>
-                <Text style={styles.subFieldLabel}>Service Duration</Text>
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  style={[
-                    styles.dropdownField,
-                    errors[`pkg_duration_${pkg.id}`] && styles.inputErrorBorder,
-                  ]}
-                  onPress={() => {
-                    triggerLightHaptic();
-                    onDurationPress(pkg.id);
-                  }}
-                  accessibilityLabel="Select package duration"
-                  accessibilityRole="button"
-                >
-                  <Text
-                    style={[
-                      styles.dropdownText,
-                      pkg.duration ? styles.filledText : styles.placeholderText,
-                    ]}
-                  >
-                    {pkg.duration || '1:30 hr'}
-                  </Text>
-                  <ArrowDown01Icon size={24} />
-                </TouchableOpacity>
-              </View>
+              <View style={styles.priceDivider} />
+              <Text style={styles.nairaSymbol}>₦</Text>
+              <TextInput
+                style={styles.priceTextInput}
+                placeholder="0.00"
+                placeholderTextColor="rgba(192, 192, 204, 0.96)"
+                value={pkg.priceRaw ? formatWithCommas(pkg.priceRaw) : ''}
+                onChangeText={(t) => handlePriceChange(pkg.id, t)}
+                onFocus={() => onFocusPrice?.(pkg.id, priceOffsets.current[pkg.id] || 440)}
+                keyboardType="numeric"
+                multiline={false}
+                numberOfLines={1}
+                scrollEnabled={true}
+                accessibilityLabel="Service price in Naira"
+              />
             </View>
+            <Text style={styles.fieldSubtitle}>What is the cost of this service?</Text>
+          </View>
+
+          {/* 4. Stacked full-width Service time (Figma HERE: package section edited) */}
+          <View style={styles.stackedFieldGroup}>
+            <Text style={styles.fieldLabel}>Service time</Text>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              style={[
+                styles.dropdownField,
+                !pkg.duration && styles.dropdownFieldInactive,
+                errors[`pkg_duration_${pkg.id}`] && styles.inputErrorBorder,
+              ]}
+              onPress={() => {
+                triggerLightHaptic();
+                onDurationPress(pkg.id);
+              }}
+              accessibilityLabel="Select service time"
+              accessibilityRole="button"
+            >
+              <Text
+                style={[
+                  styles.dropdownText,
+                  pkg.duration ? styles.filledText : styles.placeholderText,
+                ]}
+              >
+                {pkg.duration || '1 hour'}
+              </Text>
+              <ArrowDown01Icon
+                size={24}
+                color={pkg.duration ? 'rgba(0, 8, 20, 0.96)' : 'rgba(192, 192, 204, 0.96)'}
+              />
+            </TouchableOpacity>
+            <Text style={styles.fieldSubtitle}>How long does it take to complete this service?</Text>
           </View>
         </View>
       ))}
@@ -557,6 +563,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     backgroundColor: '#FFFFFF',
+  },
+  dropdownFieldInactive: {
+    borderColor: 'rgba(235, 235, 245, 0.96)',
+  },
+  packageImagesHeader: {
+    gap: 6,
+  },
+  stackedFieldGroup: {
+    gap: 8,
   },
   dropdownText: {
     fontFamily: FONT_REGULAR,

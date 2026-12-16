@@ -495,9 +495,9 @@ export const AddOnsScreen: React.FC = () => {
               )}
             </View>
 
-            {/* 2. Add-ons Name */}
+            {/* 2. Add-ons service name (Figma HERE: add-ons section edited) */}
             <View style={styles.fieldSection}>
-              <Text style={styles.fieldLabelMed}>Add-ons Name</Text>
+              <Text style={styles.fieldLabelMed}>Add-ons service name</Text>
               <TextInput
                 style={styles.inputField}
                 placeholder="E.g. Anti Dandruff"
@@ -505,17 +505,27 @@ export const AddOnsScreen: React.FC = () => {
                 value={firstBlock.name}
                 onChangeText={(text) => updateAddOn(firstBlock.id, { name: text })}
                 onFocus={() => handleFocusField(firstBlock.id, 240)}
-                accessibilityLabel="Add-ons Name"
+                accessibilityLabel="Add-ons service name"
               />
             </View>
 
-            {/* 3. Description (max 50 chars, countdown counter) */}
+            {/* 3. About the add-ons (Figma HERE: add-ons section edited) */}
             <View style={styles.fieldSection}>
-              <Text style={styles.fieldLabelRegular}>Description</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={styles.fieldLabelMed}>About the add-ons</Text>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={handleHeaderHelp}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  accessibilityLabel="About the add-ons help"
+                >
+                  <HelpCircleIcon size={18} color="rgba(192, 192, 204, 0.96)" />
+                </TouchableOpacity>
+              </View>
               <View style={styles.descriptionBox}>
                 <TextInput
                   style={styles.descriptionInput}
-                  placeholder="Write about the add-ons eg. Anti Dandruff"
+                  placeholder="What special service does the package contain eg. maintenance"
                   placeholderTextColor="rgba(192, 192, 204, 0.96)"
                   value={firstBlock.description}
                   onChangeText={(text) => updateAddOn(firstBlock.id, { description: text.slice(0, 50) })}
@@ -523,74 +533,69 @@ export const AddOnsScreen: React.FC = () => {
                   maxLength={50}
                   multiline
                   textAlignVertical="top"
-                  accessibilityLabel="Add-on Description"
+                  accessibilityLabel="About the add-ons"
                 />
                 <Text style={styles.charCounter}>
                   {50 - (firstBlock.description ? firstBlock.description.length : 0)}
                 </Text>
               </View>
-              <Text style={styles.helperText}>Write a few words about this Add-ons</Text>
             </View>
 
-            {/* 4. Price and Duration (Two Columns) */}
+            {/* 4. Stacked full-width Service price (Figma HERE: add-ons section edited) */}
             <View style={styles.fieldSection}>
-              <Text style={styles.subHeadingMed}>Price and duration</Text>
-              <View style={styles.twoColumnRow}>
-                {/* Left: Price */}
-                <View style={styles.columnItem}>
-                  <Text style={styles.fieldLabelMedGrey}>Price</Text>
-                  <View style={styles.priceInputField}>
-                    <View style={styles.currencyPrefixContainer}>
-                      <Text style={styles.currencyPrefixText}>NGN</Text>
-                    </View>
-                    <View style={styles.priceDivider} />
-                    <Text style={styles.nairaSymbol}>₦</Text>
-                    <TextInput
-                      style={styles.priceTextInput}
-                      placeholder="0.00"
-                      placeholderTextColor="rgba(192, 192, 204, 0.96)"
-                      value={firstBlock.priceRaw ? formatWithCommas(firstBlock.priceRaw) : ''}
-                      onChangeText={(t) => handlePriceChange(firstBlock.id, t)}
-                      onFocus={() => handleFocusField(firstBlock.id, 470)}
-                      keyboardType="numeric"
-                      multiline={false}
-                      numberOfLines={1}
-                      scrollEnabled={true}
-                      accessibilityLabel="Add-on Price"
-                    />
-                  </View>
+              <Text style={styles.fieldLabelMed}>Service price</Text>
+              <View style={styles.priceInputField}>
+                <View style={styles.currencyPrefixContainer}>
+                  <Text style={styles.currencyPrefixText}>NGN</Text>
                 </View>
-
-                {/* Right: Duration */}
-                <View style={styles.columnItem}>
-                  <Text style={styles.fieldLabelMedGrey}>Service Duration</Text>
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    style={[
-                      styles.dropdownField,
-                      !firstBlock.duration && styles.dropdownFieldInactive,
-                    ]}
-                    onPress={() => {
-                      triggerLightHaptic();
-                      setActiveDurationTargetId(firstBlock.id);
-                    }}
-                    accessibilityLabel="Add-on Duration"
-                  >
-                    <Text
-                      style={[
-                        styles.dropdownText,
-                        firstBlock.duration ? styles.filledText : styles.placeholderText,
-                      ]}
-                    >
-                      {firstBlock.duration || '1 hr'}
-                    </Text>
-                    <ArrowDown01Icon
-                      size={24}
-                      color={firstBlock.duration ? 'rgba(0, 8, 20, 0.96)' : 'rgba(192, 192, 204, 0.96)'}
-                    />
-                  </TouchableOpacity>
-                </View>
+                <View style={styles.priceDivider} />
+                <Text style={styles.nairaSymbol}>₦</Text>
+                <TextInput
+                  style={styles.priceTextInput}
+                  placeholder="0.00"
+                  placeholderTextColor="rgba(192, 192, 204, 0.96)"
+                  value={firstBlock.priceRaw ? formatWithCommas(firstBlock.priceRaw) : ''}
+                  onChangeText={(t) => handlePriceChange(firstBlock.id, t)}
+                  onFocus={() => handleFocusField(firstBlock.id, 470)}
+                  keyboardType="numeric"
+                  multiline={false}
+                  numberOfLines={1}
+                  scrollEnabled={true}
+                  accessibilityLabel="Service price"
+                />
               </View>
+              <Text style={styles.helperText}>What is the cost of this add-ons?</Text>
+            </View>
+
+            {/* 5. Stacked full-width Service time (Figma HERE: add-ons section edited) */}
+            <View style={styles.fieldSection}>
+              <Text style={styles.fieldLabelMed}>Service time</Text>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={[
+                  styles.dropdownField,
+                  !firstBlock.duration && styles.dropdownFieldInactive,
+                ]}
+                onPress={() => {
+                  triggerLightHaptic();
+                  setActiveDurationTargetId(firstBlock.id);
+                }}
+                accessibilityLabel="Service time"
+              >
+                <Text
+                  style={[
+                    styles.dropdownText,
+                    firstBlock.duration ? styles.filledText : styles.placeholderText,
+                  ]}
+                >
+                  {firstBlock.duration || '1 hour'}
+                </Text>
+                <ArrowDown01Icon
+                  size={24}
+                  color={firstBlock.duration ? 'rgba(0, 8, 20, 0.96)' : 'rgba(192, 192, 204, 0.96)'}
+                />
+              </TouchableOpacity>
+              <Text style={styles.helperText}>How long does it take to complete this service?</Text>
             </View>
           </View>
 
@@ -660,27 +665,37 @@ export const AddOnsScreen: React.FC = () => {
                 )}
               </View>
 
-              {/* Add-ons Name (Extra Block Placeholder: "E.g. Hot towel massage") */}
+              {/* Add-ons service name (Figma HERE: add-ons section edited) */}
               <View style={styles.fieldSection}>
-                <Text style={styles.fieldLabelMed}>Add-ons Name</Text>
+                <Text style={styles.fieldLabelMed}>Add-ons service name</Text>
                 <TextInput
                   style={styles.inputField}
-                  placeholder="E.g. Hot towel massage"
+                  placeholder="E.g. Anti Dandruff"
                   placeholderTextColor="rgba(192, 192, 204, 0.96)"
                   value={block.name}
                   onChangeText={(text) => updateAddOn(block.id, { name: text })}
                   onFocus={() => handleFocusField(block.id, 240)}
-                  accessibilityLabel="Add-ons Name"
+                  accessibilityLabel="Add-ons service name"
                 />
               </View>
 
-              {/* Description (Extra Block Placeholder: "Write about the add-ons eg. After shave hot towel") */}
+              {/* About the add-ons */}
               <View style={styles.fieldSection}>
-                <Text style={styles.fieldLabelRegular}>Description</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={styles.fieldLabelMed}>About the add-ons</Text>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={handleHeaderHelp}
+                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                    accessibilityLabel="About the add-ons help"
+                  >
+                    <HelpCircleIcon size={18} color="rgba(192, 192, 204, 0.96)" />
+                  </TouchableOpacity>
+                </View>
                 <View style={styles.descriptionBox}>
                   <TextInput
                     style={styles.descriptionInput}
-                    placeholder="Write about the add-ons eg. After shave hot towel"
+                    placeholder="What special service does the package contain eg. maintenance"
                     placeholderTextColor="rgba(192, 192, 204, 0.96)"
                     value={block.description}
                     onChangeText={(text) => updateAddOn(block.id, { description: text.slice(0, 50) })}
@@ -688,74 +703,69 @@ export const AddOnsScreen: React.FC = () => {
                     maxLength={50}
                     multiline
                     textAlignVertical="top"
-                    accessibilityLabel="Add-on Description"
+                    accessibilityLabel="About the add-ons"
                   />
                   <Text style={styles.charCounter}>
                     {50 - (block.description ? block.description.length : 0)}
                   </Text>
                 </View>
-                <Text style={styles.helperText}>Write a few words about this Add-ons</Text>
               </View>
 
-              {/* Price and Duration */}
+              {/* Stacked full-width Service price */}
               <View style={styles.fieldSection}>
-                <Text style={styles.subHeadingMed}>Price and duration</Text>
-                <View style={styles.twoColumnRow}>
-                  {/* Left: Price */}
-                  <View style={styles.columnItem}>
-                    <Text style={styles.fieldLabelMedGrey}>Price</Text>
-                    <View style={styles.priceInputField}>
-                      <View style={styles.currencyPrefixContainer}>
-                        <Text style={styles.currencyPrefixText}>NGN</Text>
-                      </View>
-                      <View style={styles.priceDivider} />
-                      <Text style={styles.nairaSymbol}>₦</Text>
-                      <TextInput
-                        style={styles.priceTextInput}
-                        placeholder="0.00"
-                        placeholderTextColor="rgba(192, 192, 204, 0.96)"
-                        value={block.priceRaw ? formatWithCommas(block.priceRaw) : ''}
-                        onChangeText={(t) => handlePriceChange(block.id, t)}
-                        onFocus={() => handleFocusField(block.id, 470)}
-                        keyboardType="numeric"
-                        multiline={false}
-                        numberOfLines={1}
-                        scrollEnabled={true}
-                        accessibilityLabel="Add-on Price"
-                      />
-                    </View>
+                <Text style={styles.fieldLabelMed}>Service price</Text>
+                <View style={styles.priceInputField}>
+                  <View style={styles.currencyPrefixContainer}>
+                    <Text style={styles.currencyPrefixText}>NGN</Text>
                   </View>
-
-                  {/* Right: Duration */}
-                  <View style={styles.columnItem}>
-                    <Text style={styles.fieldLabelMedGrey}>Service Duration</Text>
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      style={[
-                        styles.dropdownField,
-                        !block.duration && styles.dropdownFieldInactive,
-                      ]}
-                      onPress={() => {
-                        triggerLightHaptic();
-                        setActiveDurationTargetId(block.id);
-                      }}
-                      accessibilityLabel="Add-on Duration"
-                    >
-                      <Text
-                        style={[
-                          styles.dropdownText,
-                          block.duration ? styles.filledText : styles.placeholderText,
-                        ]}
-                      >
-                        {block.duration || '1 hr'}
-                      </Text>
-                      <ArrowDown01Icon
-                        size={24}
-                        color={block.duration ? 'rgba(0, 8, 20, 0.96)' : 'rgba(192, 192, 204, 0.96)'}
-                      />
-                    </TouchableOpacity>
-                  </View>
+                  <View style={styles.priceDivider} />
+                  <Text style={styles.nairaSymbol}>₦</Text>
+                  <TextInput
+                    style={styles.priceTextInput}
+                    placeholder="0.00"
+                    placeholderTextColor="rgba(192, 192, 204, 0.96)"
+                    value={block.priceRaw ? formatWithCommas(block.priceRaw) : ''}
+                    onChangeText={(t) => handlePriceChange(block.id, t)}
+                    onFocus={() => handleFocusField(block.id, 470)}
+                    keyboardType="numeric"
+                    multiline={false}
+                    numberOfLines={1}
+                    scrollEnabled={true}
+                    accessibilityLabel="Service price"
+                  />
                 </View>
+                <Text style={styles.helperText}>What is the cost of this add-ons?</Text>
+              </View>
+
+              {/* Stacked full-width Service time */}
+              <View style={styles.fieldSection}>
+                <Text style={styles.fieldLabelMed}>Service time</Text>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  style={[
+                    styles.dropdownField,
+                    !block.duration && styles.dropdownFieldInactive,
+                  ]}
+                  onPress={() => {
+                    triggerLightHaptic();
+                    setActiveDurationTargetId(block.id);
+                  }}
+                  accessibilityLabel="Service time"
+                >
+                  <Text
+                    style={[
+                      styles.dropdownText,
+                      block.duration ? styles.filledText : styles.placeholderText,
+                    ]}
+                  >
+                    {block.duration || '1 hour'}
+                  </Text>
+                  <ArrowDown01Icon
+                    size={24}
+                    color={block.duration ? 'rgba(0, 8, 20, 0.96)' : 'rgba(192, 192, 204, 0.96)'}
+                  />
+                </TouchableOpacity>
+                <Text style={styles.helperText}>How long does it take to complete this service?</Text>
               </View>
             </View>
           ))}
