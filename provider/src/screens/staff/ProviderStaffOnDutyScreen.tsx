@@ -926,6 +926,7 @@ export function ProviderStaffOnDutyScreen({}: ProviderStaffOnDutyScreenProps = {
                             }
                           />
                           <Text
+                            numberOfLines={1}
                             style={[
                               styles.closedChipText,
                               derived.chipLabel === 'Off Duty' && {
@@ -1446,17 +1447,17 @@ const styles = StyleSheet.create({
     color: 'rgba(248, 155, 24, 0.96)',
   },
 
-  /* Chip: Closed (width 82, height 24) */
+  /* Chip: Closed / Off Duty (auto-width so label never wraps onto 2 lines) */
   closedChip: {
-    width: 82,
-    height: 24,
+    alignSelf: 'flex-start',
+    height: 26,
     backgroundColor: 'rgba(229, 229, 229, 0.8)',
     borderRadius: 16,
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   closedChipText: {
     fontFamily: FONT_REGULAR,
