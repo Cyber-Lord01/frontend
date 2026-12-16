@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import {  View, Text, StyleSheet, TouchableOpacity, Animated, Image, SectionList , Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Animated, Image, SectionList, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from 'expo-router';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import { theme } from '../../constants/theme';
-import { MOCK_NOTIFICATIONS } from '../../constants/mockData';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 import { tabSkeletonStore } from '../../utils/tabSkeletonStore';
 import { trendApi, getAuthToken, extractArray } from '../../api/trendApi';
+
+const PUSH_PROMPT_SEEN_KEY = '@trend_customer_push_prompt_seen_v1';
 
 // --- COMPONENTS ---
 const NotificationSkeleton = () => {
@@ -72,7 +74,13 @@ const NotificationItem = ({ item, onPress }: { item: any, onPress: () => void })
 
 const EMPTY_NOTIFICATIONS_IMAGE = require('../../../assets/images/notifications/empty_notifications.png');
 
-const EmptyState = ({ onEnablePush }: { onEnablePush: () => void }) => (
+const EmptyState = ({
+  showPushPrompt,
+  onEnablePush,
+}: {
+  showPushPrompt: boolean;
+  onEnablePush: () => void;
+}) => (
   <View style={styles.emptyContent}>
     <View style={styles.emptyIllustrationWrapper}>
       <Image
@@ -82,11 +90,15 @@ const EmptyState = ({ onEnablePush }: { onEnablePush: () => void }) => (
       />
     </View>
     <Text style={styles.emptyTitle}>No Notification Yet</Text>
-    <Text style={styles.emptySubtitle}>We would notify you when something shows up.</Text>
+    <Text style={styles.emptySubtitle}>
+      Booking confirmations and appointment updates will appear here.
+    </Text>
 
-    <TouchableOpacity style={styles.actionButton} activeOpacity={0.8} onPress={onEnablePush}>
-      <Text style={styles.actionButtonText}>Enable Push Notification</Text>
-    </TouchableOpacity>
+    {showPushPrompt && (
+      <TouchableOpacity style={styles.actionButton} activeOpacity={0.8} onPress={onEnablePush}>
+        <Text style={styles.actionButtonText}>Enable Push Notification</Text>
+      </TouchableOpacity>
+    )}
   </View>
 );
 
@@ -96,9 +108,63 @@ export const NotificationScreen = () => {
   const navigation = useNavigation<any>();
   const [isLoading, setIsLoading] = useState(true);
   const [sections, setSections] = useState<Array<{ title: string; data: any[] }>>([]);
+  const [showPushPrompt, setShowPushPrompt] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const isEmpty = !isLoading && sections.length === 0;
+
+  // Show the "Enable Push Notification" prompt AT MOST ONCE
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const seen = await AsyncStorage.getItem(PUSH_PROMPT_SEEN_KEY);
+        if (!active) return;
+        if (seen === '1') {
+          setShowPushPrompt(false);
+          return;
+        }
+        if (
+          Platform.OS === 'web' &&
+          typeof window !== 'undefined' &&
+          'Notification' in window &&
+          (window.Notification.permission === 'granted' ||
+            window.Notification.permission === 'denied')
+        ) {
+          await AsyncStorage.setItem(PUSH_PROMPT_SEEN_KEY, '1');
+          if (active) setShowPushPrompt(false);
+          return;
+        }
+        setShowPushPrompt(true);
+        // Mark as shown once so it does not keep reappearing on every visit
+        await AsyncStorage.setItem(PUSH_PROMPT_SEEN_KEY, '1');
+      } catch {
+        if (active) setShowPushPrompt(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleEnablePush = useCallback(async () => {
+    setShowPushPrompt(false);
+    try {
+      await AsyncStorage.setItem(PUSH_PROMPT_SEEN_KEY, '1');
+      if (
+        Platform.OS === 'web' &&
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        window.Notification.permission === 'default'
+      ) {
+        await window.Notification.requestPermission();
+      } else {
+        safeRouter.push('/notification-settings' as any);
+      }
+    } catch {
+      // Ignore permission prompt cancellation
+    }
+  }, [safeRouter]);
 
   const hydrateNotifications = useCallback(async () => {
     try {
@@ -107,19 +173,19 @@ export const NotificationScreen = () => {
         setSections([]);
         return;
       }
-      const res = await trendApi.notifications.list();
-      if (!res.ok || !res.data) {
-        setSections([]);
-        return;
-      }
-      const items = extractArray<any>(res.data, ['notifications']);
-      if (items.length === 0) {
-        setSections([]);
-        return;
-      }
-      const mapped = items.map((n: any, idx: number) => ({
+      const [notifRes, bookingsRes] = await Promise.all([
+        trendApi.notifications.list().catch(() => null),
+        trendApi.bookings.list().catch(() => null),
+      ]);
+
+      const notifItems =
+        notifRes?.ok && notifRes?.data
+          ? extractArray<any>(notifRes.data, ['notifications'])
+          : [];
+
+      const mappedNotifs = notifItems.map((n: any, idx: number) => ({
         id: String(n.id || `notif_${idx}`),
-        title: n.title || 'TREND',
+        title: n.title || 'Booking Update',
         content: n.body || n.message || n.content || '',
         time: n.created_at
           ? new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -131,8 +197,53 @@ export const NotificationScreen = () => {
           n.is_read === false ||
           n.read === 0 ||
           n.read === false,
+        fromBackendNotif: true,
       }));
-      setSections([{ title: 'Recent', data: mapped }]);
+
+      // If no backend notification rows yet, derive booking confirmation/status notifications from live bookings
+      let finalItems = mappedNotifs;
+      if (finalItems.length === 0 && bookingsRes?.ok && bookingsRes?.data) {
+        const bookingRows = extractArray<any>(bookingsRes.data, ['bookings', 'appointments']);
+        finalItems = bookingRows.slice(0, 20).map((b: any) => {
+          const status = String(b.status || 'pending').toLowerCase();
+          const svc = b.service_name || 'your appointment';
+          const salon = b.business_name || 'the salon';
+          const when = [b.date, b.start].filter(Boolean).join(' at ');
+          let title = 'Booking Requested';
+          let content = `Your booking for ${svc} at ${salon}${when ? ` (${when})` : ''} is pending confirmation.`;
+          if (status === 'accepted' || status === 'confirmed') {
+            title = 'Booking Confirmed';
+            content = `Your booking for ${svc} at ${salon}${when ? ` on ${when}` : ''} has been confirmed!`;
+          } else if (status === 'in_progress' || status === 'ongoing') {
+            title = 'Appointment Started';
+            content = `Your ${svc} appointment at ${salon} is now in progress.`;
+          } else if (status === 'completed') {
+            title = 'Appointment Completed';
+            content = `Your ${svc} appointment at ${salon} is complete. Thank you for booking with TREND!`;
+          } else if (status === 'cancelled' || status === 'declined') {
+            title = 'Booking Cancelled';
+            content = `Your booking for ${svc} at ${salon} was cancelled.`;
+          }
+          return {
+            id: `booking_notif_${b.id}`,
+            title,
+            content,
+            time: b.updated_at || b.created_at
+              ? new Date(b.updated_at || b.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })
+              : b.date || 'Recent',
+            initials: salon.slice(0, 2).toUpperCase(),
+            image: b.service_image || b.business_logo || null,
+            isUnread: false,
+            fromBackendNotif: false,
+          };
+        });
+      }
+
+      if (finalItems.length === 0) {
+        setSections([]);
+        return;
+      }
+      setSections([{ title: 'Recent', data: finalItems }]);
     } catch {
       setSections([]);
     }
@@ -204,19 +315,9 @@ export const NotificationScreen = () => {
             <NotificationSkeleton />
             <NotificationSkeleton />
           </View>
-          <Text style={styles.infoText}>
-            Stay updated on appointments, promotions, discounts and special offers with push notification.
-          </Text>
-          <TouchableOpacity
-            style={styles.actionButtonFloating}
-            activeOpacity={0.8}
-            onPress={() => safeRouter.push('/notification-settings' as any)}
-          >
-            <Text style={styles.actionButtonText}>Enable Push Notification</Text>
-          </TouchableOpacity>
         </View>
       ) : isEmpty ? (
-        <EmptyState onEnablePush={() => safeRouter.back()} />
+        <EmptyState showPushPrompt={showPushPrompt} onEnablePush={handleEnablePush} />
       ) : (
         <SectionList
           sections={sections}
@@ -233,9 +334,11 @@ export const NotificationScreen = () => {
                     ),
                   }))
                 );
-                getAuthToken()
-                  .then((token) => (token ? trendApi.notifications.markRead(item.id) : null))
-                  .catch(() => {});
+                if (item.fromBackendNotif) {
+                  getAuthToken()
+                    .then((token) => (token ? trendApi.notifications.markRead(item.id) : null))
+                    .catch(() => {});
+                }
                 safeRouter.push({
                   pathname: `/notifications/${item.id}` as any,
                   params: {

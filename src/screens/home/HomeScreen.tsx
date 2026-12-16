@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { 
   View, 
   Text, 
@@ -28,6 +28,7 @@ import { bookingStore } from '../../utils/bookingStore';
 import { parsePrice } from '../../utils/parsePrice';
 import { useNativeDock } from '../../utils/useNativeDock';
 import { useNativeBackExitGuard } from '../../utils/exitAppGuard';
+import { trendApi, getAuthToken, extractArray } from '../../api/trendApi';
 
 import { GridCardList } from '../../components/ui/GridCardList';
 import { HorizontalCardList } from '../../components/ui/HorizontalCardList';
@@ -185,6 +186,43 @@ export const HomeScreen = () => {
   const isLoading = useTabSkeleton('home', 1100);
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
   const [isAuthPromptOpen, setIsAuthPromptOpen] = useState<boolean>(false);
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number>(0);
+
+  const refreshUnreadNotifications = useCallback(async () => {
+    try {
+      if (!profileData.isLoggedIn) {
+        setUnreadNotificationsCount(0);
+        return;
+      }
+      const token = await getAuthToken();
+      if (!token) {
+        setUnreadNotificationsCount(0);
+        return;
+      }
+      const res = await trendApi.notifications.list();
+      if (!res.ok || !res.data) {
+        setUnreadNotificationsCount(0);
+        return;
+      }
+      const items = extractArray<any>(res.data, ['notifications']);
+      const unread = items.filter(
+        (n: any) =>
+          n.is_read === 0 ||
+          n.is_read === false ||
+          n.read === 0 ||
+          n.read === false
+      ).length;
+      setUnreadNotificationsCount(unread);
+    } catch {
+      setUnreadNotificationsCount(0);
+    }
+  }, [profileData.isLoggedIn]);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshUnreadNotifications();
+    }, [refreshUnreadNotifications])
+  );
 
   const scrollY = useRef(new Animated.Value(0)).current;
   const dealCarouselRef = useRef<ScrollView>(null);
@@ -574,7 +612,7 @@ export const HomeScreen = () => {
 
             <TouchableOpacity style={styles.notificationButton} activeOpacity={0.7} onPress={() => safeRouter.push('/notifications')}>
               <BellRing size={20} color={theme.colors.appBackground} strokeWidth={1.5} />
-              <View style={styles.notificationBadge} />
+              {unreadNotificationsCount > 0 && <View style={styles.notificationBadge} />}
             </TouchableOpacity>
           </View>
 

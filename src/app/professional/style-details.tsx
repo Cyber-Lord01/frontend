@@ -411,24 +411,26 @@ export default function SelectedStyleScreen() {
           <ArrowLeft size={24} color="rgba(0, 8, 20, 0.96)" strokeWidth={1.8} />
         </TouchableOpacity>
 
-        {/* Title + Verified Badge */}
+        {/* Title (verified shield hidden app-wide for now, kept intact for later) */}
         <View style={styles.headerTitleRow}>
           <Text style={styles.headerTitleText} numberOfLines={1}>{styleName || salonName}</Text>
-          <View style={styles.verifiedShield}>
-            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-              <Path
-                d="M12 2L3 6V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V6L12 2Z"
-                fill="rgba(26, 130, 255, 0.9)"
-              />
-              <Path
-                d="M9 12L11 14L15 10"
-                stroke="#FFFFFF"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
-          </View>
+          {false && (
+            <View style={styles.verifiedShield}>
+              <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+                <Path
+                  d="M12 2L3 6V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V6L12 2Z"
+                  fill="rgba(26, 130, 255, 0.9)"
+                />
+                <Path
+                  d="M9 12L11 14L15 10"
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </Svg>
+            </View>
+          )}
         </View>
 
         <TouchableOpacity
