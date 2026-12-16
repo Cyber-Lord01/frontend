@@ -105,7 +105,7 @@ export const STAFF_FILTER_OPTIONS: FilterOptionConfig[] = [
 
 export interface DerivedStaffStatus {
   status: StaffCardStatus;
-  chipLabel: 'Busy' | 'Available For work' | 'Lunch Break' | 'Closed' | 'Attending to client';
+  chipLabel: 'Busy' | 'Available For work' | 'Lunch Break' | 'Closed' | 'Off Duty' | 'Attending to client';
   ongoingService?: StaffOngoingAppointment['service'];
 }
 
@@ -149,6 +149,14 @@ export function deriveStaffStatus(
     return {
       status: 'closed',
       chipLabel: 'Closed',
+    };
+  }
+
+  // If the business owner or staff member manually toggled "Off Duty", reflect immediately
+  if (member.isAtWork === false) {
+    return {
+      status: 'closed',
+      chipLabel: 'Off Duty',
     };
   }
 

@@ -291,6 +291,7 @@ export const StaffProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             workHours: remote.workHours ?? existing.workHours ?? null,
             breakHours: remote.breakHours ?? existing.breakHours ?? null,
             workDays: remote.workDays && remote.workDays.length > 0 ? remote.workDays : (existing.workDays ?? []),
+            isAtWork: existing.isAtWork ?? remote.isAtWork,
             portfolio: existing.portfolio ?? remote.portfolio,
           };
         });

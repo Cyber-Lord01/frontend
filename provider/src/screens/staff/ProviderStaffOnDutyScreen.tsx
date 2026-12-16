@@ -497,7 +497,9 @@ export function ProviderStaffOnDutyScreen({}: ProviderStaffOnDutyScreenProps = {
         return `${availableCount} Available staff`;
       case 'all':
       default:
-        return `${availableCount} Available staff, ${busyCount} busy staff`;
+        return closedCount > 0
+          ? `${availableCount} Available staff, ${busyCount} busy staff, ${closedCount} off duty`
+          : `${availableCount} Available staff, ${busyCount} busy staff`;
     }
   }, [hasNoStaff, activeFilter, busyCount, breakCount, closedCount, availableCount]);
 
@@ -907,13 +909,31 @@ export function ProviderStaffOnDutyScreen({}: ProviderStaffOnDutyScreenProps = {
                       )}
 
                       {derived.status === 'closed' && (
-                        <View style={styles.closedChip}>
+                        <View
+                          style={[
+                            styles.closedChip,
+                            derived.chipLabel === 'Off Duty' && {
+                              backgroundColor: 'rgba(255, 241, 241, 0.96)',
+                            },
+                          ]}
+                        >
                           <Home03Icon
                             size={16}
-                            color="rgba(96, 96, 102, 0.96)"
+                            color={
+                              derived.chipLabel === 'Off Duty'
+                                ? 'rgba(204, 41, 41, 0.9)'
+                                : 'rgba(96, 96, 102, 0.96)'
+                            }
                           />
-                          <Text style={styles.closedChipText}>
-                            Closed
+                          <Text
+                            style={[
+                              styles.closedChipText,
+                              derived.chipLabel === 'Off Duty' && {
+                                color: 'rgba(204, 41, 41, 0.9)',
+                              },
+                            ]}
+                          >
+                            {derived.chipLabel || 'Closed'}
                           </Text>
                         </View>
                       )}
