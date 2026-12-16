@@ -10,6 +10,7 @@ import {
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { StaffMember } from '../../hooks/useStaff';
+import { useProviderProfile } from '../../context/ProviderProfileContext';
 import { getServicePricing, formatDurationCompact } from '../../utils/servicePricing';
 import { triggerLightHaptic } from '../../utils/haptics';
 import {
@@ -71,6 +72,7 @@ export const ReviewServiceCard: React.FC<ReviewServiceCardProps> = ({
 }) => {
   const pricing = getServicePricing(price, discount ?? null);
   const compactDuration = formatDurationCompact(duration);
+  const { ownerName, ownerPhoto, ownerRole } = useProviderProfile();
 
   // Discount ribbon is shown only in Review (not in Details screen D1) unless explicitly enabled
   const renderRibbon = showDiscountRibbon !== undefined ? showDiscountRibbon : !readOnly;
@@ -93,9 +95,9 @@ export const ReviewServiceCard: React.FC<ReviewServiceCardProps> = ({
     onRemoveStaffId?.(staffId);
   };
 
-  // In readOnly mode, if there are no staff, omit the Staff sub-section entirely
+  // In readOnly mode, omit Staff sub-section only when there are neither staff nor owner provider
   const shouldRenderStaffSection = readOnly
-    ? staffMembers.length > 0
+    ? staffMembers.length > 0 || providerIsOwner
     : true;
 
   return (
@@ -198,14 +200,46 @@ export const ReviewServiceCard: React.FC<ReviewServiceCardProps> = ({
 
           {/* Staff List */}
           <View style={styles.staffListContainer}>
-            {!readOnly && providerIsOwner ? (
-              // Business Owner fallback note (Review only)
-              <View style={styles.staffCardContainer}>
-                <View style={styles.ownerNoticeCard}>
-                  <Text style={styles.ownerNoticeTitle}>Business Owner</Text>
-                  <Text style={styles.ownerNoticeSubtitle}>
-                    You have selected to provide this service directly.
+            {providerIsOwner && staffMembers.length === 0 ? (
+              // Render Business Owner in the exact same staff card layout (profile photo + name + role)
+              <View
+                style={styles.staffCardContainer}
+                accessible={true}
+                accessibilityLabel={`${ownerName || 'Business Owner'}, ${ownerRole || 'Business Owner'}`}
+              >
+                <View style={styles.imageHolder}>
+                  {ownerPhoto ? (
+                    <Image
+                      source={typeof ownerPhoto === 'string' ? { uri: ownerPhoto } : ownerPhoto}
+                      style={styles.servicePhoto}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={styles.staffAvatarPlaceholder}>
+                      <Svg width={36} height={36} viewBox="0 0 24 24" fill="none">
+                        <Circle cx="12" cy="8" r="4" fill="#98A2B3" />
+                        <Path d="M5 19c0-3.87 3.13-7 7-7s7 3.13 7 7v1H5v-1z" fill="#98A2B3" />
+                      </Svg>
+                    </View>
+                  )}
+                </View>
+
+                <View style={styles.serviceInfoColumn}>
+                  <Text style={styles.serviceName} numberOfLines={1} ellipsizeMode="tail">
+                    {ownerName || 'Business Owner'}
                   </Text>
+                  <View style={styles.staffMetaRow}>
+                    <BriefcaseIcon size={16} />
+                    <Text style={styles.staffMetaText} numberOfLines={1}>
+                      {ownerRole || 'Business Owner'}
+                    </Text>
+                  </View>
+                  <View style={styles.staffMetaRow}>
+                    <BrainExperienceIcon size={16} />
+                    <Text style={styles.staffMetaText} numberOfLines={1}>
+                      Provides this service directly
+                    </Text>
+                  </View>
                 </View>
               </View>
             ) : staffMembers.length > 0 ? (
