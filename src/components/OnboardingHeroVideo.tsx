@@ -10,6 +10,8 @@ export interface OnboardingHeroVideoProps {
   height: number;
   /** Optional style overrides for the outer container. */
   style?: ViewStyle;
+  /** Whether to render the bottom white fade gradient overlay (default true). */
+  showBottomGradient?: boolean;
   /** Optional overlays rendered inside the hero container above the gradient (e.g., brand mark). */
   children?: React.ReactNode;
 }
@@ -21,6 +23,7 @@ export interface OnboardingHeroVideoProps {
 export const OnboardingHeroVideo: React.FC<OnboardingHeroVideoProps> = ({
   height,
   style,
+  showBottomGradient = true,
   children,
 }) => {
   const webVideoRef = useRef<any>(null);
@@ -115,18 +118,20 @@ export const OnboardingHeroVideo: React.FC<OnboardingHeroVideoProps> = ({
         <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000814' }]} />
       )}
 
-      {/* Figma Frame 1000006447 bottom fade (height 110px) */}
-      <LinearGradient
-        colors={[
-          'rgba(255, 255, 255, 0)',
-          'rgba(255, 255, 255, 0.45)',
-          'rgba(255, 255, 255, 0.88)',
-          '#FFFFFF',
-        ]}
-        locations={[0, 0.35, 0.72, 1]}
-        style={styles.gradient}
-        pointerEvents="none"
-      />
+      {/* Bottom fade overlay (optional — omitted on RoleSelectionScreen for full video visibility) */}
+      {showBottomGradient && (
+        <LinearGradient
+          colors={[
+            'rgba(255, 255, 255, 0)',
+            'rgba(255, 255, 255, 0.45)',
+            'rgba(255, 255, 255, 0.88)',
+            '#FFFFFF',
+          ]}
+          locations={[0, 0.35, 0.72, 1]}
+          style={styles.gradient}
+          pointerEvents="none"
+        />
+      )}
 
       {children}
     </View>

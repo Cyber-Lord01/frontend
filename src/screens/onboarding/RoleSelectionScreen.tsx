@@ -40,8 +40,9 @@ export const RoleSelectionScreen: React.FC = () => {
     return () => sub.remove();
   }, [safeRouter]);
 
-  // Figma video frame height: 520px on 844 viewport (~61.6%)
-  const heroHeight = Math.min(screenHeight * 0.58, 500);
+  // Expanded hero video height (~67% of viewport) so the video is crisp and full,
+  // and action buttons sit cleanly lower near the green line.
+  const heroHeight = Math.min(screenHeight * 0.67, 580);
 
   return (
     <WebMobileViewport>
@@ -54,8 +55,8 @@ export const RoleSelectionScreen: React.FC = () => {
           bounces={false}
           showsVerticalScrollIndicator={false}
         >
-          {/* Looping muted hero video with soft bottom blend */}
-          <OnboardingHeroVideo height={heroHeight}>
+          {/* Looping muted hero video without heavy bottom blur */}
+          <OnboardingHeroVideo height={heroHeight} showBottomGradient={false}>
             <View
               style={[
                 styles.brandPill,
@@ -177,14 +178,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
-    paddingTop: 28,
+    paddingTop: 24,
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   actionsStack: {
     width: '100%',
     maxWidth: 358,
-    gap: 44,
+    gap: 20,
     alignItems: 'center',
   },
   primaryButton: {
@@ -237,7 +238,7 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   termsButton: {
-    marginTop: 48,
+    marginTop: 24,
     paddingVertical: 6,
     paddingHorizontal: 12,
   },
