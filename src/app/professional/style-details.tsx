@@ -311,9 +311,15 @@ export default function SelectedStyleScreen() {
     bookingStore.setBasePrice(numericPrice);
     bookingStore.setServiceName(styleName);
     bookingStore.setServiceId(serviceId);
+    if (topSalonImages[0]) {
+      bookingStore.setServiceImage(topSalonImages[0]);
+    }
     bookingStore.setSalonName(salonName);
     bookingStore.setSalonId(salonId);
-    bookingStore.setDuration(duration || '1hr');
+    if (salonLocation) {
+      bookingStore.setSalonAddress(salonLocation);
+    }
+    bookingStore.setDuration(duration || '');
     bookingStore.setRating(rating || 'New');
 
     // Only open Add-Ons modal if this Business Owner actually added add-ons; otherwise skip straight to Appointment Type

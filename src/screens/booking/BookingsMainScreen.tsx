@@ -501,6 +501,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
+    ...(Platform.OS === 'web'
+      ? { maxWidth: 460, width: '100%' as any, alignSelf: 'center' as const }
+      : {}),
   },
 
   // ── Scroll Content ──
@@ -754,6 +757,15 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(235, 235, 245, 0.96)',
     padding: 8,
     gap: 12,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: '0 6px 20px rgba(133, 139, 148, 0.12)' } as any)
+      : {
+          shadowColor: 'rgba(133, 139, 148, 0.2)',
+          shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: 0.16,
+          shadowRadius: 16,
+          elevation: 4,
+        }),
   },
   popularImageContainer: {
     width: 192,

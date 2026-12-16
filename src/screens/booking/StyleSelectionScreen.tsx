@@ -21,44 +21,7 @@ import {
   View,
 } from 'react-native';
 
-const STYLES_DATA = [
-  {
-    id: 's1',
-    name: 'Feet & Fingers',
-    rating: '2.1',
-    image: require('../../../assets/images/profile/14dcc3440340f9f140251ac160473457c89b198c.jpg'),
-  },
-  {
-    id: 's2',
-    name: 'Long Nails',
-    rating: '3.7',
-    image: require('../../../assets/images/profile/30b9a5ab22324bd8357f666111d5584ad2e3c83e.jpg'),
-  },
-  {
-    id: 's3',
-    name: 'Short Feet Nails',
-    rating: '4.5',
-    image: require('../../../assets/images/profile/eb3281d09659fdef5e45647cf5529f61e83190f1.jpg'),
-  },
-  {
-    id: 's4',
-    name: 'Short Nails',
-    rating: '3.1',
-    image: require('../../../assets/images/profile/b4bdda58fe4760cb04cb35cca583a63e04b99e77.jpg'),
-  },
-  {
-    id: 's5',
-    name: 'Average Nails',
-    rating: '4.5',
-    image: require('../../../assets/images/profile/882a99380ae2d750b39f897365bd1d6083664a3b.jpg'),
-  },
-  {
-    id: 's6',
-    name: 'Both Hands',
-    rating: '3.1',
-    image: require('../../../assets/images/profile/ee549b1ea85771de4cd8695943af94f474fedf19.jpg'),
-  },
-];
+const STYLES_DATA: Array<{ id: string; name: string; rating: string; image: any }> = [];
 
 import { getAddOnsForService, ADD_ON_CATALOG } from '../../constants/addOneCatalog';
 

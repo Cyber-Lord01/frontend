@@ -158,9 +158,9 @@ export const SuccessfulBookingDetailScreen = () => {
   const [showReportModal, setShowReportModal] = useState(false);
 
   // Dynamic parameters with fallback to Figma specs
-  const serviceName = (params.name || params.serviceName || params.title || 'Haircut') as string;
-  const price = (params.price || '₦22,700') as string;
-  const duration = (params.duration || '24min') as string;
+  const serviceName = (params.name || params.serviceName || params.title || 'Service') as string;
+  const price = (params.price || '₦0') as string;
+  const duration = (params.duration || '') as string;
   const rating = (params.rating || 'New') as string;
   const bookedDate = (params.date || '') as string;
   const bookedTime = (params.time || '') as string;

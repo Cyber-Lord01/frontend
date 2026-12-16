@@ -159,9 +159,9 @@ export const BookedAppointmentReceiptScreen = () => {
   }, [params.ticketNumber, params.id, activeAppointment, appointments]);
 
   // Dynamic parameters for Primary Service
-  const primaryServiceName = (params.name || params.serviceName || currentAppointment?.serviceName || bookingStore.getServiceName() || 'Acrylic nails') as string;
-  const primaryServicePrice = (params.price || (currentAppointment ? `₦${currentAppointment.basePrice.toLocaleString()}` : (bookingStore.getBasePrice() ? `₦${bookingStore.getBasePrice().toLocaleString()}` : '₦12,000'))) as string;
-  const primaryServiceDuration = (params.duration || (currentAppointment ? '24min' : bookingStore.getDuration()) || '24min') as string;
+  const primaryServiceName = (params.name || params.serviceName || currentAppointment?.serviceName || bookingStore.getServiceName() || 'Service') as string;
+  const primaryServicePrice = (params.price || (currentAppointment ? `₦${currentAppointment.basePrice.toLocaleString()}` : (bookingStore.getBasePrice() ? `₦${bookingStore.getBasePrice().toLocaleString()}` : '₦0'))) as string;
+  const primaryServiceDuration = (params.duration || currentAppointment?.duration || bookingStore.getDuration() || '') as string;
   const primaryServiceRating = (params.rating || (currentAppointment ? (currentAppointment.rating || 'New') : bookingStore.getRating()) || 'New') as string;
 
   // Dynamic Service Image resolution
@@ -176,10 +176,10 @@ export const BookedAppointmentReceiptScreen = () => {
 
   // Specialist resolution for Primary Service
   const specialist = currentAppointment?.specialist || bookingStore.getSelectedSpecialist();
-  const specialistName = (params.specialistName as string) || specialist?.name || 'Bisola Olarewaju';
-  const specialistRole = (params.specialistRole as string) || specialist?.role || 'Nail Artist';
-  const specialistRating = (params.specialistRating as string) || specialist?.rating || '6.1';
-  const specialistDuration = '24min';
+  const specialistName = (params.specialistName as string) || specialist?.name || 'Any Available Specialist';
+  const specialistRole = (params.specialistRole as string) || specialist?.role || 'Specialist';
+  const specialistRating = (params.specialistRating as string) || specialist?.rating || 'New';
+  const specialistDuration = primaryServiceDuration;
   const specialistAvatar = specialist && 'avatarUri' in specialist && specialist.avatarUri
     ? { uri: specialist.avatarUri }
     : specialist && 'image' in specialist && specialist.image
@@ -236,7 +236,7 @@ export const BookedAppointmentReceiptScreen = () => {
           name: ao.name,
           price: `₦${ao.price.toLocaleString()}`,
           rawPrice: ao.price,
-          duration: catalogItem?.duration || '24min',
+          duration: catalogItem?.duration || '',
           rating: String(catalogItem?.rating || 'New'),
           image: catalogItem?.image || null,
           specialist: catalogItem?.specialist
@@ -260,7 +260,7 @@ export const BookedAppointmentReceiptScreen = () => {
           name: ao.name,
           price: `₦${ao.price.toLocaleString()}`,
           rawPrice: ao.price,
-          duration: ao.duration || '24min',
+          duration: ao.duration || '',
           rating: String(ao.rating || 'New'),
           image: ao.image || null,
           specialist: ao.specialist
@@ -280,10 +280,10 @@ export const BookedAppointmentReceiptScreen = () => {
       return [
         {
           id: 'ao_param',
-          name: (params.addOnName as string) || 'Nail Repair',
-          price: (params.addOnPrice as string) || '₦22,700',
-          rawPrice: parsePrice(String(params.addOnPrice), 22700),
-          duration: (params.addOnDuration as string) || '24min',
+          name: (params.addOnName as string) || 'Add-On Service',
+          price: (params.addOnPrice as string) || '₦0',
+          rawPrice: parsePrice(String(params.addOnPrice), 0),
+          duration: (params.addOnDuration as string) || '',
           rating: (params.addOnRating as string) || 'New',
           image: null,
         },
@@ -308,7 +308,7 @@ export const BookedAppointmentReceiptScreen = () => {
     return {
       id: 'spec_addon_default',
       name: 'Bisola Olarewaju',
-      role: 'Nail Artist',
+      role: 'Specialist',
       rating: '4.9',
       image: null,
     };
@@ -734,7 +734,7 @@ export const BookedAppointmentReceiptScreen = () => {
                     <View style={styles.metaRow}>
                       <View style={styles.metaGroup}>
                         <ClockTimeIcon size={18} />
-                        <Text style={styles.metaText}>24min</Text>
+                        <Text style={styles.metaText}>{primaryServiceDuration || '—'}</Text>
                       </View>
                       <View style={styles.metaGroup}>
                         <GoldStarIcon size={16} />
@@ -839,6 +839,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
+    ...(Platform.OS === 'web'
+      ? { maxWidth: 460, width: '100%' as any, alignSelf: 'center' as const }
+      : {}),
   },
 
   // ── Header Row ──

@@ -30,35 +30,7 @@ interface ProductItem {
   isSelected: boolean;
 }
 
-const INITIAL_PRODUCTS: ProductItem[] = [
-  {
-    id: 'prod_dry_wow_classic',
-    name: 'Dry Wow Shampoo',
-    category: 'Dry shampoo',
-    price: 8500,
-    rating: 4.8,
-    image: require('../../../assets/images/products/shampoo_white.png'),
-    isSelected: true,
-  },
-  {
-    id: 'prod_whine',
-    name: 'Whine Shampoo',
-    category: 'Dry shampoo',
-    price: 11900,
-    rating: 4.9,
-    image: require('../../../assets/images/products/shampoo_red.png'),
-    isSelected: false,
-  },
-  {
-    id: 'prod_diamond_black',
-    name: 'Diamond Black Shampoo',
-    category: 'Dry shampoo',
-    price: 20500,
-    rating: 5.0,
-    image: require('../../../assets/images/products/shampoo_black.png'),
-    isSelected: false,
-  },
-];
+const INITIAL_PRODUCTS: ProductItem[] = [];
 
 export const AddOneProductScreen = ({ navigation }: { navigation?: any }) => {
   const safeRouter = useSafeRouter();

@@ -469,6 +469,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
+    ...(Platform.OS === 'web'
+      ? { maxWidth: 460, width: '100%' as any, alignSelf: 'center' as const }
+      : {}),
   },
   header: {
     height: 56,

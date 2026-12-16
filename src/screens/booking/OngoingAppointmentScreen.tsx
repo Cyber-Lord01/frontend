@@ -189,15 +189,15 @@ export const OngoingAppointmentScreen = () => {
   }
 
   // Dynamic Parameters with fallback to live active appointment or Figma defaults
-  const serviceName = (params.name as string) || (params.serviceName as string) || targetAppointment?.serviceName || bookingStore.getServiceName() || 'Acrylic nails';
-  const price = (params.price as string) || (targetAppointment ? `₦${targetAppointment.totalPrice.toLocaleString()}` : `₦${(bookingStore.getFinalTotal() || 12000).toLocaleString()}`);
-  const duration = (params.duration as string) || targetAppointment?.duration || bookingStore.getDuration() || '24min';
+  const serviceName = (params.name as string) || (params.serviceName as string) || targetAppointment?.serviceName || bookingStore.getServiceName() || 'Service';
+  const price = (params.price as string) || (targetAppointment ? `₦${targetAppointment.totalPrice.toLocaleString()}` : `₦${(bookingStore.getFinalTotal() || 0).toLocaleString()}`);
+  const duration = (params.duration as string) || targetAppointment?.duration || bookingStore.getDuration() || '';
   const rating = (params.rating as string) || targetAppointment?.rating || bookingStore.getRating() || 'New';
   const appointmentType = (params.appointmentType as string) || (targetAppointment ? 'In-Person' : bookingStore.getAppointmentType() || 'In-Person');
-  const ticketNumber = (params.ticketNumber as string) || targetAppointment?.ticketNumber || '#740375';
-  const bookedDate = (params.date as string) || (params.bookedDay as string) || targetAppointment?.date || bookingStore.getAppointmentDate() || 'Wednesday, Oct 24';
-  const bookedTime = (params.time as string) || (params.bookedTime as string) || targetAppointment?.time || bookingStore.getAppointmentTime() || '10:00 AM';
-  const locationAddress = (params.address as string) || targetAppointment?.salonAddress || bookingStore.getSalonAddress() || 'Jabi, lake mall abuja';
+  const ticketNumber = (params.ticketNumber as string) || targetAppointment?.ticketNumber || '';
+  const bookedDate = (params.date as string) || (params.bookedDay as string) || targetAppointment?.date || bookingStore.getAppointmentDate() || '';
+  const bookedTime = (params.time as string) || (params.bookedTime as string) || targetAppointment?.time || bookingStore.getAppointmentTime() || '';
+  const locationAddress = (params.address as string) || targetAppointment?.salonAddress || bookingStore.getSalonAddress() || '';
 
   // Dynamic Service Image resolution
   const catalogService = getServiceByIdOrName((params.serviceId as string) || bookingStore.getServiceId(), serviceName);

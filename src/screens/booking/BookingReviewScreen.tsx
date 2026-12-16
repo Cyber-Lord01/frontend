@@ -58,15 +58,15 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
     (params.serviceName as string) ||
     (params.name as string) ||
     bookingStore.getServiceName() ||
-    'Acrylic nails';
+    'Service';
 
   const baseServicePrice =
     params.price
-      ? parsePrice(String(params.price), bookingStore.getBasePrice() || 12000)
-      : bookingStore.getBasePrice() || 12000;
+      ? parsePrice(String(params.price), bookingStore.getBasePrice() || 0)
+      : bookingStore.getBasePrice() || 0;
 
   const baseServiceDuration =
-    (params.duration as string) || bookingStore.getDuration() || '24min';
+    (params.duration as string) || bookingStore.getDuration() || '';
 
   const baseServiceRating =
     (params.rating as string) || bookingStore.getRating() || 'New';
@@ -582,7 +582,7 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
                       <View style={styles.metaRow}>
                         <View style={styles.metaItem}>
                           <Clock size={16} color="rgba(96, 96, 102, 0.96)" strokeWidth={1.5} />
-                          <Text style={styles.metaText}>{item.duration || '24min'}</Text>
+                          <Text style={styles.metaText}>{item.duration || ''}</Text>
                         </View>
                         <View style={styles.metaItem}>
                           <Star size={16} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" style={styles.starIcon} strokeWidth={1.5} />
@@ -898,6 +898,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
+    ...(Platform.OS === 'web'
+      ? { maxWidth: 460, width: '100%' as any, alignSelf: 'center' as const }
+      : {}),
   },
   headerRow: {
     height: 52,
