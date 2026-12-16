@@ -342,8 +342,8 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
           image: specialistImage,
         }
       : {
-          id: 'any_available',
-          name: 'Any Available Specialist',
+          id: 'owner_default',
+          name: bookingStore.getSalonName() || 'Business Owner',
           role: 'Assigned on arrival',
           rating: 'New',
         };
@@ -447,6 +447,7 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const isMockStaffId =
           !rawSpecId ||
           rawSpecId === 'any_available' ||
+          rawSpecId.startsWith('owner_') ||
           /^(sp-|s\d+|spec_)/i.test(rawSpecId);
         const rawType = (bookingStore.getAppointmentType() || '').toLowerCase();
         const res = await trendApi.bookings.create({

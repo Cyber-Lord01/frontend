@@ -412,7 +412,7 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
                     </View>
 
                     <View style={styles.specialistInfo}>
-                      <Text style={styles.specialistName}>{spec.name || 'Any Available Specialist'}</Text>
+                      <Text style={styles.specialistName}>{spec.name || bookingStore.getSalonName() || 'Business Owner'}</Text>
                       <Text style={styles.specialistRole}>{spec.role || 'Specialist'}</Text>
                       <View style={styles.metaRow}>
                         <View style={styles.metaItem}>
@@ -467,7 +467,7 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
                   </View>
 
                   <View style={styles.specialistInfo}>
-                    <Text style={styles.specialistName}>{selectedSpecialist?.name || 'Any Available Specialist'}</Text>
+                    <Text style={styles.specialistName}>{selectedSpecialist?.name || bookingStore.getSalonName() || 'Business Owner'}</Text>
                     <Text style={styles.specialistRole}>{selectedSpecialist?.role || 'Specialist'}</Text>
                     <View style={styles.metaRow}>
                       <View style={styles.metaItem}>
@@ -668,7 +668,7 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
                     </View>
 
                     <View style={styles.specialistInfo}>
-                      <Text style={styles.specialistName}>{addOnSpecialist?.name || 'Any Available Specialist'}</Text>
+                      <Text style={styles.specialistName}>{addOnSpecialist?.name || bookingStore.getSalonName() || 'Business Owner'}</Text>
                       <Text style={styles.specialistRole}>{addOnSpecialist?.role || 'Specialist'}</Text>
                       <View style={styles.metaRow}>
                         <View style={styles.metaItem}>

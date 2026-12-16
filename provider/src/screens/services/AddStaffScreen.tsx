@@ -228,11 +228,14 @@ export const AddStaffScreen: React.FC = () => {
     triggerLightHaptic();
     setIsLoading(true);
 
-    // Mock network loading delay per Figma note ("the page will load")
-    // TODO (Backend): Replace with real API dispatch
+    // Load briefly, reset the wizard draft, and redirect cleanly to Staff Management
+    // so pressing Back from Staff Management returns to the Dashboard to restart the process.
     setTimeout(() => {
       setIsLoading(false);
-      // Replace route so AddStaffScreen is not left in back-stack
+      resetDraft();
+      if (safeRouter.canDismiss()) {
+        safeRouter.dismissAll();
+      }
       safeRouter.replace('/staffs' as any);
     }, 800);
   };

@@ -79,37 +79,89 @@ export const SpecialistSelectionScreen: React.FC<SpecialistSelectionScreenProps>
   const [liveSpecialists, setLiveSpecialists] = useState<SpecialistItem[]>([]);
   const [specialistsLoaded, setSpecialistsLoaded] = useState<boolean>(false);
 
-  // Fetch real salon staff from backend for the selected service
+  // Fetch real salon staff from backend for the selected service.
+  // When the business owner has no staff ("I don't have staff"), show the Business Owner's actual name & photo.
   const activeServiceId = (params?.serviceId as string) || bookingStore.getServiceId() || '';
+  const activeSalonId = (params?.salonId as string) || bookingStore.getSalonId() || '';
   const activeSalonName = (params?.salonName as string) || bookingStore.getSalonName() || 'Salon';
   useEffect(() => {
     let active = true;
     setSpecialistsLoaded(false);
-    if (!activeServiceId) {
-      setLiveSpecialists([]);
-      setSpecialistsLoaded(true);
-      return;
-    }
     (async () => {
       try {
-        const res = await trendApi.services.getSpecialists(activeServiceId);
-        if (!active) return;
-        if (res.ok && res.data) {
-          const rows = extractArray<any>(res.data, ['specialists', 'staff']);
-          const mapped: SpecialistItem[] = rows.map((row: any) => ({
-            id: String(row.id),
-            name: String(row.name || 'Specialist'),
-            role: String(row.title || 'Specialist'),
-            rating: row.rating !== null && row.rating !== undefined ? String(row.rating) : 'New',
-            reviews: Number(row.reviews_count || 0),
-            image: row.image || '',
-          }));
-          setLiveSpecialists(mapped);
-        } else {
-          setLiveSpecialists([]);
+        let mapped: SpecialistItem[] = [];
+        if (activeServiceId) {
+          const res = await trendApi.services.getSpecialists(activeServiceId);
+          if (!active) return;
+          if (res.ok && res.data) {
+            const rows = extractArray<any>(res.data, ['specialists', 'staff']);
+            mapped = rows.map((row: any) => ({
+              id: String(row.id),
+              name: String(row.name || activeSalonName),
+              role: String(row.title || 'Specialist'),
+              rating: row.rating !== null && row.rating !== undefined ? String(row.rating) : 'New',
+              reviews: Number(row.reviews_count || 0),
+              image: row.image || '',
+            }));
+          }
         }
+
+        // If salon has 0 added staff ("I don't have staff"), fetch the Business Owner's real name & photo
+        if (mapped.length === 0) {
+          let resolvedSalonId = activeSalonId;
+          if (!resolvedSalonId && activeServiceId) {
+            const svcRes = await trendApi.services.getById(activeServiceId).catch(() => null);
+            const svc = svcRes?.ok ? (svcRes.data?.service || svcRes.data) : null;
+            if (svc?.business_id) resolvedSalonId = String(svc.business_id);
+          }
+
+          let ownerName = activeSalonName;
+          let ownerImage = '';
+          let ownerId = 'owner_default';
+          let ownerRating = 'New';
+          let ownerReviews = 0;
+
+          if (resolvedSalonId) {
+            const bizRes = await trendApi.businesses.getById(resolvedSalonId).catch(() => null);
+            if (!active) return;
+            const biz = bizRes?.ok ? (bizRes.data?.business || bizRes.data) : null;
+            if (biz) {
+              ownerName = String(biz.owner_name || biz.name || activeSalonName).trim();
+              ownerImage = biz.owner_image || biz.logo || '';
+              ownerId = biz.owner_id ? `owner_${biz.owner_id}` : `owner_${resolvedSalonId}`;
+              if (biz.rating !== null && biz.rating !== undefined && Number(biz.rating) > 0) {
+                ownerRating = String(Number(biz.rating).toFixed(1));
+              }
+              ownerReviews = Number(biz.reviews_count || 0);
+            }
+          }
+
+          mapped = [
+            {
+              id: ownerId,
+              name: ownerName,
+              role: 'Business Owner',
+              rating: ownerRating,
+              reviews: ownerReviews,
+              image: ownerImage,
+            },
+          ];
+        }
+
+        if (active) setLiveSpecialists(mapped);
       } catch {
-        if (active) setLiveSpecialists([]);
+        if (active) {
+          setLiveSpecialists([
+            {
+              id: 'owner_default',
+              name: activeSalonName,
+              role: 'Business Owner',
+              rating: 'New',
+              reviews: 0,
+              image: '',
+            },
+          ]);
+        }
       } finally {
         if (active) setSpecialistsLoaded(true);
       }
@@ -117,31 +169,21 @@ export const SpecialistSelectionScreen: React.FC<SpecialistSelectionScreenProps>
     return () => {
       active = false;
     };
-  }, [activeServiceId]);
+  }, [activeServiceId, activeSalonId, activeSalonName]);
 
-  const anySpecialistFallback = useMemo<SpecialistItem[]>(
-    () => [
-      {
-        id: 'any_available',
-        name: 'Any Available Specialist',
-        role: `${activeSalonName} • Assigned on arrival`,
-        rating: 'New',
-        reviews: 0,
-        image: '',
-      },
-    ],
-    [activeSalonName]
-  );
+  const availableSpecialists = specialistsLoaded ? liveSpecialists : [];
 
-  const availableSpecialists =
-    liveSpecialists.length > 0 ? liveSpecialists : specialistsLoaded ? anySpecialistFallback : [];
-
-  // Auto-select "Any Available Specialist" when the salon has 0 added staff so customer can book smoothly
+  // Auto-select the Business Owner when the salon has no separate staff so customer can book smoothly
   useEffect(() => {
-    if (specialistsLoaded && liveSpecialists.length === 0 && selectedSpecialistIds.length === 0) {
-      setSelectedSpecialistIds(['any_available']);
+    if (
+      specialistsLoaded &&
+      liveSpecialists.length === 1 &&
+      liveSpecialists[0].id.startsWith('owner_') &&
+      selectedSpecialistIds.length === 0
+    ) {
+      setSelectedSpecialistIds([liveSpecialists[0].id]);
     }
-  }, [specialistsLoaded, liveSpecialists.length, selectedSpecialistIds.length]);
+  }, [specialistsLoaded, liveSpecialists, selectedSpecialistIds.length]);
 
   // When navigating to this screen fresh or starting a new booking, ensure it starts clean in empty state
   useFocusEffect(

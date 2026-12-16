@@ -176,7 +176,7 @@ export const BookedAppointmentReceiptScreen = () => {
 
   // Specialist resolution for Primary Service
   const specialist = currentAppointment?.specialist || bookingStore.getSelectedSpecialist();
-  const specialistName = (params.specialistName as string) || specialist?.name || 'Any Available Specialist';
+  const specialistName = (params.specialistName as string) || specialist?.name || bookingStore.getSalonName() || 'Business Owner';
   const specialistRole = (params.specialistRole as string) || specialist?.role || 'Specialist';
   const specialistRating = (params.specialistRating as string) || specialist?.rating || 'New';
   const specialistDuration = primaryServiceDuration;
