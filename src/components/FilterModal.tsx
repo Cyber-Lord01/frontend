@@ -149,7 +149,8 @@ const RateAmenityIcon = ({ color }: { color: string }) => (
 );
 
 // ── Verified Blue Badge (Figma: 16x16, accent background with white check) ──
-const VerifiedBadge = () => (
+const VerifiedBadge = () => null;
+const _DisabledVerifiedBadge = () => (
   <View style={styles.verifiedBadge}>
     <Check size={10} color="#FFFFFF" strokeWidth={3} />
   </View>
@@ -883,58 +884,60 @@ export const FilterModal: React.FC<FilterModalProps> = ({
 
             <View style={styles.divider} />
 
-            {/* ── 2. Verification Section (Figma: filter by standard) ── */}
-            <View style={styles.sectionContainer}>
-              <Text style={styles.sectionTitle}>Verification</Text>
-              <View style={[styles.optionsList, { gap: 16 }]}>
-                {/* Verified Location */}
-                <TouchableOpacity
-                  style={styles.optionRow}
-                  activeOpacity={0.7}
-                  onPress={() =>
-                    setVerification(verification === 'verified' ? 'all' : 'verified')
-                  }
-                >
-                  <View style={styles.optionLabelRow}>
-                    <Text style={styles.optionLabel}>Verified Location</Text>
-                    <VerifiedBadge />
-                  </View>
-                  <View
-                    style={[
-                      styles.radioCircle,
-                      verification === 'verified' && styles.radioCircleSelected,
-                    ]}
+            {/* ── 2. Verification Section (hidden for now, kept intact for later) ── */}
+            {false && (
+              <View style={styles.sectionContainer}>
+                <Text style={styles.sectionTitle}>Verification</Text>
+                <View style={[styles.optionsList, { gap: 16 }]}>
+                  {/* Verified Location */}
+                  <TouchableOpacity
+                    style={styles.optionRow}
+                    activeOpacity={0.7}
+                    onPress={() =>
+                      setVerification(verification === 'verified' ? 'all' : 'verified')
+                    }
                   >
-                    {verification === 'verified' && (
-                      <Check size={14} color="#FFFFFF" strokeWidth={3} />
-                    )}
-                  </View>
-                </TouchableOpacity>
+                    <View style={styles.optionLabelRow}>
+                      <Text style={styles.optionLabel}>Verified Location</Text>
+                      <VerifiedBadge />
+                    </View>
+                    <View
+                      style={[
+                        styles.radioCircle,
+                        verification === 'verified' && styles.radioCircleSelected,
+                      ]}
+                    >
+                      {verification === 'verified' && (
+                        <Check size={14} color="#FFFFFF" strokeWidth={3} />
+                      )}
+                    </View>
+                  </TouchableOpacity>
 
-                {/* Non Verified Location */}
-                <TouchableOpacity
-                  style={styles.optionRow}
-                  activeOpacity={0.7}
-                  onPress={() =>
-                    setVerification(
-                      verification === 'non-verified' ? 'all' : 'non-verified'
-                    )
-                  }
-                >
-                  <Text style={styles.optionLabel}>Non Verified Location</Text>
-                  <View
-                    style={[
-                      styles.radioCircle,
-                      verification === 'non-verified' && styles.radioCircleSelected,
-                    ]}
+                  {/* Non Verified Location */}
+                  <TouchableOpacity
+                    style={styles.optionRow}
+                    activeOpacity={0.7}
+                    onPress={() =>
+                      setVerification(
+                        verification === 'non-verified' ? 'all' : 'non-verified'
+                      )
+                    }
                   >
-                    {verification === 'non-verified' && (
-                      <Check size={14} color="#FFFFFF" strokeWidth={3} />
-                    )}
-                  </View>
-                </TouchableOpacity>
+                    <Text style={styles.optionLabel}>Non Verified Location</Text>
+                    <View
+                      style={[
+                        styles.radioCircle,
+                        verification === 'non-verified' && styles.radioCircleSelected,
+                      ]}
+                    >
+                      {verification === 'non-verified' && (
+                        <Check size={14} color="#FFFFFF" strokeWidth={3} />
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                </View>
               </View>
-            </View>
+            )}
 
             <View style={styles.divider} />
 

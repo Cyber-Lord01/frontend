@@ -40,6 +40,8 @@ function Cancel01Icon({ size = 24, color = '#141B34' }: { size?: number; color?:
 }
 
 function CheckmarkBadge02Icon({ size = 20 }: { size?: number }) {
+  // Verification badges hidden for now (kept intact for later)
+  return null;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path

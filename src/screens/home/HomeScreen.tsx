@@ -541,9 +541,12 @@ export const HomeScreen = () => {
                       } 
                       style={styles.avatar} 
                     />
-                    <View style={styles.verifiedBadge}>
-                      <Check size={10} color="#FFFFFF" strokeWidth={3} />
-                    </View>
+                    {/* Verification badge hidden for now (kept intact for later) */}
+                    {false && (
+                      <View style={styles.verifiedBadge}>
+                        <Check size={10} color="#FFFFFF" strokeWidth={3} />
+                      </View>
+                    )}
                   </>
                 ) : (
                   <View style={[styles.avatar, styles.guestAvatar]}>

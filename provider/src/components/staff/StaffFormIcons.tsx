@@ -334,11 +334,15 @@ export function ShieldCheckOutlineIcon({
  * 1:1 Figma Blue Verified Badge Icon (20x20 / 24x24)
  * Filled shield with white checkmark matching D2 & banner illustration
  */
+// Feature flag: verification icons hidden app-wide for now (kept intact for later)
+const SHOW_VERIFICATION_ICONS = false;
+
 export function BlueVerifiedBadgeIcon({
   size = 20,
 }: {
   size?: number;
 }) {
+  if (!SHOW_VERIFICATION_ICONS) return null;
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
       <Path

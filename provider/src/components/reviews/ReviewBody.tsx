@@ -22,7 +22,11 @@ const FONT_REGULAR = Platform.select({
 /**
  * 20x20 Client Blue Circular Checkmark Badge
  */
+// Feature flag: verification icons hidden app-wide for now (kept intact for later)
+const SHOW_VERIFICATION_ICONS = false;
+
 export function ClientVerifiedBadge({ size = 20 }: { size?: number }) {
+  if (!SHOW_VERIFICATION_ICONS) return null;
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
       <Circle cx="10" cy="10" r="10" fill="rgba(26, 130, 255, 0.9)" />
@@ -41,6 +45,7 @@ export function ClientVerifiedBadge({ size = 20 }: { size?: number }) {
  * 20x20 Business Blue Shield-Check Badge
  */
 export function BusinessVerifiedBadge({ size = 20 }: { size?: number }) {
+  if (!SHOW_VERIFICATION_ICONS) return null;
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
       <Path

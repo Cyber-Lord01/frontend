@@ -183,7 +183,7 @@ const SalonCardItem: React.FC<SalonCardItemProps> = ({
         <View style={styles.shopHeaderRow}>
           <View style={styles.shopNameAndBadge}>
             <Text style={styles.shopName}>{salon.name}</Text>
-            {salon.isVerified && (
+            {false && salon.isVerified && (
               <CheckCircle2 size={16} color="#1A82FF" fill="#E6F2FF" />
             )}
           </View>

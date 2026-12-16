@@ -46,7 +46,8 @@ import { useUserGeo } from '../../hooks/useUserGeo';
 const { width, height } = Dimensions.get('window');
 
 // ── Verified Blue Shield Check Badge (1:1 Figma: 20x20) ──
-const VerifiedShieldIcon = ({ size = 20 }: { size?: number }) => (
+const VerifiedShieldIcon = ({ size = 20 }: { size?: number }) => null;
+const _DisabledVerifiedShieldIcon = ({ size = 20 }: { size?: number }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M12 2L4 5V11C4 16.52 7.41 21.62 12 22.95C16.59 21.62 20 16.52 20 11V5L12 2Z"

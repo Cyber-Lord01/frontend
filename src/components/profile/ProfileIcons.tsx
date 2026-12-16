@@ -290,6 +290,8 @@ export function StatCalendarIcon({ size = 20, color = '#141B34' }: { size?: numb
 
 // Exact Figma Vector: Verified Checkmark Badge (for Avatar & Subscription)
 export function VerifiedCheckmarkBadge({ size = 24 }: { size?: number }) {
+  // Verification badges hidden app-wide for now (kept intact for later)
+  return null;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path

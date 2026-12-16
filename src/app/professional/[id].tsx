@@ -182,9 +182,12 @@ export default function ProfessionalProfileScreen() {
                       </Text>
                     </View>
                   )}
-                  <View style={styles.badgeContainer}>
-                    <BadgeCheck size={18} color="#FFFFFF" fill="rgba(26, 130, 255, 0.9)" />
-                  </View>
+                  {/* Verification badge hidden for now (kept intact for later) */}
+                  {false && (
+                    <View style={styles.badgeContainer}>
+                      <BadgeCheck size={18} color="#FFFFFF" fill="rgba(26, 130, 255, 0.9)" />
+                    </View>
+                  )}
                 </View>
                 <View style={styles.nameContainer}>
                   <Text style={styles.profileName}>{profileName}</Text>
@@ -253,10 +256,13 @@ export default function ProfessionalProfileScreen() {
               <RecommendIcon size={24} />
               <Text style={styles.specText}>{profile.recommendations} Recommendation</Text>
             </View>
-            <View style={styles.specRow}>
-              <VerifiedBadgeIcon size={24} />
-              <Text style={styles.specText}>Verified by {profile.verifiedBy}</Text>
-            </View>
+            {/* Verification row hidden for now (kept intact for later) */}
+            {false && (
+              <View style={styles.specRow}>
+                <VerifiedBadgeIcon size={24} />
+                <Text style={styles.specText}>Verified by {profile.verifiedBy}</Text>
+              </View>
+            )}
           </View>
 
           {/* ── Portfolio Section (Figma: 3x2 Grid, gap: 24px, rowGap: 32px) ── */}

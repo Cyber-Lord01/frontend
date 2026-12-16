@@ -20,7 +20,11 @@ import {
   useStaffStore,
   deleteStaffPhotos,
 } from '../../context/StaffContext';
+import { trendApi, extractArray } from '../../api/trendApi';
 import { STAFF_DETAIL_SKELETON_MS } from '../../constants/staff.config';
+
+// Feature flag: verification badges & banners hidden for now (kept intact for future rollout)
+const SHOW_VERIFICATION_UI = false;
 import { triggerLightHaptic } from '../../utils/haptics';
 
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
@@ -121,6 +125,44 @@ export const StaffDetailScreen: React.FC = () => {
   const [isWorkDaysSheetVisible, setIsWorkDaysSheetVisible] = useState(false);
   const [isBreakHoursSheetVisible, setIsBreakHoursSheetVisible] = useState(false);
   const [isRemoveDialogOpen, setIsRemoveDialogOpen] = useState(false);
+  const [liveLoginCode, setLiveLoginCode] = useState<string>(staffMember?.loginCode || '');
+
+  // Ensure the real backend login_code is always loaded for this staff member (never hardcoded '1234')
+  useEffect(() => {
+    let active = true;
+    if (!staffMember?.id) return;
+    if (staffMember.loginCode) {
+      setLiveLoginCode(staffMember.loginCode);
+      return;
+    }
+    (async () => {
+      try {
+        const listRes = await trendApi.business.listStaff();
+        if (!active) return;
+        let resolvedCode = '';
+        if (listRes.ok && listRes.data) {
+          const rows = extractArray<any>(listRes.data, ['staff', 'members']);
+          const match = rows.find((r: any) => String(r.id) === String(staffMember.id));
+          resolvedCode = String(match?.login_code || match?.code || '').trim();
+        }
+        if (!resolvedCode) {
+          const regenRes = await trendApi.business.regenerateStaffCode(staffMember.id);
+          if (active && regenRes.ok && regenRes.data) {
+            resolvedCode = String(regenRes.data.login_code || regenRes.data.code || '').trim();
+          }
+        }
+        if (active && resolvedCode) {
+          setLiveLoginCode(resolvedCode);
+          updateStaff(staffMember.id, { loginCode: resolvedCode });
+        }
+      } catch {
+        // Keep current state gracefully
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [staffMember?.id, staffMember?.loginCode, updateStaff]);
 
   // Navigation handlers
   const handleBack = useCallback(() => {
@@ -229,7 +271,7 @@ export const StaffDetailScreen: React.FC = () => {
           <View style={styles.headerButton} />
         </View>
 
-        <StaffDetailSkeleton />
+        <StaffDetailSkeleton isVerified={!SHOW_VERIFICATION_UI || Boolean(staffMember?.isVerified)} />
         <NativeDockSpacer backgroundColor="#FFFFFF" />
       </SafeAreaView>
     );
@@ -277,9 +319,9 @@ export const StaffDetailScreen: React.FC = () => {
   }
 
   const staffRoles = staffMember.roles || (staffMember.role ? [staffMember.role] : []);
-  const primaryRole = staffRoles[0] || 'Nail Artist';
+  const primaryRole = staffRoles[0] || 'Specialist';
   const hasMultipleRoles = staffRoles.length > 1;
-  const loginCodeDisplay = '1234';
+  const loginCodeDisplay = liveLoginCode || staffMember.loginCode || '----';
   const staffAvatar = staffMember.photoUri || staffMember.avatarUri || DEFAULT_STAFF_HEADSHOT;
   const staffExperience = staffMember.experienceYears ?? staffMember.yearsExperience ?? 0;
   const isBreakTimeSet = Boolean(staffMember.breakHours?.start && staffMember.breakHours?.end);
@@ -379,18 +421,20 @@ export const StaffDetailScreen: React.FC = () => {
                   )}
                 </View>
 
-                {/* Name + Verified Badge (D2) */}
+                {/* Name + Verified Badge (hidden while SHOW_VERIFICATION_UI is false) */}
                 <View style={styles.nameRow}>
                   <Text style={styles.staffNameText} numberOfLines={1}>
                     {staffMember.name}
                   </Text>
-                  <View
-                    style={styles.verifiedBadgeWrapper}
-                    accessible
-                    accessibilityLabel="Verified staff"
-                  >
-                    <BlueVerifiedBadgeIcon size={20} />
-                  </View>
+                  {SHOW_VERIFICATION_UI && (
+                    <View
+                      style={styles.verifiedBadgeWrapper}
+                      accessible
+                      accessibilityLabel="Verified staff"
+                    >
+                      <BlueVerifiedBadgeIcon size={20} />
+                    </View>
+                  )}
                 </View>
               </View>
 
@@ -441,8 +485,8 @@ export const StaffDetailScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* ── Verification Banner (Only shown when !isVerified) ── */}
-          {!staffMember.isVerified && (
+          {/* ── Verification Banner (Hidden while SHOW_VERIFICATION_UI is false) ── */}
+          {SHOW_VERIFICATION_UI && !staffMember.isVerified && (
             <LinearGradient
               colors={['rgba(236, 240, 246, 0.96)', 'rgba(255, 255, 255, 0.96)']}
               start={{ x: 0, y: 0 }}
@@ -656,17 +700,19 @@ export const StaffDetailScreen: React.FC = () => {
                 <ArrowRight01Icon size={24} />
               </TouchableOpacity>
 
-              {/* Row 6: Verification Status (Non-tappable) */}
-              <View style={styles.statusRow}>
-                <View style={styles.bioRowLeft}>
-                  <View style={styles.iconCircle}>
-                    <ShieldCheckOutlineIcon size={24} color="#141B34" />
+              {/* Row 6: Verification Status (Hidden while SHOW_VERIFICATION_UI is false) */}
+              {SHOW_VERIFICATION_UI && (
+                <View style={styles.statusRow}>
+                  <View style={styles.bioRowLeft}>
+                    <View style={styles.iconCircle}>
+                      <ShieldCheckOutlineIcon size={24} color="#141B34" />
+                    </View>
+                    <Text style={styles.statusText}>
+                      {staffMember.isVerified ? 'Verified' : 'Not Verified'}
+                    </Text>
                   </View>
-                  <Text style={styles.statusText}>
-                    {staffMember.isVerified ? 'Verified' : 'Not Verified'}
-                  </Text>
                 </View>
-              </View>
+              )}
 
               {/* ── Remove Staff Button (Outlined pill with red text) ── */}
               <TouchableOpacity

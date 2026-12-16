@@ -709,13 +709,15 @@ export function ProviderStaffProfileScreen() {
             </TextSkeleton>
           </View>
 
-          {/* Row 4: Verified by luminous Lux */}
-          <View style={styles.specRow}>
-            <CheckmarkBadge02Icon size={24} color="#141B34" />
-            <TextSkeleton loading={isSkeletonLoading} width={170} height={16} borderRadius={4}>
-              <Text style={styles.specTextDark}>Verified by luminous Lux</Text>
-            </TextSkeleton>
-          </View>
+          {/* Row 4: Verification row hidden for now (kept intact for later) */}
+          {false && (
+            <View style={styles.specRow}>
+              <CheckmarkBadge02Icon size={24} color="#141B34" />
+              <TextSkeleton loading={isSkeletonLoading} width={170} height={16} borderRadius={4}>
+                <Text style={styles.specTextDark}>Verified by luminous Lux</Text>
+              </TextSkeleton>
+            </View>
+          )}
         </View>
 
         {/* ── 1:1 Figma Portfolio Section (salon protfolio, top: 654px) ── */}

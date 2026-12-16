@@ -60,6 +60,8 @@ function ArrowLeftIcon({ size = 24 }: { size?: number }) {
 }
 
 function VerifiedShieldIcon({ size = 20 }: { size?: number }) {
+  // Verification badges hidden for now (kept intact for later)
+  return null;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path

@@ -40,7 +40,8 @@ import { trendApi } from '../../api/trendApi';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 // ── Verified Blue Shield Icon (Figma: width 20px / 40px, fill/stroke #1A82FF, white checkmark) ──
-const VerifiedShieldIcon = ({ size = 20 }: { size?: number }) => (
+const VerifiedShieldIcon = ({ size = 20 }: { size?: number }) => null;
+const _DisabledVerifiedShieldIcon = ({ size = 20 }: { size?: number }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M12 2L4 5V11C4 16.52 7.41 21.62 12 22.95C16.59 21.62 20 16.52 20 11V5L12 2Z"
