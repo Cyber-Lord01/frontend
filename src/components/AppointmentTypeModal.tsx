@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNativeDock } from '../utils/useNativeDock';
+import { bookingStore } from '../utils/bookingStore';
 import Svg, { Path, Circle } from 'react-native-svg';
 
 export type AppointmentBookingType = 'In-Person' | 'Home Service';
@@ -104,12 +105,20 @@ export const AppointmentTypeModal: React.FC<AppointmentTypeModalProps> = ({
 }) => {
   const { hasDock, dockHeight } = useNativeDock();
 
-  const finalInPersonPrice = inPersonPrice ?? (basePrice !== undefined && basePrice !== 2200 ? basePrice : 1500);
-  const finalHomeServicePrice = homeServicePrice ?? (basePrice !== undefined && basePrice !== 1500 ? basePrice : 2200);
-  const finalDiscountedPrice =
-    homeServiceDiscountedPrice ?? (basePrice !== undefined && basePrice !== 2200
-      ? Math.round(basePrice * (1 - homeServiceDiscountPercent / 100))
-      : 2100);
+  const effectiveBase = basePrice !== undefined ? basePrice : bookingStore.getBasePrice() || 0;
+  const finalInPersonPrice = inPersonPrice ?? effectiveBase;
+  const finalHomeServicePrice = homeServicePrice ?? effectiveBase;
+
+  const allowedServiceType = bookingStore.getAllowedServiceType() || 'In-Person';
+  const normalizedAllowed = allowedServiceType.toLowerCase();
+  const supportsBoth =
+    normalizedAllowed.includes('both') ||
+    (normalizedAllowed.includes('home') &&
+      (normalizedAllowed.includes('in-person') ||
+        normalizedAllowed.includes('in_person') ||
+        normalizedAllowed.includes('in person')));
+  const isInPersonActive = supportsBoth || !normalizedAllowed.includes('home');
+  const isHomeServiceActive = supportsBoth || normalizedAllowed.includes('home');
 
   const formatCurrency = (val: number) => `₦${val.toLocaleString()}`;
 
@@ -163,10 +172,13 @@ export const AppointmentTypeModal: React.FC<AppointmentTypeModalProps> = ({
             <TouchableOpacity
               style={[
                 styles.typeOptionCard,
-                selectedType === 'In-Person' && styles.typeOptionCardSelected,
+                !isInPersonActive && { opacity: 0.48 },
+                isInPersonActive && selectedType === 'In-Person' && styles.typeOptionCardSelected,
               ]}
-              activeOpacity={0.8}
+              activeOpacity={isInPersonActive ? 0.8 : 1}
+              disabled={!isInPersonActive}
               onPress={() => {
+                if (!isInPersonActive) return;
                 onSelectType('In-Person');
                 onClose();
               }}
@@ -178,9 +190,13 @@ export const AppointmentTypeModal: React.FC<AppointmentTypeModalProps> = ({
               <View style={styles.typeInfoCol}>
                 <View style={styles.typeRowBetween}>
                   <Text style={styles.typeNameText}>In-Person</Text>
-                  <Text style={styles.typePriceText}>{formatCurrency(finalInPersonPrice)}</Text>
+                  <Text style={styles.typePriceText}>
+                    {isInPersonActive ? formatCurrency(finalInPersonPrice) : 'Unavailable'}
+                  </Text>
                 </View>
-                <Text style={styles.typeDistanceText}>{distanceText}</Text>
+                <Text style={styles.typeDistanceText}>
+                  {isInPersonActive ? 'Visit the salon for your appointment' : 'Not available for this service'}
+                </Text>
               </View>
             </TouchableOpacity>
 
@@ -188,10 +204,13 @@ export const AppointmentTypeModal: React.FC<AppointmentTypeModalProps> = ({
             <TouchableOpacity
               style={[
                 styles.typeOptionCard,
-                selectedType === 'Home Service' && styles.typeOptionCardSelected,
+                !isHomeServiceActive && { opacity: 0.48 },
+                isHomeServiceActive && selectedType === 'Home Service' && styles.typeOptionCardSelected,
               ]}
-              activeOpacity={0.8}
+              activeOpacity={isHomeServiceActive ? 0.8 : 1}
+              disabled={!isHomeServiceActive}
               onPress={() => {
+                if (!isHomeServiceActive) return;
                 onSelectType('Home Service');
                 onClose();
               }}
@@ -203,9 +222,13 @@ export const AppointmentTypeModal: React.FC<AppointmentTypeModalProps> = ({
               <View style={styles.typeInfoCol}>
                 <View style={styles.typeRowBetween}>
                   <Text style={styles.typeNameText}>Home Service</Text>
-                  <Text style={styles.typePriceText}>{formatCurrency(finalHomeServicePrice)}</Text>
+                  <Text style={styles.typePriceText}>
+                    {isHomeServiceActive ? formatCurrency(finalHomeServicePrice) : 'Unavailable'}
+                  </Text>
                 </View>
-                <Text style={styles.typeDistanceText}>{distanceText}</Text>
+                <Text style={styles.typeDistanceText}>
+                  {isHomeServiceActive ? 'Specialist comes to your location' : 'Not available for this service'}
+                </Text>
               </View>
             </TouchableOpacity>
           </View>

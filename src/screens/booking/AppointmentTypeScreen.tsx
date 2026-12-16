@@ -16,13 +16,14 @@ import { Check } from 'lucide-react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 import { bookingStore } from '../../utils/bookingStore';
+import { parsePrice } from '../../utils/parsePrice';
 
 export type AppointmentBookingType = 'In-Person' | 'Home Service';
 
 // 1:1 Figma In-Person Walking Icon (viewBox="32 225 40 40")
-const InPersonIcon = () => (
+const InPersonIcon = ({ muted = false }: { muted?: boolean }) => (
   <Svg width={40} height={40} viewBox="32 225 40 40" fill="none">
-    <Circle cx="52" cy="245" r="20" fill="#000814" fillOpacity={0.96} />
+    <Circle cx="52" cy="245" r="20" fill={muted ? '#9CA3AF' : '#000814'} fillOpacity={muted ? 0.65 : 0.96} />
     <Path
       d="M46 245.5L47.7381 242.893C47.9103 242.634 48.1404 242.42 48.4099 242.266L50.599 241.015C51.1619 240.693 51.8483 240.674 52.4282 240.964C53.0851 241.292 53.4658 241.986 53.7461 242.665C54.2069 243.781 55.3984 245 58 245"
       stroke="white"
@@ -55,9 +56,9 @@ const InPersonIcon = () => (
 );
 
 // 1:1 Figma Home Service Icon (viewBox="32 339 40 40")
-const HomeServiceIcon = () => (
+const HomeServiceIcon = ({ muted = false }: { muted?: boolean }) => (
   <Svg width={40} height={40} viewBox="32 339 40 40" fill="none">
-    <Circle cx="52" cy="359" r="20" fill="#000814" fillOpacity={0.96} />
+    <Circle cx="52" cy="359" r="20" fill={muted ? '#9CA3AF' : '#000814'} fillOpacity={muted ? 0.65 : 0.96} />
     <Path
       d="M62 357.5L52.8825 349.822C52.6355 349.614 52.3229 349.5 52 349.5C51.6771 349.5 51.3645 349.614 51.1175 349.822L42 357.5"
       stroke="white"
@@ -109,6 +110,30 @@ export function AppointmentTypeScreen() {
   const [selectedType, setSelectedType] = useState<AppointmentBookingType | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Determine which appointment type(s) were enabled when this service was added
+  const allowedServiceType = String(
+    params.serviceType || bookingStore.getAllowedServiceType() || 'In-Person'
+  ).trim();
+  const normalizedAllowed = allowedServiceType.toLowerCase();
+  const supportsBoth =
+    normalizedAllowed.includes('both') ||
+    (normalizedAllowed.includes('home') &&
+      (normalizedAllowed.includes('in-person') ||
+        normalizedAllowed.includes('in_person') ||
+        normalizedAllowed.includes('in person')));
+  const isInPersonActive = supportsBoth || !normalizedAllowed.includes('home');
+  const isHomeServiceActive = supportsBoth || normalizedAllowed.includes('home');
+
+  // Real service price (zero hardcoded mock prices)
+  const numericBasePrice =
+    bookingStore.getBasePrice() || parsePrice(String(params.servicePrice || ''), 0);
+  const displayPrice =
+    numericBasePrice > 0
+      ? `₦${numericBasePrice.toLocaleString()}`
+      : params.servicePrice
+      ? String(params.servicePrice)
+      : '₦0';
+
   // 1:1 Figma dommy loader: 4 Dots (Ellipse 223, 224, 225, 226)
   // width: 16px, height: 16px, gap: 20px, total width: 124px
   const dot1 = useRef(new Animated.Value(0)).current;
@@ -126,10 +151,16 @@ export function AppointmentTypeScreen() {
       dot4.setValue(0);
 
       const savedType = bookingStore.getAppointmentType() as AppointmentBookingType;
-      if (savedType) {
+      if (
+        savedType &&
+        ((savedType === 'In-Person' && isInPersonActive) ||
+          (savedType === 'Home Service' && isHomeServiceActive))
+      ) {
         setSelectedType(savedType);
+      } else {
+        setSelectedType(null);
       }
-    }, [dot1, dot2, dot3, dot4])
+    }, [dot1, dot2, dot3, dot4, isInPersonActive, isHomeServiceActive])
   );
 
   useEffect(() => {
@@ -202,6 +233,8 @@ export function AppointmentTypeScreen() {
 
   const handleSelectType = (type: AppointmentBookingType) => {
     if (isLoading) return;
+    if (type === 'In-Person' && !isInPersonActive) return;
+    if (type === 'Home Service' && !isHomeServiceActive) return;
     setSelectedType(type);
     setIsLoading(true);
   };
@@ -251,85 +284,99 @@ export function AppointmentTypeScreen() {
           {/* appoint illustration header (Figma: height 56px, gap 16px) */}
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Appointment type</Text>
-            <Text style={styles.sectionSubtitle}>How you would like your Appointment?</Text>
+            <Text style={styles.sectionSubtitle}>How would you like your appointment?</Text>
           </View>
 
           {/* Options Container (Figma: Frame 1000006523: width 358px, height 288px, gap 40px) */}
           <View style={styles.optionsContainer}>
-            {/* Option 1: In-Person (Figma: Frame 1000006522: width 358px, height 124px, gap 16px) */}
+            {/* Option 1: In-Person */}
             <View style={styles.optionWrapper}>
               <TouchableOpacity
                 style={[
                   styles.optionCard,
-                  selectedType === 'In-Person' && styles.optionCardSelected,
+                  !isInPersonActive && styles.optionCardDisabled,
+                  isInPersonActive && selectedType === 'In-Person' && styles.optionCardSelected,
                 ]}
-                activeOpacity={0.88}
+                activeOpacity={isInPersonActive ? 0.88 : 1}
+                disabled={!isInPersonActive}
                 onPress={() => handleSelectType('In-Person')}
               >
-                {/* in person icon: 40x40, padding 8px, background rgba(0, 8, 20, 0.96), radius 24 */}
-                <View style={styles.iconContainer}>
-                  <InPersonIcon />
+                <View style={[styles.iconContainer, !isInPersonActive && styles.iconContainerDisabled]}>
+                  <InPersonIcon muted={!isInPersonActive} />
                 </View>
 
-                {/* Frame 1000006207: width 230px, height 56px, gap 8px */}
                 <View style={styles.cardDetails}>
-                  <Text style={styles.optionLabel}>In-Person</Text>
-                  <Text style={styles.optionPrice}>₦2,200</Text>
+                  <Text style={[styles.optionLabel, !isInPersonActive && styles.optionTextDisabled]}>
+                    In-Person
+                  </Text>
+                  <Text style={[styles.optionPrice, !isInPersonActive && styles.optionTextDisabled]}>
+                    {isInPersonActive ? displayPrice : 'Unavailable'}
+                  </Text>
                 </View>
 
-                {/* checkmark-circle-02: 24x24, radius 12 */}
                 <View
                   style={[
                     styles.radioCircle,
-                    selectedType === 'In-Person' && styles.radioCircleSelected,
+                    !isInPersonActive && styles.radioCircleDisabled,
+                    isInPersonActive && selectedType === 'In-Person' && styles.radioCircleSelected,
                   ]}
                 >
-                  {selectedType === 'In-Person' && (
+                  {isInPersonActive && selectedType === 'In-Person' && (
                     <Check size={14} color="#FFFFFF" strokeWidth={2.8} />
                   )}
                 </View>
               </TouchableOpacity>
 
-              {/* Distance of 5km: 14px 400, line-height 20px, letter-spacing 0.4px */}
-              <Text style={styles.subtext}>Distance of 5km</Text>
+              <Text style={[styles.subtext, !isInPersonActive && styles.subtextDisabled]}>
+                {isInPersonActive
+                  ? 'Visit the salon for your appointment'
+                  : 'Not available for this service'}
+              </Text>
             </View>
 
-            {/* Option 2: Home Service (Figma: Frame 1000006521: width 358px, height 124px, gap 16px) */}
+            {/* Option 2: Home Service */}
             <View style={styles.optionWrapper}>
               <TouchableOpacity
                 style={[
                   styles.optionCard,
-                  selectedType === 'Home Service' && styles.optionCardSelected,
+                  !isHomeServiceActive && styles.optionCardDisabled,
+                  isHomeServiceActive && selectedType === 'Home Service' && styles.optionCardSelected,
                 ]}
-                activeOpacity={0.88}
+                activeOpacity={isHomeServiceActive ? 0.88 : 1}
+                disabled={!isHomeServiceActive}
                 onPress={() => handleSelectType('Home Service')}
               >
-                {/* home service icon: 40x40, padding 8px, background rgba(0, 8, 20, 0.96), radius 24 */}
-                <View style={styles.iconContainer}>
-                  <HomeServiceIcon />
+                <View style={[styles.iconContainer, !isHomeServiceActive && styles.iconContainerDisabled]}>
+                  <HomeServiceIcon muted={!isHomeServiceActive} />
                 </View>
 
-                {/* Frame 1000006207: width 230px, height 56px, gap 8px */}
                 <View style={styles.cardDetails}>
-                  <Text style={styles.optionLabel}>Home Service</Text>
-                  <Text style={styles.optionPrice}>₦3,200</Text>
+                  <Text style={[styles.optionLabel, !isHomeServiceActive && styles.optionTextDisabled]}>
+                    Home Service
+                  </Text>
+                  <Text style={[styles.optionPrice, !isHomeServiceActive && styles.optionTextDisabled]}>
+                    {isHomeServiceActive ? displayPrice : 'Unavailable'}
+                  </Text>
                 </View>
 
-                {/* checkmark-circle-02: 24x24, radius 12 */}
                 <View
                   style={[
                     styles.radioCircle,
-                    selectedType === 'Home Service' && styles.radioCircleSelected,
+                    !isHomeServiceActive && styles.radioCircleDisabled,
+                    isHomeServiceActive && selectedType === 'Home Service' && styles.radioCircleSelected,
                   ]}
                 >
-                  {selectedType === 'Home Service' && (
+                  {isHomeServiceActive && selectedType === 'Home Service' && (
                     <Check size={14} color="#FFFFFF" strokeWidth={2.8} />
                   )}
                 </View>
               </TouchableOpacity>
 
-              {/* Service provider arrives in 30 minute: 14px 400, line-height 20px, letter-spacing 0.4px */}
-              <Text style={styles.subtext}>Service provider arrives in 30 minute</Text>
+              <Text style={[styles.subtext, !isHomeServiceActive && styles.subtextDisabled]}>
+                {isHomeServiceActive
+                  ? 'Specialist comes to your location'
+                  : 'Not available for this service'}
+              </Text>
             </View>
           </View>
         </View>
@@ -361,6 +408,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
+    ...(Platform.OS === 'web'
+      ? { maxWidth: 460, width: '100%' as any, alignSelf: 'center' as const }
+      : {}),
   },
   // /* page header */
   // height: 64px; border-bottom: 1px solid rgba(235, 235, 245, 0.96); padding: 8px 16px;
@@ -458,12 +508,20 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(235, 235, 245, 0.96)',
     borderRadius: 24,
+    ...(Platform.OS === 'web'
+      ? { boxShadow: '0px 4px 14px rgba(0, 8, 20, 0.05)' as any }
+      : {}),
   },
   optionCardSelected: {
-    borderColor: 'rgba(0, 8, 20, 0.25)',
+    borderColor: 'rgba(0, 8, 20, 0.96)',
+    backgroundColor: '#FFFFFF',
   },
-  // /* in person icon / home service icon */
-  // width: 40px; height: 40px; background: rgba(0, 8, 20, 0.96); border-radius: 24px; padding: 8px;
+  optionCardDisabled: {
+    opacity: 0.5,
+    backgroundColor: 'rgba(245, 245, 248, 0.85)',
+    borderColor: 'rgba(228, 228, 238, 0.9)',
+    ...(Platform.OS === 'web' ? { boxShadow: 'none' as any } : {}),
+  },
   iconContainer: {
     width: 40,
     height: 40,
@@ -471,6 +529,19 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 8, 20, 0.96)',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  iconContainerDisabled: {
+    backgroundColor: 'rgba(156, 163, 175, 0.65)',
+  },
+  optionTextDisabled: {
+    color: 'rgba(130, 134, 144, 0.95)',
+  },
+  radioCircleDisabled: {
+    borderColor: 'rgba(205, 207, 216, 0.9)',
+    backgroundColor: 'rgba(235, 236, 242, 0.6)',
+  },
+  subtextDisabled: {
+    color: 'rgba(145, 148, 158, 0.95)',
   },
   // /* Frame 1000006207 */
   // width: 230px; height: 56px; gap: 8px;

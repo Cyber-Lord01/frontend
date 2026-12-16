@@ -29,7 +29,9 @@ import {
   Plus,
   Footprints,
   AlertCircle,
+  MapPin,
 } from 'lucide-react-native';
+import { formatDisplayLocation } from '../../utils/locationFormatter';
 import { bookingStore, SpecialistItem } from '../../utils/bookingStore';
 import { AddOnCatalogItem } from '../../constants/addOneCatalog';
 import { PACKAGE_CATALOG, PackageItem } from '../../constants/packageCatalog';
@@ -98,6 +100,8 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
   const [appointmentDate, setAppointmentDate] = useState<string>(bookingStore.getAppointmentDate());
   const [appointmentTime, setAppointmentTime] = useState<string>(bookingStore.getAppointmentTime());
   const [appointmentType, setAppointmentType] = useState<string>(bookingStore.getAppointmentType());
+  const rawSalonAddress = bookingStore.getSalonAddress() || '';
+  const salonShortAddress = rawSalonAddress ? formatDisplayLocation(rawSalonAddress) : '';
   const [isTimeModalRendered, setIsTimeModalRendered] = useState<boolean>(false);
   const timeBackdropAnim = useRef(new Animated.Value(0)).current;
   const timeSheetTranslateY = useRef(new Animated.Value(500)).current;
@@ -553,14 +557,30 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
                 </TouchableOpacity>
               </View>
             </View>
+
+            {/* Salon Location (short address) */}
+            {salonShortAddress ? (
+              <View style={styles.infoRowItem}>
+                <Text style={styles.infoLabel}>Location</Text>
+                <View style={styles.infoRowContent}>
+                  <View style={styles.infoLeftGroup}>
+                    <View style={styles.infoIconBox}>
+                      <MapPin size={20} color="rgba(0, 8, 20, 0.96)" strokeWidth={1.5} />
+                    </View>
+                    <Text style={styles.infoValueText} numberOfLines={2}>
+                      {salonShortAddress}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            ) : null}
           </View>
         </View>
 
-        {/* ─── Section 3: Add-One ───────────────────────────────────── */}
-        <View style={styles.sectionBlock}>
-          <Text style={styles.sectionTitle}>Add-One</Text>
-
-          {selectedAddOns.length > 0 && (
+        {/* ─── Section 3: Add-On (only shown when customer selected add-ons) ── */}
+        {selectedAddOns.length > 0 && (
+          <View style={styles.sectionBlock}>
+            <Text style={styles.sectionTitle}>Add-On</Text>
             <View style={styles.cardContainer}>
               {selectedAddOns.map((item) => (
                 <View key={item.id} style={styles.specialistRow}>
@@ -669,8 +689,8 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
                 </View>
               )}
             </View>
-          )}
-        </View>
+          </View>
+        )}
 
         {/* ─── Section 4: Note ─────────────────────────────────────── */}
         <View

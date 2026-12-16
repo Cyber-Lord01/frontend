@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useSafeRouter } from '../../utils/safeNavigation';
-import { ArrowLeft, Check, Star } from 'lucide-react-native';
+import { ArrowLeft, Check, Star, User } from 'lucide-react-native';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import {
   Platform,
@@ -320,7 +320,17 @@ export const SpecialistSelectionScreen: React.FC<SpecialistSelectionScreenProps>
 
             {/* Stylist List (Figma: gap 40px) */}
             <View style={styles.specialistList}>
-              {availableSpecialists.map((specialist) => {
+              {!specialistsLoaded ? (
+                <View style={styles.specialistCard}>
+                  <View style={[styles.avatarImage, { backgroundColor: '#ECEEF2' }]} />
+                  <View style={styles.specialistInfo}>
+                    <View style={{ width: '65%', height: 18, borderRadius: 8, backgroundColor: '#ECEEF2' }} />
+                    <View style={{ width: '85%', height: 14, borderRadius: 6, backgroundColor: '#F1F2F6' }} />
+                    <View style={{ width: '40%', height: 14, borderRadius: 6, backgroundColor: '#F1F2F6' }} />
+                  </View>
+                </View>
+              ) : (
+                availableSpecialists.map((specialist) => {
                 const isAlreadySelected =
                   alreadySelectedIds.includes(specialist.id) ||
                   alreadySelectedNames.includes(specialist.name.toLowerCase().trim());
@@ -339,18 +349,33 @@ export const SpecialistSelectionScreen: React.FC<SpecialistSelectionScreenProps>
                     onPress={() => handleToggleSpecialist(specialist.id, specialist.name)}
                   >
                     {/* Avatar Frame (80x80, radius 16px) */}
-                    <SafeImage
-                      source={specialist.image}
-                      style={styles.avatarImage}
-                      resizeMode="cover"
-                    />
+                    {specialist.image ? (
+                      <SafeImage
+                        source={specialist.image}
+                        style={styles.avatarImage}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View
+                        style={[
+                          styles.avatarImage,
+                          {
+                            backgroundColor: '#ECEEF4',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          },
+                        ]}
+                      >
+                        <User size={30} color="rgba(0, 8, 20, 0.72)" strokeWidth={1.7} />
+                      </View>
+                    )}
 
-                    {/* Info Column (Micheal Ureal, Role, Star 5.0 (22)) */}
+                    {/* Info Column */}
                     <View style={styles.specialistInfo}>
                       <Text style={styles.specialistName} numberOfLines={1}>
                         {specialist.name}
                       </Text>
-                      <Text style={styles.specialistRole} numberOfLines={1}>
+                      <Text style={styles.specialistRole} numberOfLines={2}>
                         {specialist.role}
                       </Text>
 
@@ -386,7 +411,8 @@ export const SpecialistSelectionScreen: React.FC<SpecialistSelectionScreenProps>
                     )}
                   </TouchableOpacity>
                 );
-              })}
+              })
+              )}
             </View>
           </View>
 
@@ -399,7 +425,7 @@ export const SpecialistSelectionScreen: React.FC<SpecialistSelectionScreenProps>
             <View style={styles.noteInputContainer}>
               <TextInput
                 style={[styles.noteTextInput, { outlineStyle: 'none' } as any]}
-                placeholder="Tap here leave a note for the specialist"
+                placeholder="Tap here to leave a note for the specialist"
                 placeholderTextColor="rgba(192, 192, 204, 0.96)"
                 multiline
                 maxLength={200}

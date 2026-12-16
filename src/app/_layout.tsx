@@ -62,6 +62,9 @@ function GlobalSafeAreaInsetsAdapter({ children }: { children: React.ReactNode }
 }
 
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  if (!document.title || document.title === 'test2test') {
+    document.title = 'TREND — Book Salons & Beauty Professionals';
+  }
   const styleId = 'trend-web-autofill-reset';
   if (!document.getElementById(styleId)) {
     const style = document.createElement('style');

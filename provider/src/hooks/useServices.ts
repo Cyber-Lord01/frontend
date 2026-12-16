@@ -47,6 +47,7 @@ function mapBackendService(row: any): Service {
     discount: row.discount !== undefined ? Number(row.discount) : null,
     category: row.category,
     description: row.description,
+    serviceType: row.service_type || 'In-Person',
     addOns: Array.isArray(row.addons)
       ? row.addons.map((a: any, idx: number) => ({
           id: String(a.id || idx),
@@ -81,6 +82,7 @@ export interface Service {
   maintenance?: string;
   audience?: string;
   styleTypes?: string;
+  serviceType?: string;
   staff?: StaffMember[];
   addOns?: AddOnItem[];
   packages?: ServicePackageItem[];
@@ -248,6 +250,7 @@ export async function addCreatedService(service: Service): Promise<void> {
       maintenance: service.maintenance || '',
       audience: service.audience || '',
       style_types: service.styleTypes || '',
+      service_type: service.serviceType || 'In-Person',
       price: Number(service.price || 0),
       duration: parseDurationToMinutes(service.duration),
       kind: 'service',

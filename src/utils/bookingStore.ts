@@ -62,6 +62,7 @@ class BookingStore {
   private appointmentDate: string = '';
   private appointmentTime: string = '';
   private appointmentType: string = '';
+  private allowedServiceType: string = 'In-Person';
   private couponApplied: boolean = false;
   private usePoints: boolean = false;
   private paymentType: string | null = null;
@@ -238,6 +239,15 @@ class BookingStore {
 
   setAppointmentType(type: string) {
     this.appointmentType = type;
+    this.notify();
+  }
+
+  getAllowedServiceType(): string {
+    return this.allowedServiceType || 'In-Person';
+  }
+
+  setAllowedServiceType(type: string) {
+    this.allowedServiceType = (type || 'In-Person').trim();
     this.notify();
   }
 
@@ -419,6 +429,7 @@ class BookingStore {
     this.appointmentDate = '';
     this.appointmentTime = '';
     this.appointmentType = '';
+    this.allowedServiceType = 'In-Person';
     this.couponApplied = false;
     this.usePoints = false;
     this.paymentType = null;

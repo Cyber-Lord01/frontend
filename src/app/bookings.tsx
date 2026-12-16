@@ -1,6 +1,6 @@
 import React from 'react';
-import { Redirect } from 'expo-router';
+import { BookingsMainScreen } from '../screens/booking/BookingsMainScreen';
 
 export default function BookingsRoute() {
-  return <Redirect href="/home/bookings" />;
+  return <BookingsMainScreen />;
 }

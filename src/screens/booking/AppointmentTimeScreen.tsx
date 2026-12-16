@@ -503,6 +503,12 @@ export const AppointmentTimeScreen = ({ navigation }: { navigation?: any }) => {
               if (day.isBooked) {
                 return (
                   <View key={day.id} style={[styles.dayCard, styles.dayCardBooked]}>
+                    <Text style={[styles.dayNameText, { opacity: 0.45 }]} numberOfLines={1}>
+                      {day.dayName}
+                    </Text>
+                    <Text style={[styles.dayNumText, { opacity: 0.45 }]} numberOfLines={1}>
+                      {day.dayNum}
+                    </Text>
                     <Text style={styles.dayBookedText} numberOfLines={1}>Booked</Text>
                   </View>
                 );
@@ -554,8 +560,11 @@ export const AppointmentTimeScreen = ({ navigation }: { navigation?: any }) => {
 
               if (slot.isBooked) {
                 return (
-                  <View key={slot.id} style={[styles.timeSlotCard, styles.timeSlotCardBooked]}>
-                    <Text style={styles.timeSlotBookedText}>Booked</Text>
+                  <View key={slot.id} style={[styles.timeSlotCard, styles.timeSlotCardBooked, { flexDirection: 'column', gap: 1 }]}>
+                    <Text style={[styles.timeSlotBookedText, { fontSize: 12, textDecorationLine: 'line-through' }]}>
+                      {slot.time}
+                    </Text>
+                    <Text style={[styles.timeSlotBookedText, { fontSize: 10 }]}>Booked</Text>
                   </View>
                 );
               }

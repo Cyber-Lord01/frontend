@@ -80,6 +80,7 @@ interface BackendServiceDetail {
   maintenance?: string;
   audience?: string;
   style_types?: string;
+  service_type?: string;
   price: number;
   duration: number;
   images?: string[];
@@ -321,6 +322,8 @@ export default function SelectedStyleScreen() {
     }
     bookingStore.setDuration(duration || '');
     bookingStore.setRating(rating || 'New');
+    const resolvedServiceType = liveService?.service_type || (params.serviceType as string) || 'In-Person';
+    bookingStore.setAllowedServiceType(resolvedServiceType);
 
     // Only open Add-Ons modal if this Business Owner actually added add-ons; otherwise skip straight to Appointment Type
     if (liveAddons.length > 0) {
@@ -332,6 +335,7 @@ export default function SelectedStyleScreen() {
           serviceId,
           serviceName: styleName,
           servicePrice: stylePrice,
+          serviceType: resolvedServiceType,
           duration: duration || '1hr',
           salonName,
           salonId,
@@ -345,12 +349,14 @@ export default function SelectedStyleScreen() {
     setIsAddOnsModalVisible(false);
 
     // Proceed to full page appointment type selection
+    const resolvedServiceType = liveService?.service_type || (params.serviceType as string) || bookingStore.getAllowedServiceType() || 'In-Person';
     safeRouter.push({
       pathname: '/appointment-type',
       params: {
         serviceId: serviceId,
         serviceName: styleName,
         servicePrice: stylePrice,
+        serviceType: resolvedServiceType,
         duration: duration,
         salonName: salonName,
         salonId: salonId,
