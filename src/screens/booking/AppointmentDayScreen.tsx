@@ -49,8 +49,8 @@ const getWeekdayDatesForMonth = (year: number, monthIndex: number) => {
   return map;
 };
 
-// Booked / Disabled calendar days
-const DISABLED_CALENDAR_DAYS = [2, 6, 10, 11, 12, 14, 23, 24, 26];
+// No hardcoded disabled calendar days — all future dates are selectable
+const DISABLED_CALENDAR_DAYS: number[] = [];
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',

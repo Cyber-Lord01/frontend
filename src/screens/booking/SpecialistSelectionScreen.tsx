@@ -198,10 +198,10 @@ export const SpecialistSelectionScreen: React.FC<SpecialistSelectionScreenProps>
   const [noteSectionY, setNoteSectionY] = useState<number>(0);
   const scrollViewRef = useRef<ScrollView>(null);
 
-  // Dynamic Base Price & Double Staff pricing calculation
+  // Dynamic Base Price & Double Staff pricing calculation (zero hardcoded mock fallback)
   const baseServicePrice = params.price
-    ? parsePrice(String(params.price), 10200)
-    : bookingStore.getBasePrice() || 10200;
+    ? parsePrice(String(params.price), 0)
+    : bookingStore.getBasePrice() || 0;
 
   // When multiple specialists are selected, each additional staff increases price by 4,500
   const totalStaffCount = isFromReview

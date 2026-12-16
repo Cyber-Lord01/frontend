@@ -376,7 +376,7 @@ export const BookedAppointmentReceiptScreen = () => {
   const totalAmount = useMemo(() => {
     if (params.total) return params.total as string;
     if (currentAppointment?.totalPrice) return `₦${currentAppointment.totalPrice.toLocaleString()}`;
-    const primaryRaw = parsePrice(primaryServicePrice, 12000);
+    const primaryRaw = parsePrice(primaryServicePrice, 0);
     const addOnsSum = bookedAddOnsList.reduce((acc, s) => acc + s.rawPrice, 0);
     const packageSum = bookedPackage ? (typeof bookedPackage.price === 'number' ? bookedPackage.price : 0) : 0;
     const sum = primaryRaw + addOnsSum + packageSum;

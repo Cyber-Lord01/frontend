@@ -68,7 +68,7 @@ export const StyleSelectionScreen = ({ navigation }: { navigation?: any }) => {
     }));
   });
 
-  const basePrice = bookingStore.getBasePrice() || 12000;
+  const basePrice = bookingStore.getBasePrice() || 0;
   const selectedAddOnsTotal = addOns
     .filter((item) => item.isSelected)
     .reduce((sum, item) => sum + item.price, 0);

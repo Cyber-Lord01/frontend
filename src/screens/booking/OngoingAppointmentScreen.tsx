@@ -144,6 +144,26 @@ const ClockGreyIcon = ({ size = 24, color = 'rgba(192, 192, 204, 0.96)' }: { siz
 );
 
 
+function parseDurationToSeconds(duration?: string | null): number {
+  if (!duration) return 3600; // default 1hr if duration text is absent
+  const lower = String(duration).toLowerCase();
+  let totalMinutes = 0;
+  const colonMatch = lower.match(/(\d+):(\d+)/);
+  if (colonMatch) {
+    totalMinutes = parseInt(colonMatch[1], 10) * 60 + parseInt(colonMatch[2], 10);
+  } else {
+    const hrMatch = lower.match(/(\d+(?:\.\d+)?)\s*(?:hr|hour|h)/);
+    const minMatch = lower.match(/(\d+)\s*(?:min|m)/);
+    if (hrMatch) totalMinutes += Math.round(parseFloat(hrMatch[1]) * 60);
+    if (minMatch) totalMinutes += parseInt(minMatch[1], 10);
+    if (totalMinutes === 0) {
+      const bareNum = parseInt(lower.replace(/[^0-9]/g, ''), 10);
+      if (Number.isFinite(bareNum) && bareNum > 0) totalMinutes = bareNum;
+    }
+  }
+  return Math.max(60, (totalMinutes > 0 ? totalMinutes : 60) * 60);
+}
+
 export const OngoingAppointmentScreen = () => {
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
@@ -165,10 +185,29 @@ export const OngoingAppointmentScreen = () => {
   }, [appointments, params.id, activeAppointment]);
 
   const hasOngoing = Boolean(targetAppointment) || Boolean(params.name || params.serviceName);
+  const rawDurationForTimer =
+    (params.duration as string) || targetAppointment?.duration || bookingStore.getDuration() || '';
 
-  // Live Timer: 30 seconds (declared before early return to satisfy Rules of Hooks)
-  const [secondsRemaining, setSecondsRemaining] = useState<number>(30);
+  // Live Timer calculated from the actual service duration (and real elapsed time since start)
+  const initialRemainingSeconds = React.useMemo(() => {
+    const totalSecs = parseDurationToSeconds(rawDurationForTimer);
+    const startedIso = (targetAppointment as any)?.startedAt || targetAppointment?.createdAt;
+    if (startedIso) {
+      const startedMs = new Date(startedIso).getTime();
+      if (!Number.isNaN(startedMs)) {
+        const elapsedSecs = Math.max(0, Math.floor((Date.now() - startedMs) / 1000));
+        return Math.max(0, totalSecs - elapsedSecs);
+      }
+    }
+    return totalSecs;
+  }, [rawDurationForTimer, targetAppointment]);
+
+  const [secondsRemaining, setSecondsRemaining] = useState<number>(initialRemainingSeconds);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+
+  useEffect(() => {
+    setSecondsRemaining(initialRemainingSeconds);
+  }, [initialRemainingSeconds]);
 
   useEffect(() => {
     if (!hasOngoing || secondsRemaining <= 0) return;

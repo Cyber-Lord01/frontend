@@ -1,5 +1,5 @@
 // TREND lightweight PWA Service Worker (network-first so app updates are always fresh)
-const CACHE_NAME = 'trend-pwa-v1';
+const CACHE_NAME = 'trend-pwa-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

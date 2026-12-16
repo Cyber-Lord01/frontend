@@ -25,6 +25,7 @@ import {
 } from 'lucide-react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
 import { bookingStore } from '../../utils/bookingStore';
+import { trendApi } from '../../api/trendApi';
 import { BookingProgressStepper } from '../../components/BookingProgressStepper';
 import { MonthFilterModal } from '../../components/MonthFilterModal';
 import { theme } from '../../constants/theme';
@@ -61,24 +62,20 @@ export const generateDynamic90Days = (startDate: Date = new Date()): DayCardItem
     const year = date.getFullYear();
     const dayName = WEEKDAY_NAMES[date.getDay()];
 
-    // Realistic booked pattern matching Figma screenshot (index 1 is booked like the 2nd card in screenshot, plus select days)
-    // Index 0 (today) is never booked!
-    const isBooked = [1, 6, 11, 15, 23, 27, 35, 42, 55, 68, 80].includes(index);
-
     return {
       id: `day_${year}_${date.getMonth()}_${dayNum}`,
       dayName,
       dayNum,
       month,
       year,
-      isBooked,
+      isBooked: false,
     };
   });
 };
 
-// Figma Time Slots (3 columns x 3 rows = 8 slots)
+// Standard salon hours (live availability fetched per selected day via /api/availability)
 const TIME_SLOTS_DATA: TimeSlotOption[] = [
-  { id: 't1', time: '8:00am', isBooked: true },
+  { id: 't1', time: '8:00am' },
   { id: 't2', time: '9:00am' },
   { id: 't3', time: '10:00am' },
   { id: 't4', time: '11:00am' },
@@ -88,8 +85,7 @@ const TIME_SLOTS_DATA: TimeSlotOption[] = [
   { id: 't8', time: '3:00pm' },
 ];
 
-// Disabled calendar days in June 2026 matching Figma Line 128
-const DISABLED_CALENDAR_DAYS = [2, 6, 10, 11, 12, 14, 23, 24, 26];
+const DISABLED_CALENDAR_DAYS: number[] = [];
 
 // ── 4-Dot Animated Loader Component (Figma: 4 dots, 16px diameter, gap 16px, color #000814) ──
 const FigmaFourDotLoader = () => {
@@ -235,6 +231,56 @@ export const AppointmentTimeScreen = ({ navigation }: { navigation?: any }) => {
   // Selected Day & Time - strictly start unselected (null)
   const [selectedDay, setSelectedDay] = useState<DayCardItem | null>(null);
   const [selectedTimeId, setSelectedTimeId] = useState<string | null>(null);
+  const [timeSlots, setTimeSlots] = useState<TimeSlotOption[]>(TIME_SLOTS_DATA);
+
+  // Fetch live backend availability whenever the user picks a day
+  useEffect(() => {
+    let active = true;
+    const serviceId = bookingStore.getServiceId();
+    if (!selectedDay || !serviceId) {
+      setTimeSlots(TIME_SLOTS_DATA);
+      return;
+    }
+    const monthIdx = MONTH_NAMES.indexOf(selectedDay.month);
+    if (monthIdx < 0) return;
+    const yyyyMmDd = `${selectedDay.year}-${String(monthIdx + 1).padStart(2, '0')}-${String(selectedDay.dayNum).padStart(2, '0')}`;
+
+    const to24Hr = (label: string): string => {
+      const m = label.match(/^(\d+):(\d+)(am|pm)$/i);
+      if (!m) return label;
+      let h = parseInt(m[1], 10);
+      const min = m[2];
+      const mer = m[3].toLowerCase();
+      if (mer === 'pm' && h < 12) h += 12;
+      if (mer === 'am' && h === 12) h = 0;
+      return `${String(h).padStart(2, '0')}:${min}`;
+    };
+
+    (async () => {
+      try {
+        const res = await trendApi.availability.get({ service_id: serviceId, date: yyyyMmDd });
+        if (!active) return;
+        const openSlots: string[] = Array.isArray(res.data?.slots) ? res.data.slots.map(String) : [];
+        if (res.ok && openSlots.length > 0) {
+          const openSet = new Set(openSlots);
+          setTimeSlots(
+            TIME_SLOTS_DATA.map((slot) => ({
+              ...slot,
+              isBooked: !openSet.has(to24Hr(slot.time)),
+            }))
+          );
+        } else {
+          setTimeSlots(TIME_SLOTS_DATA);
+        }
+      } catch {
+        if (active) setTimeSlots(TIME_SLOTS_DATA);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [selectedDay]);
 
   // Pagination Dot Tracking (5 dots representing the 90 days span)
   const [activeDotIndex, setActiveDotIndex] = useState<number>(0);
@@ -555,7 +601,7 @@ export const AppointmentTimeScreen = ({ navigation }: { navigation?: any }) => {
 
           {/* Time Slot Grid (3 columns, button width ~108.67px, height 48px, radius 24px) */}
           <View style={styles.timeGrid}>
-            {TIME_SLOTS_DATA.map((slot) => {
+            {timeSlots.map((slot) => {
               const isSelected = !slot.isBooked && selectedTimeId === slot.id;
 
               if (slot.isBooked) {
