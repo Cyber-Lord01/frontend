@@ -292,6 +292,66 @@ export interface BankDetailsResponse {
   account_name?: string;
 }
 
+async function compressWebImageBlob(blob: Blob, maxDimension = 1600, quality = 0.82): Promise<Blob> {
+  if (
+    Platform.OS !== 'web' ||
+    typeof document === 'undefined' ||
+    typeof Image === 'undefined' ||
+    !blob.type.startsWith('image/') ||
+    blob.size <= 450 * 1024
+  ) {
+    return blob;
+  }
+  return new Promise<Blob>((resolve) => {
+    const objectUrl = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          if (width >= height) {
+            height = Math.round((height * maxDimension) / width);
+            width = maxDimension;
+          } else {
+            width = Math.round((width * maxDimension) / height);
+            height = maxDimension;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(blob);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (compressed) => {
+            URL.revokeObjectURL(objectUrl);
+            if (compressed && compressed.size > 0 && compressed.size < blob.size) {
+              resolve(compressed);
+            } else {
+              resolve(blob);
+            }
+          },
+          'image/jpeg',
+          quality
+        );
+      } catch {
+        URL.revokeObjectURL(objectUrl);
+        resolve(blob);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(blob);
+    };
+    img.src = objectUrl;
+  });
+}
+
 export const trendApi = {
   baseUrl: API_BASE_URL,
 
@@ -490,8 +550,9 @@ export const trendApi = {
       if (Platform.OS === 'web') {
         try {
           const blobRes = await fetch(uri);
-          const blob = await blobRes.blob();
-          formData.append('file', blob, filename);
+          const rawBlob = await blobRes.blob();
+          const finalBlob = await compressWebImageBlob(rawBlob);
+          formData.append('file', finalBlob, filename);
         } catch {
           return { ok: false, status: 0, data: null, error: 'Unable to read local file' };
         }
@@ -518,7 +579,7 @@ export const trendApi = {
         auth: true,
         role,
         body: formData,
-        timeoutMs: 30000,
+        timeoutMs: 45000,
       });
       if (
         !options?.suppressNotice &&

@@ -199,6 +199,55 @@ export function notifyServicesChanged() {
   });
 }
 
+async function uploadImageWithRetry(
+  candidate: string,
+  filename: string,
+  maxAttempts = 3
+): Promise<string> {
+  if (/^https?:\/\//i.test(candidate)) {
+    return candidate;
+  }
+  let lastErr = 'Photo upload failed';
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const up = await trendApi.uploads.uploadMedia(
+      candidate,
+      filename,
+      'image/jpeg',
+      'business',
+      'service_photo'
+    );
+    const url = up.data?.url || up.data?.secure_url;
+    if (up.ok && url) {
+      return url;
+    }
+    lastErr = up.error || `Upload failed (HTTP ${up.status || 0})`;
+    if (attempt < maxAttempts) {
+      await new Promise((r) => setTimeout(r, attempt * 700));
+    }
+  }
+  throw new Error(`Could not upload image (${lastErr}). Please check your connection and try again.`);
+}
+
+async function uploadImagesBatched(
+  uris: string[],
+  prefix: string,
+  batchSize = 2
+): Promise<string[]> {
+  const results: string[] = new Array(uris.length);
+  for (let i = 0; i < uris.length; i += batchSize) {
+    const batch = uris.slice(i, i + batchSize);
+    const uploadedBatch = await Promise.all(
+      batch.map((uri, offset) =>
+        uploadImageWithRetry(uri, `${prefix}_${i + offset + 1}.jpg`)
+      )
+    );
+    uploadedBatch.forEach((url, offset) => {
+      results[i + offset] = url;
+    });
+  }
+  return results;
+}
+
 /**
  * Persists a newly created or updated service into browser memory / AsyncStorage.
  */
@@ -213,25 +262,7 @@ export async function addCreatedService(service: Service): Promise<void> {
       : []
     ).filter((img): img is string => typeof img === 'string' && img.length > 0);
 
-    const uploadedUrls: string[] = [];
-    for (let i = 0; i < rawImages.length; i++) {
-      const candidate = rawImages[i];
-      if (/^https?:\/\//i.test(candidate)) {
-        uploadedUrls.push(candidate);
-        continue;
-      }
-      const up = await trendApi.uploads.uploadMedia(
-        candidate,
-        `service_${i + 1}.jpg`,
-        'image/jpeg',
-        'business',
-        'service_photo'
-      );
-      const url = up.data?.url || up.data?.secure_url;
-      if (up.ok && url) {
-        uploadedUrls.push(url);
-      }
-    }
+    const uploadedUrls = await uploadImagesBatched(rawImages, 'service', 2);
 
     const categoryName =
       typeof service.category === 'string'
@@ -266,44 +297,35 @@ export async function addCreatedService(service: Service): Promise<void> {
       throw new Error(createRes.error || 'Could not publish service right now. Please try again.');
     }
 
-    // Also persist any populated packages attached during service creation
+    // Also persist any populated packages attached during service creation (zero silent drops)
     if (Array.isArray(service.packages) && service.packages.length > 0) {
       for (let pIdx = 0; pIdx < service.packages.length; pIdx++) {
         const pkg = service.packages[pIdx];
         const pkgPrice = Number(pkg.price || 0);
         const pkgContents = (pkg.contents || '').trim();
-        if (!pkgContents && pkgPrice <= 0 && (!pkg.images || pkg.images.length === 0)) continue;
+        const rawPkgImages = (pkg.images || []).filter(
+          (img): img is string => typeof img === 'string' && img.length > 0
+        );
+        if (!pkgContents && pkgPrice <= 0 && rawPkgImages.length === 0) continue;
 
-        const pkgUploadedUrls: string[] = [];
-        for (let i = 0; i < (pkg.images || []).length; i++) {
-          const candidate = pkg.images[i];
-          if (!candidate) continue;
-          if (/^https?:\/\//i.test(candidate)) {
-            pkgUploadedUrls.push(candidate);
-            continue;
-          }
-          const up = await trendApi.uploads.uploadMedia(
-            candidate,
-            `package_${pIdx + 1}_${i + 1}.jpg`,
-            'image/jpeg',
-            'business',
-            'service_photo'
-          );
-          const url = up.data?.url || up.data?.secure_url;
-          if (up.ok && url) pkgUploadedUrls.push(url);
+        const pkgUploadedUrls = await uploadImagesBatched(
+          rawPkgImages,
+          `package_${pIdx + 1}`,
+          2
+        );
+
+        const pkgRes = await trendApi.business.createService({
+          name: `${service.name} Package${service.packages.length > 1 ? ` ${pIdx + 1}` : ''}`,
+          category: categoryName,
+          description: pkgContents,
+          price: pkgPrice > 0 ? pkgPrice : Number(service.price || 0),
+          duration: parseDurationToMinutes(pkg.duration || service.duration),
+          kind: 'package',
+          images: pkgUploadedUrls,
+        });
+        if (!pkgRes.ok) {
+          throw new Error(pkgRes.error || 'Could not save service package right now. Please try again.');
         }
-
-        await trendApi.business
-          .createService({
-            name: `${service.name} Package${service.packages.length > 1 ? ` ${pIdx + 1}` : ''}`,
-            category: categoryName,
-            description: pkgContents,
-            price: pkgPrice > 0 ? pkgPrice : Number(service.price || 0),
-            duration: parseDurationToMinutes(pkg.duration || service.duration),
-            kind: 'package',
-            images: pkgUploadedUrls,
-          })
-          .catch(() => {});
       }
     }
 

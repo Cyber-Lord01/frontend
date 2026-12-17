@@ -260,15 +260,22 @@ export const AppointmentTimeScreen = ({ navigation }: { navigation?: any }) => {
       try {
         const res = await trendApi.availability.get({ service_id: serviceId, date: yyyyMmDd });
         if (!active) return;
-        const openSlots: string[] = Array.isArray(res.data?.slots) ? res.data.slots.map(String) : [];
+        const rawSlots: any[] = Array.isArray(res.data?.slots) ? res.data.slots : [];
+        const openSlots: string[] = rawSlots
+          .map((item) => (typeof item === 'string' ? item : item?.start ? String(item.start) : ''))
+          .filter(Boolean);
         if (res.ok && openSlots.length > 0) {
           const openSet = new Set(openSlots);
-          setTimeSlots(
-            TIME_SLOTS_DATA.map((slot) => ({
-              ...slot,
-              isBooked: !openSet.has(to24Hr(slot.time)),
-            }))
-          );
+          const nextSlots = TIME_SLOTS_DATA.map((slot) => ({
+            ...slot,
+            isBooked: !openSet.has(to24Hr(slot.time)),
+          }));
+          setTimeSlots(nextSlots);
+          setSelectedTimeId((prevId) => {
+            if (!prevId) return null;
+            const match = nextSlots.find((s) => s.id === prevId);
+            return match && !match.isBooked ? prevId : null;
+          });
         } else {
           setTimeSlots(TIME_SLOTS_DATA);
         }
@@ -720,6 +727,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     flex: 1,
     ...theme.typography.pageHeader,
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
     color: 'rgba(0, 8, 20, 0.96)',
     textAlign: 'center',
   },
@@ -806,6 +814,7 @@ const styles = StyleSheet.create({
   },
   sectionHeading: {
     ...theme.typography.h3,
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
     color: 'rgba(0, 8, 20, 0.96)',
   },
   calendarActionButton: {

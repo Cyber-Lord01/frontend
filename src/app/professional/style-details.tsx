@@ -101,6 +101,7 @@ export default function SelectedStyleScreen() {
   const [isAuthPromptOpen, setIsAuthPromptOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'about' | 'package'>('about');
   const [activePackageDot, setActivePackageDot] = useState(0);
+  const [expandedPackageIds, setExpandedPackageIds] = useState<Record<string, boolean>>({});
   const packageCarouselRef = React.useRef<ScrollView>(null);
   const [packageWidth, setPackageWidth] = useState<number>(0);
   const [isAppointmentTypeModalOpen, setIsAppointmentTypeModalOpen] = useState(false);
@@ -568,7 +569,7 @@ export default function SelectedStyleScreen() {
                   activeTab === 'package' && styles.tabButtonTextActive,
                 ]}
               >
-                Package ({livePackages.length})
+                Package
               </Text>
             </TouchableOpacity>
           </View>
@@ -610,26 +611,76 @@ export default function SelectedStyleScreen() {
                 }}
               >
                 {livePackages.map((pkg) => {
-                  const pkgImages = (pkg.images || []).slice(0, 4);
+                  const allPkgImages = (pkg.images || []).filter(Boolean);
+                  const pkgImages = allPkgImages.slice(0, 4);
                   const includedItems = (pkg.description || '')
                     .split(/\r?\n|,/)
                     .map((line) => line.trim())
                     .filter(Boolean);
+                  const isExpanded = Boolean(expandedPackageIds[pkg.id]);
+                  const visibleItems = isExpanded ? includedItems : includedItems.slice(0, 4);
+                  const hasMoreItems = includedItems.length > 4;
                   return (
                     <View key={pkg.id} style={{ width: packageWidth || SCREEN_WIDTH - 64, gap: 16 }}>
                       {pkgImages.length > 0 && (
                         <View style={styles.packageImagesGrid}>
                           {pkgImages.map((imgUrl, index) => (
-                            <View key={`${pkg.id}-img-${index}`} style={styles.packageImageCard}>
+                            <TouchableOpacity
+                              key={`${pkg.id}-img-${index}`}
+                              style={styles.packageImageCard}
+                              activeOpacity={0.88}
+                              onPress={() => {
+                                previewStore.setPreviewImages(
+                                  allPkgImages,
+                                  pkg.name || `${styleName} Package`,
+                                  undefined,
+                                  index
+                                );
+                                safeRouter.push({
+                                  pathname: '/professional/gallery-preview',
+                                  params: {
+                                    index: index.toString(),
+                                    initialIndex: index.toString(),
+                                    source: 'package-images',
+                                    title: pkg.name || `${styleName} Package`,
+                                    salonName: salonName,
+                                    standalone: 'true',
+                                  },
+                                });
+                              }}
+                            >
                               <SafeImage source={{ uri: imgUrl }} style={styles.packageImg} resizeMode="cover" />
-                            </View>
+                            </TouchableOpacity>
+                          ))}
+                        </View>
+                      )}
+                      {livePackages.length > 1 && (
+                        <View style={styles.packageDotsContainer}>
+                          {livePackages.map((dotPkg, dotIdx) => (
+                            <TouchableOpacity
+                              key={dotPkg.id}
+                              activeOpacity={0.7}
+                              onPress={() => {
+                                const w = packageWidth || SCREEN_WIDTH - 64;
+                                setActivePackageDot(dotIdx);
+                                packageCarouselRef.current?.scrollTo({ x: w * dotIdx, animated: true });
+                              }}
+                              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                            >
+                              <View
+                                style={[
+                                  styles.packageDot,
+                                  activePackageDot === dotIdx ? styles.packageDotActive : styles.packageDotInactive,
+                                ]}
+                              />
+                            </TouchableOpacity>
                           ))}
                         </View>
                       )}
                       <Text style={styles.packagePriceText}>{formatNaira(pkg.price)}</Text>
-                      {includedItems.length > 0 && (
+                      {visibleItems.length > 0 && (
                         <View style={styles.packageServicesList}>
-                          {includedItems.map((itemText, sIdx) => (
+                          {visibleItems.map((itemText, sIdx) => (
                             <View key={sIdx} style={styles.packageServiceItem}>
                               <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
                                 <Circle cx="12" cy="12" r="10" fill="rgba(0, 8, 20, 0.96)" />
@@ -646,35 +697,41 @@ export default function SelectedStyleScreen() {
                           ))}
                         </View>
                       )}
+                      {hasMoreItems && (
+                        <View style={styles.packageMoreRow}>
+                          <Text style={styles.packageMoreCount}>
+                            {includedItems.length}+ Services
+                          </Text>
+                          <TouchableOpacity
+                            style={styles.packageSeeAllBtn}
+                            activeOpacity={0.7}
+                            onPress={() =>
+                              setExpandedPackageIds((prev) => ({
+                                ...prev,
+                                [pkg.id]: !prev[pkg.id],
+                              }))
+                            }
+                          >
+                            <Text style={styles.packageSeeAllText}>
+                              {isExpanded ? 'Show Less' : 'See All'}
+                            </Text>
+                            <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+                              <Path
+                                d={isExpanded ? 'M18 15L12 9L6 15' : 'M6 9L12 15L18 9'}
+                                stroke="rgba(26, 130, 255, 0.9)"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </Svg>
+                          </TouchableOpacity>
+                        </View>
+                      )}
                     </View>
                   );
                 })}
               </ScrollView>
             </View>
-
-            {livePackages.length > 1 && (
-              <View style={styles.packageDotsContainer}>
-                {livePackages.map((pkg, idx) => (
-                  <TouchableOpacity
-                    key={pkg.id}
-                    activeOpacity={0.7}
-                    onPress={() => {
-                      const w = packageWidth || SCREEN_WIDTH - 64;
-                      setActivePackageDot(idx);
-                      packageCarouselRef.current?.scrollTo({ x: w * idx, animated: true });
-                    }}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  >
-                    <View
-                      style={[
-                        styles.packageDot,
-                        activePackageDot === idx ? styles.packageDotActive : styles.packageDotInactive,
-                      ]}
-                    />
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
           </View>
         ) : (
           /* ── About Style Tab View (100% Real Backend Description & Optional Specs) ── */
@@ -1024,15 +1081,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   styleTitleText: {
-    fontFamily: Platform.select({
-      ios: 'SF Pro',
-      android: 'DMSans_500Medium',
-    }),
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
     fontSize: 16,
     lineHeight: 24,
     fontWeight: '500',
     color: 'rgba(0, 8, 20, 0.96)',
-    letterSpacing: 0.4,
+    letterSpacing: Platform.OS === 'ios' ? 0.4 : 0.2,
     flex: 1,
   },
   heartButton: {
@@ -1089,11 +1143,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   priceMainText: {
-    fontFamily: Platform.select({
-      ios: 'SF Pro',
-      android: 'DMSans_400Regular',
-      default: 'sans-serif',
-    }),
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '400',
@@ -1171,12 +1221,12 @@ const styles = StyleSheet.create({
   packageImagesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
+    rowGap: 12,
     justifyContent: 'space-between',
   },
   packageImageCard: {
     width: '48%',
-    height: 140,
+    aspectRatio: 1,
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: 'rgba(235, 235, 245, 0.96)',

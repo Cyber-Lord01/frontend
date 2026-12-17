@@ -246,6 +246,22 @@ export const BusinessServicesWizardScreen: React.FC = () => {
   const [serviceFlaggedNotice, setServiceFlaggedNotice] = useState<string | null>(null);
   const [packageFlaggedNotice, setPackageFlaggedNotice] = useState<string | null>(null);
 
+  // Concurrency queue (max 2 simultaneous uploads) so picking 6 photos never overwhelms Worker/network
+  const uploadQueueRef = useRef<Array<() => Promise<void>>>([]);
+  const activeUploadsRef = useRef(0);
+
+  const pumpUploadQueue = useCallback(() => {
+    while (activeUploadsRef.current < 2 && uploadQueueRef.current.length > 0) {
+      const nextTask = uploadQueueRef.current.shift();
+      if (!nextTask) break;
+      activeUploadsRef.current += 1;
+      nextTask().finally(() => {
+        activeUploadsRef.current = Math.max(0, activeUploadsRef.current - 1);
+        pumpUploadQueue();
+      });
+    }
+  }, []);
+
   const scanPickedPhoto = useCallback(
     (
       localUri: string,
@@ -255,11 +271,12 @@ export const BusinessServicesWizardScreen: React.FC = () => {
       setImageStatuses((prev) => ({ ...prev, [localUri]: 'scanning' }));
       const filename =
         target.type === 'package'
-          ? `package_${Date.now()}.jpg`
-          : `service_${Date.now()}.jpg`;
+          ? `package_${Date.now()}_${Math.floor(Math.random() * 1000)}.jpg`
+          : `service_${Date.now()}_${Math.floor(Math.random() * 1000)}.jpg`;
 
-      uploadAndScanProviderPhoto(localUri, filename, 'service_photo', 'business')
-        .then((res) => {
+      uploadQueueRef.current.push(async () => {
+        try {
+          const res = await uploadAndScanProviderPhoto(localUri, filename, 'service_photo', 'business');
           if (res.ok && res.url) {
             const finalUrl = res.url;
             if (target.type === 'service') {
@@ -284,12 +301,13 @@ export const BusinessServicesWizardScreen: React.FC = () => {
           } else {
             setImageStatuses((prev) => ({ ...prev, [localUri]: 'idle' }));
           }
-        })
-        .catch(() => {
+        } catch {
           setImageStatuses((prev) => ({ ...prev, [localUri]: 'idle' }));
-        });
+        }
+      });
+      pumpUploadQueue();
     },
-    [swapImageUri, swapPackageImageUri]
+    [swapImageUri, swapPackageImageUri, pumpUploadQueue]
   );
 
   // Field layout coordinates for measured auto-scroll
