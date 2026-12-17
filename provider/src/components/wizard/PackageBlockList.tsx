@@ -180,10 +180,10 @@ export const PackageBlockList: React.FC<PackageBlockListProps> = ({
       {/* Optional Section Header */}
       {showSectionHeader && (
         <View style={styles.sectionHeaderContainer}>
-          <Text style={styles.sectionHeaderLabel}>Service Package</Text>
+          <Text style={styles.sectionHeaderLabel}>Service package</Text>
           {showSubtitle && (
             <Text style={styles.fieldSubtitle}>
-              Add any special packages clients can book alongside this service
+              Are there any special packages clients can book alongside this style?
             </Text>
           )}
         </View>

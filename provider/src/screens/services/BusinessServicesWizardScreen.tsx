@@ -783,64 +783,19 @@ export const BusinessServicesWizardScreen: React.FC = () => {
             <WizardStepper currentStep={1} />
           </View>
 
-          {/* ── 3. InfoBanner (Corrected typo: "you must first upload") ── */}
+          {/* ── 3. InfoBanner (1:1 Figma note) ── */}
           <View style={styles.infoBannerWrapper}>
-            <InfoBanner text="For clients to book an appointment in your salon, you must first upload a service." />
+            <InfoBanner text="For clients to book an appointment in your salon, you must first have services in your salon." />
           </View>
 
-          {/* ── 4. Service Images Warning Tag + 6 Slots ── */}
+          {/* ── 4. Add service image + 6 Slots (1:1 Figma Frame 1000006583) ── */}
           <View style={styles.fieldSection} onLayout={setFieldLayout('image')}>
-            <View
-              style={[
-                styles.warningBanner,
-                showImageError ? styles.warningBannerError : null,
-              ]}
-            >
-              <View style={styles.warningHeader}>
-                <View style={styles.warningTitleRow}>
-                  <AlertTriangleIcon
-                    size={18}
-                    color={showImageError ? '#DC2626' : '#D97706'}
-                  />
-                  <Text
-                    style={[
-                      styles.warningTitle,
-                      showImageError ? styles.warningTitleError : null,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    Service images
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    styles.warningBadge,
-                    filledServiceImagesCount >= MIN_SERVICE_IMAGES
-                      ? styles.warningBadgeSuccess
-                      : null,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.warningBadgeText,
-                      filledServiceImagesCount >= MIN_SERVICE_IMAGES
-                        ? styles.warningBadgeTextSuccess
-                        : null,
-                    ]}
-                  >
-                    {filledServiceImagesCount >= MIN_SERVICE_IMAGES
-                      ? `✓ ${filledServiceImagesCount} added`
-                      : `${filledServiceImagesCount} / ${MIN_SERVICE_IMAGES} required`}
-                  </Text>
-                </View>
-              </View>
-              <Text
-                style={[
-                  styles.warningBody,
-                  showImageError ? styles.warningBodyError : null,
-                ]}
-              >
-                Upload minimum of 3 images and a maximum of 6 images and different angles of the image you wish to upload.
+            <View style={styles.headerAndSubheader}>
+              <Text style={[styles.fieldLabel, showImageError && styles.helperTextError]}>
+                Add service image
+              </Text>
+              <Text style={[styles.helperText, showImageError && styles.helperTextError]}>
+                Add a maximum of 6 images of the service you want clients to book and a minimum of 3 images.
               </Text>
             </View>
 
@@ -879,10 +834,10 @@ export const BusinessServicesWizardScreen: React.FC = () => {
             />
           </View>
 
-          {/* ── 5. Service Category ⓘ ── */}
+          {/* ── 5. Service category ⓘ ── */}
           <View style={styles.fieldSection} onLayout={setFieldLayout('category')}>
             <View style={styles.labelWithInfoRow}>
-              <Text style={styles.fieldLabel}>Service Category</Text>
+              <Text style={styles.fieldLabel}>Service category</Text>
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={() => handleOpenGuide('service-category')}
@@ -893,72 +848,107 @@ export const BusinessServicesWizardScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={[
-                styles.dropdownField,
-                showCategoryError && styles.errorBorder,
-              ]}
-              onPress={() => {
-                triggerLightHaptic();
-                setCategorySheetVisible(true);
-              }}
-            >
-              <Text
-                style={[
-                  styles.dropdownText,
-                  draft.category?.itemName ? styles.filledText : styles.placeholderText,
-                ]}
-                numberOfLines={1}
-              >
-                {draft.category?.itemName || 'Hair cuts'}
-              </Text>
-              <ArrowDown01Icon size={24} color="rgba(0, 8, 20, 0.96)" />
-            </TouchableOpacity>
-
-            <Text style={styles.helperText}>Select what category your service belongs</Text>
-          </View>
-
-          {/* ── 6. Service Name ⓘ ── */}
-          <View style={styles.fieldSection} onLayout={setFieldLayout('name')}>
-            <View style={styles.labelWithInfoRow}>
-              <Text style={styles.fieldLabel}>Service Name</Text>
+            <View style={styles.inputSupportWrap}>
               <TouchableOpacity
                 activeOpacity={0.7}
-                onPress={() => handleOpenGuide('service-name')}
-                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel="Learn about service name"
+                style={[
+                  styles.dropdownField,
+                  showCategoryError && styles.errorBorder,
+                ]}
+                onPress={() => {
+                  triggerLightHaptic();
+                  setCategorySheetVisible(true);
+                }}
               >
-                <InfoCircleIcon size={20} />
+                <Text
+                  style={[
+                    styles.dropdownText,
+                    draft.category?.itemName ? styles.filledText : styles.placeholderText,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {draft.category?.itemName || 'Hair cuts'}
+                </Text>
+                <ArrowDown01Icon size={24} color="rgba(0, 8, 20, 0.96)" />
               </TouchableOpacity>
-            </View>
 
-            <View style={[styles.inputField, showNameError && styles.errorBorder]}>
-              <TextInput
-                style={styles.textInput}
-                placeholder="Tapper Fade"
-                placeholderTextColor="rgba(192, 192, 204, 0.96)"
-                value={draft.name}
-                onChangeText={(text) => setDraftField('name', text)}
-                onFocus={() => handleFocusField('name')}
-                autoCapitalize="words"
-              />
+              <Text style={styles.helperText}>Select what category your service belongs</Text>
             </View>
-
-            <Text style={[styles.helperText, showNameError && styles.helperTextError]}>
-              This is the name of the service clients see before booking the service
-            </Text>
           </View>
 
-          {/* ── 7. Service Description ⓘ (Optional) ── */}
+          {/* ── 6. Service name ⓘ ── */}
+          <View style={styles.fieldSection} onLayout={setFieldLayout('name')}>
+            <View style={styles.inputSupportWrap}>
+              <View style={styles.labelWithInfoRow}>
+                <Text style={styles.fieldLabel}>Service name</Text>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => handleOpenGuide('service-name')}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  accessibilityLabel="Learn about service name"
+                >
+                  <InfoCircleIcon size={20} />
+                </TouchableOpacity>
+              </View>
+
+              <View style={[styles.inputField, showNameError && styles.errorBorder]}>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="Tapper Fade"
+                  placeholderTextColor="rgba(192, 192, 204, 0.96)"
+                  value={draft.name}
+                  onChangeText={(text) => setDraftField('name', text)}
+                  onFocus={() => handleFocusField('name')}
+                  autoCapitalize="words"
+                />
+              </View>
+
+              <Text style={[styles.helperText, showNameError && styles.helperTextError]}>
+                This is the name of the service clients see before booking the service
+              </Text>
+            </View>
+          </View>
+
+          {/* ── 7. Service variation ( Optional ) ⓘ ── */}
+          <View style={styles.fieldSection}>
+            <View style={styles.inputSupportWrap}>
+              <View style={styles.labelWithInfoRow}>
+                <Text style={styles.fieldLabel}>Service variation ( Optional )</Text>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => handleOpenGuide('service-description')}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  accessibilityLabel="Learn about service variation"
+                >
+                  <InfoCircleIcon size={20} />
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.inputField}>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="Enter any extra details about the service"
+                  placeholderTextColor="rgba(192, 192, 204, 0.96)"
+                  value={draft.styleTypes}
+                  onChangeText={(text) => setDraftField('styleTypes', text)}
+                />
+              </View>
+
+              <Text style={styles.helperText}>
+                This is the service, type, position, size, length etc.
+              </Text>
+            </View>
+          </View>
+
+          {/* ── 8. About the service ( Optional ) ⓘ ── */}
           <View style={styles.fieldSection} onLayout={setFieldLayout('description')}>
             <View style={styles.labelWithInfoRow}>
-              <Text style={styles.fieldLabel}>Service Description</Text>
+              <Text style={styles.fieldLabel}>About the service ( Optional )</Text>
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={() => handleOpenGuide('service-description')}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel="Learn about service description"
+                accessibilityLabel="Learn about the service"
               >
                 <InfoCircleIcon size={20} />
               </TouchableOpacity>
@@ -967,7 +957,7 @@ export const BusinessServicesWizardScreen: React.FC = () => {
             <View style={styles.descriptionBox}>
               <TextInput
                 style={styles.descriptionInput}
-                placeholder="Write about the service type eg. maintenance etc"
+                placeholder="What should client know about this service eg. maintenance"
                 placeholderTextColor="rgba(192, 192, 204, 0.96)"
                 value={draft.description}
                 onChangeText={(text) => setDraftField('description', text)}
@@ -976,72 +966,110 @@ export const BusinessServicesWizardScreen: React.FC = () => {
                 textAlignVertical="top"
               />
             </View>
-
-            <Text style={styles.helperText}>
-              Write about this service and everything a client needs to know about it.
-            </Text>
           </View>
 
-          {/* ── 7b. Style & Service Details (Simple layman labels) ── */}
-          <View style={styles.fieldSection}>
-            <Text style={styles.fieldLabel}>Service Time</Text>
-            <View style={styles.inputField}>
-              <TextInput
-                style={styles.textInput}
-                placeholder="E.g. 1 hour cut, 2 hours braiding, 3 hours makeup"
-                placeholderTextColor="rgba(192, 192, 204, 0.96)"
-                value={draft.serviceTimeDetails}
-                onChangeText={(text) => setDraftField('serviceTimeDetails', text)}
-              />
+          {/* ── 9. What gender can book this service? (Required) ── */}
+          <View style={styles.fieldSection} onLayout={setFieldLayout('gender')}>
+            <Text style={styles.sectionHeaderLabel}>What gender can book this service?</Text>
+
+            <View style={styles.inputSupportWrap}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={[styles.dropdownField, showGenderError && styles.errorBorder]}
+                onPress={() => {
+                  triggerLightHaptic();
+                  setGenderSheetVisible(true);
+                }}
+                accessibilityLabel="What gender can book this service"
+              >
+                <Text
+                  style={[
+                    styles.dropdownText,
+                    draft.gender ? styles.filledText : styles.placeholderText,
+                  ]}
+                >
+                  {draft.gender || 'Male, Female, unisex'}
+                </Text>
+                <ArrowDown01Icon size={24} color="rgba(0, 8, 20, 0.96)" />
+              </TouchableOpacity>
+
+              <Text style={styles.helperText}>What gender is this service for?</Text>
             </View>
           </View>
 
-          {/* ── Who is this style for? (Required — powers gender filter & booking safety) ── */}
-          <View style={styles.fieldSection} onLayout={setFieldLayout('gender')}>
-            <Text style={styles.fieldLabel}>Who is this style for?</Text>
+          {/* ── 10. How can this service be booked by clients? (Required) ── */}
+          <View style={styles.fieldSection} onLayout={setFieldLayout('serviceType')}>
+            <Text style={styles.sectionHeaderLabel}>How can this service be booked by clients?</Text>
 
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={[styles.dropdownField, showGenderError && styles.errorBorder]}
-              onPress={() => {
-                triggerLightHaptic();
-                setGenderSheetVisible(true);
-              }}
-              accessibilityLabel="Who is this style for"
-            >
-              <Text
+            <View style={styles.inputSupportWrap}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={[styles.dropdownField, showTypeError && styles.errorBorder]}
+                onPress={() => {
+                  triggerLightHaptic();
+                  setServiceTypeSheetVisible(true);
+                }}
+                accessibilityLabel="How can this service be booked by clients"
+              >
+                <Text
+                  style={[
+                    styles.dropdownText,
+                    draft.serviceType ? styles.filledText : styles.placeholderText,
+                  ]}
+                >
+                  {draft.serviceType || 'Home service or In-Person'}
+                </Text>
+                <ArrowDown01Icon size={24} color="rgba(0, 8, 20, 0.96)" />
+              </TouchableOpacity>
+
+              <Text style={styles.helperText}>
+                Enter the booking type, either at home or in the salon.
+              </Text>
+            </View>
+          </View>
+
+          {/* ── 11. Service price (Stacked Full-Width) ── */}
+          <View style={styles.fieldSection} onLayout={setFieldLayout('priceDuration')}>
+            <Text style={styles.sectionHeaderLabel}>Service price</Text>
+
+            <View style={styles.inputSupportWrap}>
+              <View
                 style={[
-                  styles.dropdownText,
-                  draft.gender ? styles.filledText : styles.placeholderText,
+                  styles.priceInputField,
+                  showPriceError && styles.errorBorder,
                 ]}
               >
-                {draft.gender || 'Select who this style is for'}
-              </Text>
-              <ArrowDown01Icon size={24} color="rgba(0, 8, 20, 0.96)" />
-            </TouchableOpacity>
+                <View style={styles.currencyPrefixContainer}>
+                  <Text style={styles.currencyPrefixText}>NGN</Text>
+                </View>
+                <View style={styles.priceDivider} />
+                <Text style={styles.nairaSymbol}>₦</Text>
+                <TextInput
+                  style={styles.priceTextInput}
+                  placeholder="0.00"
+                  placeholderTextColor="rgba(192, 192, 204, 0.96)"
+                  value={displayPrice}
+                  onChangeText={handlePriceChange}
+                  onBlur={handlePriceBlur}
+                  onFocus={() => {
+                    handlePriceFocus();
+                    handleFocusField('priceDuration');
+                  }}
+                  keyboardType="numeric"
+                  multiline={false}
+                  numberOfLines={1}
+                  scrollEnabled={true}
+                />
+              </View>
 
-            <Text style={styles.helperText}>
-              Required so only the right clients can book this service.
-            </Text>
-          </View>
-
-          <View style={styles.fieldSection}>
-            <Text style={styles.fieldLabel}>Style Types / Variations (Optional)</Text>
-            <View style={styles.inputField}>
-              <TextInput
-                style={styles.textInput}
-                placeholder="E.g. Short, Medium, Long or custom variations"
-                placeholderTextColor="rgba(192, 192, 204, 0.96)"
-                value={draft.styleTypes}
-                onChangeText={(text) => setDraftField('styleTypes', text)}
-              />
+              <Text style={styles.helperText}>What is the cost of this service?</Text>
             </View>
           </View>
 
-          {/* ── 8. Discounts ⓘ (Amount input per v2) ── */}
+          {/* ── 12. Offer discount (Optional) ⓘ ── */}
           <View style={styles.fieldSection} onLayout={setFieldLayout('discounts')}>
             <View style={styles.labelWithInfoRow}>
-              <Text style={styles.fieldLabel}>Discounts</Text>
+              <Text style={styles.fieldLabel}>Offer discount (Optional)</Text>
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={() => handleOpenGuide('discounts')}
@@ -1052,147 +1080,91 @@ export const BusinessServicesWizardScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            <View style={styles.inputField}>
-              <TextInput
-                style={styles.textInput}
-                placeholder="Discount amount E.g ₦ 1,000"
-                placeholderTextColor="rgba(192, 192, 204, 0.96)"
-                value={displayDiscount}
-                onChangeText={handleDiscountChange}
-                onBlur={handleDiscountBlur}
-                onFocus={() => {
-                  handleDiscountFocus();
-                  handleFocusField('discounts');
-                }}
-                keyboardType="numeric"
-                multiline={false}
-                numberOfLines={1}
-                scrollEnabled={true}
-              />
-            </View>
-
-            {/* Live Discount Calculation Feedback Pill */}
-            {discountPreviewText ? (
-              <View
-                style={[
-                  styles.discountFeedbackPill,
-                  isDiscountExceeding
-                    ? styles.discountFeedbackPillWarning
-                    : styles.discountFeedbackPillSuccess,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.discountFeedbackText,
-                    isDiscountExceeding
-                      ? styles.discountFeedbackTextWarning
-                      : styles.discountFeedbackTextSuccess,
-                  ]}
-                  numberOfLines={2}
-                >
-                  {discountPreviewText}
-                </Text>
+            <View style={styles.inputSupportWrap}>
+              <View style={styles.inputField}>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="Discount amount E.g ₦ 1,000"
+                  placeholderTextColor="rgba(192, 192, 204, 0.96)"
+                  value={displayDiscount}
+                  onChangeText={handleDiscountChange}
+                  onBlur={handleDiscountBlur}
+                  onFocus={() => {
+                    handleDiscountFocus();
+                    handleFocusField('discounts');
+                  }}
+                  keyboardType="numeric"
+                  multiline={false}
+                  numberOfLines={1}
+                  scrollEnabled={true}
+                />
               </View>
-            ) : null}
 
-            <Text style={styles.helperText}>
-              Would you like to offer discounts to clients for booking this service? Enter discount amount below
-            </Text>
-          </View>
-
-          {/* ── 10. Service Type ── */}
-          <View style={styles.fieldSection} onLayout={setFieldLayout('serviceType')}>
-            <Text style={styles.sectionHeaderLabel}>Service Type</Text>
-
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={[styles.dropdownField, showTypeError && styles.errorBorder]}
-              onPress={() => {
-                triggerLightHaptic();
-                setServiceTypeSheetVisible(true);
-              }}
-            >
-              <Text
-                style={[
-                  styles.dropdownText,
-                  draft.serviceType ? styles.filledText : styles.placeholderText,
-                ]}
-              >
-                {draft.serviceType || 'Home service'}
-              </Text>
-              <ArrowDown01Icon size={24} color="rgba(0, 8, 20, 0.96)" />
-            </TouchableOpacity>
-
-            <Text style={styles.helperText}>How can client receive the service?</Text>
-          </View>
-
-          {/* ── 11. Service Price & Duration (Two Columns) ── */}
-          <View style={styles.fieldSection} onLayout={setFieldLayout('priceDuration')}>
-            <Text style={styles.sectionHeaderLabel}>Service Price & Duration</Text>
-
-            <View style={styles.twoColumnRow}>
-              {/* Left Column: Price */}
-              <View style={styles.columnItem}>
-                <Text style={styles.subFieldLabel}>Price</Text>
+              {/* Live Discount Calculation Feedback Pill */}
+              {discountPreviewText ? (
                 <View
                   style={[
-                    styles.priceInputField,
-                    showPriceError && styles.errorBorder,
+                    styles.discountFeedbackPill,
+                    isDiscountExceeding
+                      ? styles.discountFeedbackPillWarning
+                      : styles.discountFeedbackPillSuccess,
                   ]}
-                >
-                  <View style={styles.currencyPrefixContainer}>
-                    <Text style={styles.currencyPrefixText}>NGN</Text>
-                  </View>
-                  <View style={styles.priceDivider} />
-                  <Text style={styles.nairaSymbol}>₦</Text>
-                  <TextInput
-                    style={styles.priceTextInput}
-                    placeholder="0.00"
-                    placeholderTextColor="rgba(192, 192, 204, 0.96)"
-                    value={displayPrice}
-                    onChangeText={handlePriceChange}
-                    onBlur={handlePriceBlur}
-                    onFocus={() => {
-                      handlePriceFocus();
-                      handleFocusField('priceDuration');
-                    }}
-                    keyboardType="numeric"
-                    multiline={false}
-                    numberOfLines={1}
-                    scrollEnabled={true}
-                  />
-                </View>
-              </View>
-
-              {/* Right Column: Duration */}
-              <View style={styles.columnItem}>
-                <Text style={styles.subFieldLabel}>Duration</Text>
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  style={[
-                    styles.dropdownField,
-                    !draft.duration && styles.dropdownFieldInactive,
-                    showDurationError && styles.errorBorder,
-                  ]}
-                  onPress={() => {
-                    triggerLightHaptic();
-                    setActiveDurationTarget('service');
-                  }}
                 >
                   <Text
                     style={[
-                      styles.dropdownText,
-                      draft.duration ? styles.filledText : styles.placeholderText,
+                      styles.discountFeedbackText,
+                      isDiscountExceeding
+                        ? styles.discountFeedbackTextWarning
+                        : styles.discountFeedbackTextSuccess,
                     ]}
+                    numberOfLines={2}
                   >
-                    {draft.duration || '1 hr'}
+                    {discountPreviewText}
                   </Text>
-                  <ArrowDown01Icon
-                    size={24}
-                    color={draft.duration ? 'rgba(0, 8, 20, 0.96)' : 'rgba(192, 192, 204, 0.96)'}
-                  />
-                </TouchableOpacity>
-              </View>
+                </View>
+              ) : null}
+
+              <Text style={styles.helperText}>
+                Would you like to offer discounts to clients for booking this service?
+              </Text>
+            </View>
+          </View>
+
+          {/* ── 13. Service time (Stacked Full-Width Dropdown) ── */}
+          <View style={styles.fieldSection}>
+            <Text style={styles.sectionHeaderLabel}>Service time</Text>
+
+            <View style={styles.inputSupportWrap}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={[
+                  styles.dropdownField,
+                  !draft.duration && styles.dropdownFieldInactive,
+                  showDurationError && styles.errorBorder,
+                ]}
+                onPress={() => {
+                  triggerLightHaptic();
+                  setActiveDurationTarget('service');
+                }}
+                accessibilityLabel="Service time"
+              >
+                <Text
+                  style={[
+                    styles.dropdownText,
+                    draft.duration ? styles.filledText : styles.placeholderText,
+                  ]}
+                >
+                  {draft.duration || '1 hour'}
+                </Text>
+                <ArrowDown01Icon
+                  size={24}
+                  color={draft.duration ? 'rgba(0, 8, 20, 0.96)' : 'rgba(192, 192, 204, 0.96)'}
+                />
+              </TouchableOpacity>
+
+              <Text style={styles.helperText}>
+                How long does it take to complete this service?
+              </Text>
             </View>
           </View>
 
@@ -1402,6 +1374,19 @@ const styles = StyleSheet.create({
     width: '100%',
     marginBottom: 40,
   },
+  headerAndSubheader: {
+    width: '100%',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginBottom: 16,
+  },
+  inputSupportWrap: {
+    width: '100%',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
   /* Service Images Warning Notice Banner (1:1 parity with BusinessPhotosScreen) */
   warningBanner: {
     width: '100%',
@@ -1579,8 +1564,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   dropdownFieldInactive: {
-    backgroundColor: 'rgba(247, 247, 247, 0.96)',
-    borderColor: 'rgba(247, 247, 247, 0.96)',
+    backgroundColor: '#FFFFFF',
+    borderColor: 'rgba(192, 192, 204, 0.96)',
   },
   dropdownText: {
     flex: 1,
