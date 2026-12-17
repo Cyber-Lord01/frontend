@@ -128,7 +128,7 @@ export function ProviderMessagesScreen() {
   const { tabBottomOffset, tabScrollPadding, fabBottomOffset, bottomFadeHeight } = useBottomInset();
   const safeRouter = useSafeRouter();
   const { staff } = useStaffStore();
-  const { conversations, markConversationRead } = useMessagesStore();
+  const { conversations, totalUnreadCount, markConversationRead } = useMessagesStore();
 
   const [isSearchMode, setIsSearchMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -515,7 +515,10 @@ export function ProviderMessagesScreen() {
                   activeOpacity={0.8}
                 >
                   <View style={styles.navTabContent}>
-                    <ChattingNavIcon size={24} active={true} />
+                    <View style={styles.tabIconWrapper}>
+                      <ChattingNavIcon size={24} active={true} />
+                      {totalUnreadCount > 0 && <View style={styles.tabUnreadDot} />}
+                    </View>
                     <Text style={styles.navTabTextActive}>Messages</Text>
                   </View>
 
@@ -948,6 +951,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 4,
+  },
+  tabIconWrapper: {
+    position: 'relative',
+  },
+  tabUnreadDot: {
+    position: 'absolute',
+    top: -2,
+    right: -4,
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    backgroundColor: '#DF4628',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
   navTabTextActive: {
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',

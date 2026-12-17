@@ -19,6 +19,7 @@ import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useStaffProfile } from '../../context/StaffProfileContext';
 import { getAuthToken } from '../../api/trendApi';
 import { useStaffUnreadNotificationCount } from '../../hooks/useStaffUnreadNotificationCount';
+import { useStaffMessages } from '../../context/StaffMessagesContext';
 import {
   useStaffProfileSkeleton,
   markStaffProfileChildNavigation,
@@ -182,6 +183,7 @@ export function StaffProfileScreen() {
   const insets = useSafeAreaInsets();
   const { fullName, loginCode, bio } = useStaffProfile();
   const unreadCount = useStaffUnreadNotificationCount();
+  const { totalUnreadCount: staffUnreadMessagesCount } = useStaffMessages();
   const { isLoading } = useStaffProfileSkeleton();
 
   // State-driven switch between 'profile' and 'bio'
@@ -543,7 +545,10 @@ export function StaffProfileScreen() {
               }}
             >
               <View style={styles.navTabContent}>
-                <ChattingNavIcon size={24} active={false} />
+                <View style={styles.tabIconWrapper}>
+                  <ChattingNavIcon size={24} active={false} />
+                  {staffUnreadMessagesCount > 0 && <View style={styles.tabUnreadDot} />}
+                </View>
                 <Text style={[styles.navTabText, styles.navTabTextInactive]}>
                   Messages
                 </Text>
@@ -930,6 +935,20 @@ const styles = StyleSheet.create({
   navTabContent: {
     alignItems: 'center',
     gap: 4,
+  },
+  tabIconWrapper: {
+    position: 'relative',
+  },
+  tabUnreadDot: {
+    position: 'absolute',
+    top: -2,
+    right: -4,
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    backgroundColor: '#DF4628',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
   navTabText: {
     ...typography.caption,

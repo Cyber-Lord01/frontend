@@ -11,6 +11,7 @@ import { notifyProviderAlert } from '../utils/providerAlerts';
 
 export interface MessagesContextType {
   conversations: Conversation[];
+  totalUnreadCount: number;
   markConversationRead: (id: string) => void;
   getConversationForStaff: (staffId: string) => Conversation | undefined;
   startConversation: (staffId: string) => string;
@@ -155,15 +156,21 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     );
   }, []);
 
+  const totalUnreadCount = useMemo(
+    () => conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0),
+    [conversations]
+  );
+
   const value = useMemo(
     () => ({
       conversations,
+      totalUnreadCount,
       markConversationRead,
       getConversationForStaff,
       startConversation,
       updateLastMessage,
     }),
-    [conversations, markConversationRead, getConversationForStaff, startConversation, updateLastMessage]
+    [conversations, totalUnreadCount, markConversationRead, getConversationForStaff, startConversation, updateLastMessage]
   );
 
   return <MessagesContext.Provider value={value}>{children}</MessagesContext.Provider>;
@@ -175,6 +182,11 @@ export function useMessagesStore(): MessagesContextType {
     throw new Error('useMessagesStore must be used within a MessagesProvider');
   }
   return context;
+}
+
+export function useUnreadMessagesCount(): number {
+  const context = useContext(MessagesContext);
+  return context?.totalUnreadCount ?? 0;
 }
 
 export default MessagesContext;

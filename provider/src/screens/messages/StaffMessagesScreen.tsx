@@ -449,7 +449,10 @@ export function StaffMessagesScreen() {
               }}
             >
               <View style={styles.navTabContent}>
-                <ChattingNavIcon size={24} active={true} />
+                <View style={styles.tabIconWrapper}>
+                  <ChattingNavIcon size={24} active={true} />
+                  {totalUnreadCount > 0 && <View style={styles.tabUnreadDot} />}
+                </View>
                 <Text style={[styles.navTabText, styles.navTabTextActive]}>
                   Messages
                 </Text>
@@ -858,6 +861,20 @@ const styles = StyleSheet.create({
   navTabContent: {
     alignItems: 'center',
     gap: 4,
+  },
+  tabIconWrapper: {
+    position: 'relative',
+  },
+  tabUnreadDot: {
+    position: 'absolute',
+    top: -2,
+    right: -4,
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    backgroundColor: '#DF4628',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
   navTabText: {
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',

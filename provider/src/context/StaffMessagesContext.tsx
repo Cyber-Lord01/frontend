@@ -197,8 +197,58 @@ export const StaffMessagesProvider: React.FC<{ children: React.ReactNode }> = ({
         setChatMessagesMap(savedMap);
       }
     })();
+
+    // Poll live staff conversations every 8s so nav bar unread badge updates in real time
+    const pollTimer = setInterval(async () => {
+      try {
+        const token = await getAuthToken('staff');
+        if (!token || !isMounted) return;
+        const convRes = await trendApi.conversations.list('staff');
+        if (!isMounted || !convRes.ok || !convRes.data) return;
+        const rows = extractArray<any>(convRes.data, ['conversations']);
+        if (rows.length === 0) return;
+        const mapped: StaffConversation[] = rows.map((c: any, idx: number) => {
+          const peerId = String(c.user_id || c.peer || c.id || `peer_${idx}`);
+          const role = String(c.role || '');
+          return {
+            id: peerId,
+            participantId: peerId,
+            participantName: c.name || (role === 'business' ? 'Business Owner' : 'Client'),
+            participantRole:
+              role === 'business'
+                ? 'Business Owner'
+                : role === 'staff'
+                ? 'Colleague'
+                : role === 'admin'
+                ? 'TREND Support'
+                : 'Client',
+            participantAvatar: c.image ? { uri: c.image } : DEFAULT_AVATAR,
+            tag:
+              role === 'business'
+                ? 'Admin'
+                : role === 'admin'
+                ? 'TREND'
+                : role === 'client'
+                ? 'Client'
+                : 'Team',
+            lastMessagePreview: c.last_message || '',
+            lastMessageTime: formatCurrentTime(c.last_at),
+            dateText: 'Today',
+            unreadCount: Number(c.unread ?? c.unread_count ?? 0),
+          };
+        });
+        setConversations((prev) => {
+          const ids = new Set(mapped.map((m) => m.id));
+          return [...mapped, ...prev.filter((p) => !ids.has(p.id))];
+        });
+      } catch {
+        // Keep current conversations intact
+      }
+    }, 8000);
+
     return () => {
       isMounted = false;
+      clearInterval(pollTimer);
     };
   }, [verifiedCode]);
 

@@ -39,6 +39,7 @@ import { useNativeBackExitGuard } from '../../utils/exitAppGuard';
 import { useFirstTime } from '../../context/FirstTimeContext';
 import { useProviderOnboarding } from '../../context/ProviderOnboardingContext';
 import { useProviderProfile } from '../../context/ProviderProfileContext';
+import { useUnreadMessagesCount } from '../../context/MessagesContext';
 import { useStaffStore as useStaffContextStore } from '../../context/StaffContext';
 import { useWorkPhotos } from '../../context/WorkPhotosContext';
 import { useReviews } from '../../context/ReviewsContext';
@@ -499,6 +500,7 @@ export const ProviderDashboardScreen: React.FC = () => {
     setJustSignedUp,
   } = useProviderOnboarding();
   const { ownerName: profileOwnerName } = useProviderProfile();
+  const unreadMessagesCount = useUnreadMessagesCount();
   const [isPayoutTermsOpen, setIsPayoutTermsOpen] = useState(false);
 
   const resolvedOwnerName =
@@ -1051,7 +1053,10 @@ export const ProviderDashboardScreen: React.FC = () => {
               }}
             >
               <View style={styles.navTabContent}>
-                <ChattingNavIcon size={24} active={activeTab === 'messages'} />
+                <View style={styles.tabIconWrapper}>
+                  <ChattingNavIcon size={24} active={activeTab === 'messages'} />
+                  {unreadMessagesCount > 0 && <View style={styles.tabUnreadDot} />}
+                </View>
                 <Text
                   style={[
                     styles.navTabText,
@@ -1821,6 +1826,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
+  },
+  tabIconWrapper: {
+    position: 'relative',
+  },
+  tabUnreadDot: {
+    position: 'absolute',
+    top: -2,
+    right: -4,
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    backgroundColor: '#DF4628',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
 
   navTabText: {

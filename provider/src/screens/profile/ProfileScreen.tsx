@@ -19,6 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useProviderProfile } from '../../context/ProviderProfileContext';
 import { getAuthToken } from '../../api/trendApi';
 import { useUnreadNotificationCount } from '../../context/NotificationsContext';
+import { useUnreadMessagesCount } from '../../context/MessagesContext';
 import { useProfileSkeleton } from '../../hooks/useProfileSkeleton';
 import { ProfileSkeleton } from './ProfileSkeleton';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
@@ -329,6 +330,7 @@ export function ProviderProfileScreen() {
   const params = useLocalSearchParams<{ toast?: string }>();
   const { ownerName, ownerPhone, ownerPhoto } = useProviderProfile();
   const unreadNotificationsCount = useUnreadNotificationCount();
+  const unreadMessagesCount = useUnreadMessagesCount();
   const { isLoading } = useProfileSkeleton(1100);
 
   const [toastMessage, setToastMessage] = React.useState<string>(params.toast || '');
@@ -665,7 +667,10 @@ export function ProviderProfileScreen() {
               onPress={handleMessagesPress}
             >
               <View style={styles.navTabContent}>
-                <ChattingNavIcon size={24} />
+                <View style={styles.tabIconWrapper}>
+                  <ChattingNavIcon size={24} />
+                  {unreadMessagesCount > 0 && <View style={styles.tabUnreadDot} />}
+                </View>
                 <Text style={styles.navTabTextInactive}>Messages</Text>
               </View>
             </TouchableOpacity>
@@ -981,6 +986,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
+  },
+  tabIconWrapper: {
+    position: 'relative',
+  },
+  tabUnreadDot: {
+    position: 'absolute',
+    top: -2,
+    right: -4,
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    backgroundColor: '#DF4628',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
   navTabTextInactive: {
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
