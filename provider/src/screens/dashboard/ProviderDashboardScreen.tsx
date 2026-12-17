@@ -44,7 +44,13 @@ import { useStaffStore as useStaffContextStore } from '../../context/StaffContex
 import { useWorkPhotos } from '../../context/WorkPhotosContext';
 import { useReviews } from '../../context/ReviewsContext';
 import { useServices } from '../../hooks/useServices';
-import { useAppointments, useOngoingAppointments, resetProviderBookingsHydration } from '../../store/appointmentStore';
+import {
+  useAppointments,
+  useOngoingAppointments,
+  appointmentStore,
+  hydrateProviderBookingsFromApi,
+  resetProviderBookingsHydration,
+} from '../../store/appointmentStore';
 import { trendApi } from '../../api/trendApi';
 import {
   getAlertPermissionState,
@@ -324,7 +330,7 @@ export const ProviderDashboardScreen: React.FC = () => {
   // With native dock: sits comfortably above it with DOCK_GAP (24px).
   const { tabBottomOffset, tabScrollPadding, bottomFadeHeight } = useBottomInset();
   const { business, toggleIsOpen, updateProfile } = useBusinessStore();
-  const { appointments, cancelAppointment } = useAppointments();
+  const { appointments } = useAppointments();
   const { ongoingAppointments } = useOngoingAppointments();
   const [alertPerm, setAlertPerm] = useState(() => getAlertPermissionState());
   const [isAlertsModalOpen, setIsAlertsModalOpen] = useState(false);
@@ -368,15 +374,16 @@ export const ProviderDashboardScreen: React.FC = () => {
             ? await trendApi.bookings.accept(bookingId)
             : await trendApi.bookings.decline(bookingId);
         if (res.ok) {
-          cancelAppointment(bookingId);
+          appointmentStore.removePendingLocal(bookingId);
           resetProviderBookingsHydration();
+          await hydrateProviderBookingsFromApi(true);
           triggerLightHaptic();
         }
       } finally {
         setQuickActionBusy(null);
       }
     },
-    [quickActionBusy, cancelAppointment]
+    [quickActionBusy]
   );
 
   const latestPendingBooking = appointments.length > 0 ? appointments[0] : null;

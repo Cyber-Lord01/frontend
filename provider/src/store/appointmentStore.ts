@@ -391,6 +391,16 @@ export const appointmentStore = {
     return appointmentsState.find((item) => item.id === id);
   },
 
+  removePendingLocal: (id: string): boolean => {
+    const prevCount = appointmentsState.length;
+    appointmentsState = appointmentsState.filter((item) => item.id !== id);
+    if (appointmentsState.length !== prevCount) {
+      notify();
+      return true;
+    }
+    return false;
+  },
+
   cancelAppointment: (id: string): boolean => {
     const target = appointmentsState.find((item) => item.id === id);
     const prevCount = appointmentsState.length;
