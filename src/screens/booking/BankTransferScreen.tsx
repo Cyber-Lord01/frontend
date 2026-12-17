@@ -177,9 +177,9 @@ export const BankTransferScreen = ({ navigation }: { navigation?: any }) => {
     'bank_transfer'
   );
 
-  const [accountNumber, setAccountNumber] = useState('1234567890');
-  const [accountName, setAccountName] = useState('TREND SECURE');
-  const [bankName, setBankName] = useState('Zenith Bank');
+  const [accountNumber, setAccountNumber] = useState('');
+  const [accountName, setAccountName] = useState('');
+  const [bankName, setBankName] = useState('Bank Transfer');
 
   useEffect(() => {
     let active = true;

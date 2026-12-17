@@ -16,7 +16,7 @@ export default function ProfessionalPortfolioScreen() {
   const params = useLocalSearchParams();
 
   const specialistId = (params.id as string) || 'p1';
-  const specialistName = (params.name as string) || 'Bisola';
+  const specialistName = (params.name as string) || 'Specialist';
   const headerTitle = (params.title as string) || `${specialistName} Portfolio`;
 
   const fallbackPortfolio = getSpecialistPortfolio(specialistName);

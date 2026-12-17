@@ -91,7 +91,7 @@ export default function GalleryPreviewScreen() {
     (params.name as string) ||
     (params.title as string) ||
     'Full Body Massage';
-  const currentItemPrice = currentItem?.price || (params.price as string) || '₦14,200';
+  const currentItemPrice = currentItem?.price || (params.price as string) || '';
   const currentItemDuration = currentItem?.duration || (params.duration as string) || '1hr';
   const currentItemRating = currentItem?.rating || (params.rating as string) || '3.6';
 

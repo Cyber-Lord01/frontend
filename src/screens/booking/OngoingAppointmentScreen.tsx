@@ -314,8 +314,14 @@ export const OngoingAppointmentScreen = () => {
         serviceId: targetAppointment?.serviceId || (params.serviceId as string) || bookingStore.getServiceId() || '',
         salonId: targetAppointment?.salonId || (params.salonId as string) || bookingStore.getSalonId() || '',
         salonName: targetAppointment?.salonName || 'TREND Salon',
-        specialistName: targetAppointment?.specialist?.name || (targetAppointment?.specialists && targetAppointment.specialists[0]?.name) || 'Specialist',
+        specialistName: targetAppointment?.specialist?.name || (targetAppointment?.specialists && targetAppointment.specialists[0]?.name) || 'Business Owner',
         specialistRole: targetAppointment?.specialist?.role || (targetAppointment?.specialists && targetAppointment.specialists[0]?.role) || 'Specialist',
+        specialistImage:
+          (typeof targetAppointment?.specialist?.image === 'string' ? targetAppointment.specialist.image : '') ||
+          (targetAppointment?.specialists && typeof targetAppointment.specialists[0]?.image === 'string'
+            ? targetAppointment.specialists[0].image
+            : '') ||
+          '',
         name: serviceName,
         price: price,
         duration: duration,

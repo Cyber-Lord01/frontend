@@ -32,66 +32,17 @@ export interface ProfessionalSkillCategory {
   targetServiceType: string;
 }
 
-const BISOLA_SKILL_CATEGORIES: ProfessionalSkillCategory[] = [
-  {
-    id: 'bc1',
-    name: 'Green Nails',
-    category: 'Nail Art',
-    price: '₦14,200',
-    numericPrice: 14200,
-    originalPrice: '₦41,000',
-    duration: '1hr',
-    rating: '3.6',
-    image: require('../../../assets/images/profile/1007674598.jpg'),
-    targetServiceType: 'Nail Art',
-  },
-  {
-    id: 'bc2',
-    name: 'Men Brade',
-    category: 'Men Braids',
-    price: '₦14,200',
-    numericPrice: 14200,
-    originalPrice: '₦41,000',
-    duration: '1hr',
-    rating: '3.6',
-    image: require('../../../assets/images/profile/men_braids.jpg'),
-    targetServiceType: 'Men Braids',
-  },
-  {
-    id: 'bc3',
-    name: 'Acrylic Extensions',
-    category: 'Nail Art',
-    price: '₦16,500',
-    numericPrice: 16500,
-    originalPrice: '₦45,000',
-    duration: '1hr 30min',
-    rating: '4.8',
-    image: require('../../../assets/images/profile/1007653036.jpg'),
-    targetServiceType: 'Nail Art',
-  },
-  {
-    id: 'bc4',
-    name: 'Gel Polish & Spa',
-    category: 'Pedicure',
-    price: '₦12,000',
-    numericPrice: 12000,
-    originalPrice: '₦35,000',
-    duration: '1hr',
-    rating: '4.9',
-    image: require('../../../assets/images/profile/dry_wow_pedicure.jpg'),
-    targetServiceType: 'Pedicure',
-  },
-];
+const BISOLA_SKILL_CATEGORIES: ProfessionalSkillCategory[] = [];
 
 export const ProfessionalCategoryScreen = () => {
   const safeRouter = useSafeRouter();
   const params = useLocalSearchParams();
   const insets = useSafeAreaInsets();
 
-  const providerId = (params.id || params.providerId || 'p1') as string;
-  const providerName = (params.name || params.providerName || 'Bisola Olarewaju') as string;
-  const firstName = providerName.split(' ')[0] || 'Bisola';
-  const salonName = (params.salonName || 'GoodCare Spa') as string;
+  const providerId = (params.id || params.providerId || '') as string;
+  const providerName = (params.name || params.providerName || 'Specialist') as string;
+  const firstName = providerName.split(' ')[0] || 'Specialist';
+  const salonName = (params.salonName || 'TREND Salon') as string;
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredCategories = useMemo(() => {

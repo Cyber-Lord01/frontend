@@ -128,9 +128,9 @@ export const PaymentScreen = ({ navigation }: { navigation?: any }) => {
       bookingStore.setPaymentDetails({
         method: 'bank_transfer',
         methodTitle: 'Inter-Bank Transfer',
-        accountName: 'TREND SECURE',
-        accountNumber: '123456789',
-        bankName: 'Zenith Bank',
+        accountName: '',
+        accountNumber: '',
+        bankName: 'Bank Transfer',
       });
     } else if (type === 'card') {
       bookingStore.setPaymentDetails({

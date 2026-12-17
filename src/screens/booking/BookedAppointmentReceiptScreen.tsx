@@ -305,13 +305,7 @@ export const BookedAppointmentReceiptScreen = () => {
     if (bookedAddOnsList.length > 0 && bookedAddOnsList[0].specialist) {
       return bookedAddOnsList[0].specialist;
     }
-    return {
-      id: 'spec_addon_default',
-      name: 'Bisola Olarewaju',
-      role: 'Specialist',
-      rating: '4.9',
-      image: null,
-    };
+    return null;
   }, [currentAppointment, bookedAddOnsList]);
 
   // Dynamically resolve the package the user booked (null if no package was booked)
@@ -377,9 +371,10 @@ export const BookedAppointmentReceiptScreen = () => {
     if (params.total) return params.total as string;
     if (currentAppointment?.totalPrice) return `₦${currentAppointment.totalPrice.toLocaleString()}`;
     const primaryRaw = parsePrice(primaryServicePrice, 0);
+    const locationFee = bookingStore.getAppointmentTypeFee();
     const addOnsSum = bookedAddOnsList.reduce((acc, s) => acc + s.rawPrice, 0);
     const packageSum = bookedPackage ? (typeof bookedPackage.price === 'number' ? bookedPackage.price : 0) : 0;
-    const sum = primaryRaw + addOnsSum + packageSum;
+    const sum = primaryRaw + locationFee + addOnsSum + packageSum;
     return `₦${sum.toLocaleString()}`;
   }, [params.total, currentAppointment, primaryServicePrice, bookedAddOnsList, bookedPackage]);
 
@@ -426,23 +421,23 @@ export const BookedAppointmentReceiptScreen = () => {
     }
   }, [params.paymentOption, currentAppointment, storePaymentDetails, resolvedMethod]);
 
-  const accountName = (params.accountName || appointmentPaymentDetails?.accountName || storePaymentDetails?.accountName || 'TREND SECURE') as string;
-  const receiverAccountNumber = (params.receiverAccountNumber || appointmentPaymentDetails?.accountNumber || storePaymentDetails?.accountNumber || '123456789') as string;
+  const accountName = (params.accountName || appointmentPaymentDetails?.accountName || storePaymentDetails?.accountName || 'TREND') as string;
+  const receiverAccountNumber = (params.receiverAccountNumber || appointmentPaymentDetails?.accountNumber || storePaymentDetails?.accountNumber || '') as string;
 
-  const cardBrand = (params.cardBrand || appointmentPaymentDetails?.cardBrand || storePaymentDetails?.cardBrand || 'Mastercard') as string;
-  const cardLast4 = (params.cardLast4 || appointmentPaymentDetails?.cardLast4 || storePaymentDetails?.cardLast4 || '0938') as string;
-  const cardDisplay = `${cardBrand} (•••• ${cardLast4})`;
-  const cardTransactionRef = (params.transactionRef || appointmentPaymentDetails?.transactionRef || storePaymentDetails?.transactionRef || (currentAppointment?.ticketNumber ? `TRX-${currentAppointment.ticketNumber.replace('TR-', '')}` : 'TRX-10999')) as string;
+  const cardBrand = (params.cardBrand || appointmentPaymentDetails?.cardBrand || storePaymentDetails?.cardBrand || 'Card') as string;
+  const cardLast4 = (params.cardLast4 || appointmentPaymentDetails?.cardLast4 || storePaymentDetails?.cardLast4 || '') as string;
+  const cardDisplay = cardLast4 ? `${cardBrand} (•••• ${cardLast4})` : cardBrand;
+  const cardTransactionRef = (params.transactionRef || appointmentPaymentDetails?.transactionRef || storePaymentDetails?.transactionRef || (currentAppointment?.ticketNumber ? `TRX-${currentAppointment.ticketNumber.replace('TR-', '')}` : '')) as string;
 
   const cashStatus = (params.paymentStatus || appointmentPaymentDetails?.status || storePaymentDetails?.status || 'Pay at Salon') as string;
   const cashReceiver = (params.receiverName || appointmentPaymentDetails?.receiver || storePaymentDetails?.receiver || currentAppointment?.salonName || bookingStore.getSalonName() || 'Salon Front Desk') as string;
 
-  const ticketNumber = (params.ticketNumber || currentAppointment?.ticketNumber || '#3456789') as string;
+  const ticketNumber = (params.ticketNumber || currentAppointment?.ticketNumber || '') as string;
 
-  const appointmentDate = (params.appointmentDate || params.date || currentAppointment?.date || bookingStore.getAppointmentDate() || 'Nov 19, 2026') as string;
-  const appointmentTime = (params.appointmentTime || params.time || currentAppointment?.time || bookingStore.getAppointmentTime() || '9:30am') as string;
-  const transactionDate = (params.transactionDate || (currentAppointment ? `${currentAppointment.date} - ${currentAppointment.time}` : 'Oct 26, 2026 - 3:11:07pm')) as string;
-  const appointmentType = (params.appointmentType || bookingStore.getAppointmentType() || 'Home Service') as string;
+  const appointmentDate = (params.appointmentDate || params.date || currentAppointment?.date || bookingStore.getAppointmentDate() || '') as string;
+  const appointmentTime = (params.appointmentTime || params.time || currentAppointment?.time || bookingStore.getAppointmentTime() || '') as string;
+  const transactionDate = (params.transactionDate || (currentAppointment ? `${currentAppointment.date} - ${currentAppointment.time}` : '')) as string;
+  const appointmentType = (params.appointmentType || bookingStore.getAppointmentType() || 'In-Person') as string;
 
   const userNote = (params.note as string) || currentAppointment?.note || bookingStore.getSpecialistNote() || '';
 
@@ -738,7 +733,7 @@ export const BookedAppointmentReceiptScreen = () => {
                       </View>
                       <View style={styles.metaGroup}>
                         <GoldStarIcon size={16} />
-                        <Text style={styles.metaText}>{resolvedAddOnSpecialist?.rating || '6.1'}</Text>
+                        <Text style={styles.metaText}>{resolvedAddOnSpecialist?.rating || 'New'}</Text>
                       </View>
                     </View>
                   </View>

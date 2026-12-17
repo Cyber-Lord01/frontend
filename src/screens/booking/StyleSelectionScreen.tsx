@@ -174,7 +174,7 @@ export const StyleSelectionScreen = ({ navigation }: { navigation?: any }) => {
     const styleItems = STYLES_DATA.map((s) => ({
       image: s.image,
       title: s.name,
-      price: '₦14,200',
+      price: `₦${(bookingStore.getBasePrice() || 0).toLocaleString()}`,
       duration: '1hr',
       rating: s.rating || 'New',
     }));

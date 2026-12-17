@@ -398,9 +398,9 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return {
           method: 'bank_transfer',
           methodTitle: 'Inter-Bank Transfer',
-          accountName: 'TREND SECURE',
-          accountNumber: '123456789',
-          bankName: 'Zenith Bank',
+          accountName: '',
+          accountNumber: '',
+          bankName: 'Bank Transfer',
         };
       })();
 

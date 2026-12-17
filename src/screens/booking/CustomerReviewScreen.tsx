@@ -123,8 +123,8 @@ export const CustomerReviewScreen = () => {
   const params = useLocalSearchParams();
 
   const salonName = (params.salonName as string) || 'TREND Salon';
-  const specialistName = (params.specialistName as string) || 'Precious Emmanuel';
-  const specialistRole = (params.specialistRole as string) || 'Hair stylist';
+  const specialistName = (params.specialistName as string) || 'Business Owner';
+  const specialistRole = (params.specialistRole as string) || 'Specialist';
 
   // ── States (Clean Empty Initial State) ──
   // 1. General Experience Comment & Uploads
