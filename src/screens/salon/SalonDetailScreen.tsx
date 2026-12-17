@@ -523,6 +523,53 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
         (params.location as string) ||
         '';
       const location = rawLocation ? formatDisplayLocation(rawLocation) : 'Nigeria';
+      const shortCity =
+        (liveMatch?.distance && /km/i.test(liveMatch.distance)
+          ? liveMatch.distance
+          : location.split(',')[0]?.trim()) || 'Nearby';
+
+      const formatHhMm = (raw?: string): string => {
+        if (!raw) return '';
+        const m = String(raw).match(/^(\d{1,2}):(\d{2})/);
+        if (!m) return String(raw);
+        let h = parseInt(m[1], 10);
+        const min = parseInt(m[2], 10);
+        const suffix = h >= 12 ? 'pm' : 'am';
+        h = h % 12 || 12;
+        return min > 0 ? `${h}:${String(min).padStart(2, '0')}${suffix}` : `${h}${suffix}`;
+      };
+
+      const dayOrder = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+      const dayLabels: Record<string, string> = {
+        mon: 'Mon',
+        tue: 'Tue',
+        wed: 'Wed',
+        thu: 'Thu',
+        fri: 'Fri',
+        sat: 'Sat',
+        sun: 'Sun',
+      };
+      const hoursObj =
+        liveBusiness.hours && typeof liveBusiness.hours === 'object' ? liveBusiness.hours : {};
+      const activeDayKeys = dayOrder.filter((k) => {
+        const pair = (hoursObj as any)[k];
+        return Array.isArray(pair) && pair[0] && pair[1];
+      });
+      const firstPair = activeDayKeys.length > 0 ? (hoursObj as any)[activeDayKeys[0]] : null;
+      const parsedTime = firstPair
+        ? `${formatHhMm(firstPair[0])} - ${formatHhMm(firstPair[1])}`
+        : liveMatch?.time && !/see\s/i.test(liveMatch.time)
+        ? liveMatch.time
+        : 'Open';
+      const parsedDays =
+        activeDayKeys.length >= 2
+          ? `${dayLabels[activeDayKeys[0]]} - ${dayLabels[activeDayKeys[activeDayKeys.length - 1]]}`
+          : activeDayKeys.length === 1
+          ? dayLabels[activeDayKeys[0]]
+          : liveMatch?.workDays && !/see\s/i.test(liveMatch.workDays)
+          ? liveMatch.workDays
+          : 'Daily';
+
       const gallery: string[] = Array.isArray(liveBusiness.gallery) ? liveBusiness.gallery : [];
       return {
         id: String(liveBusiness.id || resolvedId),
@@ -530,13 +577,13 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
         name: liveBusiness.name || (params.name as string) || 'TREND Salon',
         rating: liveBusiness.average_rating != null ? Number(liveBusiness.average_rating) : 0,
         reviews: Number(liveBusiness.reviews_count || 0),
-        distance: liveBusiness.city || '',
-        numericDistance: 0,
+        distance: shortCity,
+        numericDistance: liveMatch?.numericDistance || 0,
         isOpen: liveBusiness.is_open !== false,
         location,
-        time: liveMatch?.time || 'See hours',
-        workDays: liveMatch?.workDays || 'See schedule',
-        workTime: liveMatch?.workTime || 'See hours',
+        time: parsedTime,
+        workDays: parsedDays,
+        workTime: parsedTime,
         priceFrom: formatNaira(minP),
         priceTo: formatNaira(maxP),
         numericMinPrice: minP,
@@ -928,26 +975,32 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
             </View>
           )}
 
-          {/* Row 2: Distance, Operating Hours, Operating Days */}
+          {/* Row 2: Distance / Short City, Operating Hours, Operating Days */}
           <View style={styles.metaRow}>
-            <View style={styles.metaItem}>
+            <View style={[styles.metaItem, { flexShrink: 1 }]}>
               <RouteIcon size={18} color="rgba(0, 8, 20, 0.96)" />
               <TextSkeleton loading={isSkeletonLoading} width={50} height={16} borderRadius={4}>
-                <Text style={styles.metaText}>{salon.distance || '2.89km'}</Text>
+                <Text style={styles.metaText} numberOfLines={1} ellipsizeMode="tail">
+                  {salon.distance || 'Nearby'}
+                </Text>
               </TextSkeleton>
             </View>
 
-            <View style={styles.metaItem}>
+            <View style={[styles.metaItem, { flexShrink: 1 }]}>
               <Clock size={18} color="rgba(0, 8, 20, 0.96)" />
               <TextSkeleton loading={isSkeletonLoading} width={75} height={16} borderRadius={4}>
-                <Text style={styles.metaText}>{salon.time || '8am - 12am'}</Text>
+                <Text style={styles.metaText} numberOfLines={1} ellipsizeMode="tail">
+                  {salon.time || 'Open'}
+                </Text>
               </TextSkeleton>
             </View>
 
-            <View style={styles.metaItem}>
+            <View style={[styles.metaItem, { flexShrink: 1 }]}>
               <DoorOpen size={18} color="rgba(0, 8, 20, 0.96)" />
-              <TextSkeleton loading={isSkeletonLoading} width={105} height={16} borderRadius={4}>
-                <Text style={styles.metaText}>{salon.workDays || 'Monday - Sunday'}</Text>
+              <TextSkeleton loading={isSkeletonLoading} width={85} height={16} borderRadius={4}>
+                <Text style={styles.metaText} numberOfLines={1} ellipsizeMode="tail">
+                  {salon.workDays || 'Daily'}
+                </Text>
               </TextSkeleton>
             </View>
           </View>

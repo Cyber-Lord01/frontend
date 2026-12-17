@@ -62,87 +62,12 @@ export const DEV_OWNER_CONTACT: StaffContact = {
   isAdmin: true,
 };
 
-// Colleagues (other staff)
-export const DEV_STAFF_COLLEAGUES: StaffContact[] = [
-  {
-    id: 'colleague_1',
-    name: 'Etibong Samuel',
-    role: 'Pedicure Specialist',
-    avatar: PROFILE_AVATAR,
-  },
-  {
-    id: 'colleague_2',
-    name: 'Etibiri olamilakun',
-    role: 'Nail Artist',
-    avatar: JUDE_AVATAR,
-  },
-  {
-    id: 'colleague_3',
-    name: 'Ebitue Agada',
-    role: 'Barber',
-    avatar: JUDE_AVATAR,
-  },
-];
+// Colleagues (other staff) — production: hydrated from live backend API
+export const DEV_STAFF_COLLEAGUES: StaffContact[] = [];
 
-// ── Sample Seed Conversations ────────────────────────────────────────────────
-export const DEV_SAMPLE_CONVERSATIONS: StaffConversation[] = [
-  {
-    id: 'conv_1',
-    participantId: 'colleague_1',
-    participantName: 'Etibong Samuel',
-    participantRole: 'Pedicure Specialist',
-    participantAvatar: PROFILE_AVATAR,
-    tag: 'Team',
-    lastMessagePreview: "Hello this is luminious looks and we're..",
-    lastMessageTime: '12:11',
-    dateText: 'Wed/3/2026',
-    unreadCount: 1,
-  },
-  {
-    id: 'conv_2',
-    participantId: 'colleague_2',
-    participantName: 'Etibiri olamilakun',
-    participantRole: 'Nail Artist',
-    participantAvatar: JUDE_AVATAR,
-    tag: 'Team',
-    lastMessagePreview: "Hello this is luminious looks and we're..",
-    lastMessageTime: '12:11',
-    dateText: 'Wed/3/2026',
-    unreadCount: 1,
-  },
-  {
-    id: 'conv_3',
-    participantId: 'colleague_3',
-    participantName: 'Ebitue Agada',
-    participantRole: 'Barber',
-    participantAvatar: JUDE_AVATAR,
-    tag: 'Team',
-    lastMessagePreview: "Hello this is luminious looks and we're..",
-    lastMessageTime: 'Today',
-    dateText: 'Today',
-    unreadCount: 0,
-  },
-];
+// ── Sample Seed Conversations (empty in production) ──────────────────────────
+export const DEV_SAMPLE_CONVERSATIONS: StaffConversation[] = [];
 
-// ── Initial Mock Messages in Chat ────────────────────────────────────────────
-export const DEV_INITIAL_CHAT_MESSAGES: Record<string, StaffChatMessage[]> = {
-  conv_1: [
-    {
-      id: 'msg_1',
-      sender: 'me',
-      type: 'image',
-      image: WAVING_PERSON_ILLUSTRATION,
-      time: '12:32',
-      timestamp: Date.now() - 3600000,
-    },
-    {
-      id: 'msg_2',
-      sender: 'me',
-      type: 'text',
-      text: 'Hello samuel Ebitueh',
-      time: '12:04',
-      timestamp: Date.now() - 1800000,
-    },
-  ],
-};
+// ── Initial Mock Messages in Chat (empty in production) ──────────────────────
+export const DEV_INITIAL_CHAT_MESSAGES: Record<string, StaffChatMessage[]> = {};
 

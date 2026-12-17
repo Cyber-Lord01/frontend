@@ -280,22 +280,7 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const newConvs = [newConversation, ...conversations];
       const newMsgs = {
         ...messagesMap,
-        [newId]: [
-          {
-            id: `sys_${Date.now()}`,
-            type: 'dateDivider' as MessageType,
-            text: 'Today',
-            time: '',
-            sender: 'system' as const,
-          },
-          {
-            id: `sal_welcome_${Date.now()}`,
-            type: 'text' as MessageType,
-            sender: 'salon' as const,
-            text: `Welcome to ${salon.name}! How can our specialists assist you today?`,
-            time: formatCurrentTime(),
-          },
-        ],
+        [newId]: [],
       };
 
       saveState(newConvs, newMsgs);

@@ -25,21 +25,4 @@ export const DEV_SAMPLE_CONVERSATIONS = false;
  * Fallback / seed sample conversation data used when DEV_SAMPLE_CONVERSATIONS is true.
  * Built dynamically against staff in StaffProvider where available.
  */
-export const SAMPLE_SEED_CONVERSATIONS: Conversation[] = [
-  {
-    id: 'conv_1',
-    staffId: 'staff_1',
-    lastMessagePreview: "Hello this is luminious looks and we're..",
-    lastMessageTime: '12:11', // Today
-    unreadCount: 1,
-    kind: 'Staff',
-  },
-  {
-    id: 'conv_2',
-    staffId: 'staff_2',
-    lastMessagePreview: "Hello this is luminious looks and we're..",
-    lastMessageTime: 'Wed/3/2026', // Older date
-    unreadCount: 0,
-    kind: 'Staff',
-  },
-];
+export const SAMPLE_SEED_CONVERSATIONS: Conversation[] = [];

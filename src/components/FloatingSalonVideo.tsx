@@ -39,7 +39,7 @@ export interface FloatingSalonVideoProps {
 export const FloatingSalonVideo: React.FC<FloatingSalonVideoProps> = ({
   videoThumbnail = require('../../assets/images/620f39dda80fe7971b4af170c890481a63da61b0.jpg'),
   videoSource,
-  salonName = 'Luminous Lux',
+  salonName = 'TREND Salon',
   topPosition = 594,
   serviceName = 'Men Brade',
   price = '₦14,200',
