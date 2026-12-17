@@ -87,31 +87,52 @@ export interface DealSlide {
   route: string;
 }
 
-export const DEAL_CAROUSEL_IMAGES: any[] = [
-  require('../../../assets/images/nails.png'),        // Beauty & Nails
-  require('../../../assets/images/banner/promo_salon.png'), // Luxury Salon Spa
-  require('../../../assets/images/body_spa.png'),     // Body Wellness
-  require('../../../assets/images/barbing.png'),      // Gentlemen Cut
-  require('../../../assets/images/makeup.png'),       // Makeup & Glam
+export const DEAL_SLIDES: DealSlide[] = [
+  {
+    id: 'deal-1',
+    label: 'Beauty & Nails',
+    title: 'SPECIAL DEAL',
+    buttonText: 'Book Now',
+    image: require('../../../assets/images/banner/hero_beauty_nails.jpg'),
+    route: '/popular-men?section=ladies',
+  },
+  {
+    id: 'deal-2',
+    label: 'Luxury Hair Salon',
+    title: 'SPECIAL DEAL',
+    buttonText: 'Book Now',
+    image: require('../../../assets/images/banner/hero_hair_salon.jpg'),
+    route: '/popular-men?section=ladies',
+  },
+  {
+    id: 'deal-3',
+    label: 'Spa & Wellness',
+    title: 'SPECIAL DEAL',
+    buttonText: 'Book Now',
+    image: require('../../../assets/images/banner/hero_spa_wellness.jpg'),
+    route: '/popular-men?section=wellness',
+  },
+  {
+    id: 'deal-4',
+    label: "Men's Grooming",
+    title: 'SPECIAL DEAL',
+    buttonText: 'Book Now',
+    image: require('../../../assets/images/banner/hero_mens_grooming.jpg'),
+    route: '/popular-men',
+  },
+  {
+    id: 'deal-5',
+    label: 'Makeup & Glam',
+    title: 'SPECIAL DEAL',
+    buttonText: 'Book Now',
+    image: require('../../../assets/images/banner/hero_makeup_glam.jpg'),
+    route: '/popular-men?section=ladies',
+  },
 ];
 
-export const HERO_DEAL: DealSlide = {
-  id: 'deal-hero',
-  label: 'Beauty & Nails',
-  title: 'SPECIAL DEAL',
-  buttonText: 'Book Now',
-  image: DEAL_CAROUSEL_IMAGES[0],
-  route: '/popular-men?section=ladies',
-};
+export const DEAL_CAROUSEL_IMAGES: any[] = DEAL_SLIDES.map((s) => s.image);
 
-export const DEAL_SLIDES: DealSlide[] = DEAL_CAROUSEL_IMAGES.map((img, idx) => ({
-  id: `deal-${idx + 1}`,
-  label: HERO_DEAL.label,
-  title: HERO_DEAL.title,
-  buttonText: HERO_DEAL.buttonText,
-  image: img,
-  route: HERO_DEAL.route,
-}));
+export const HERO_DEAL: DealSlide = DEAL_SLIDES[0];
 
 const DEAL_IMAGES = DEAL_CAROUSEL_IMAGES;
 
@@ -227,6 +248,11 @@ export const HomeScreen = () => {
   const scrollY = useRef(new Animated.Value(0)).current;
   const dealCarouselRef = useRef<ScrollView>(null);
   const autoScrollTimer = useRef<NodeJS.Timeout | null>(null);
+  const programmaticScrollTimer = useRef<NodeJS.Timeout | null>(null);
+  const isProgrammaticScrollRef = useRef(false);
+  const [bannerWidth, setBannerWidth] = useState(screenWidth);
+  const effectiveBannerWidth = bannerWidth > 0 ? bannerWidth : screenWidth;
+  const activeSlide = DEAL_SLIDES[currentDealImageIndex] || HERO_DEAL;
 
   const statusBarOpacity = scrollY.interpolate({
     inputRange: [0, 40, 90],
@@ -244,27 +270,45 @@ export const HomeScreen = () => {
     }
   };
 
+  const scrollToSlide = (targetIndex: number) => {
+    isProgrammaticScrollRef.current = true;
+    if (programmaticScrollTimer.current) clearTimeout(programmaticScrollTimer.current);
+    setCurrentDealImageIndex(targetIndex);
+    dealCarouselRef.current?.scrollTo({
+      x: targetIndex * effectiveBannerWidth,
+      animated: true,
+    });
+    programmaticScrollTimer.current = setTimeout(() => {
+      isProgrammaticScrollRef.current = false;
+    }, 650);
+  };
+
   const startAutoScroll = () => {
     if (autoScrollTimer.current) clearInterval(autoScrollTimer.current);
     autoScrollTimer.current = setInterval(() => {
       setCurrentDealImageIndex((prev) => {
-        const nextIndex = (prev + 1) % DEAL_CAROUSEL_IMAGES.length;
+        const nextIndex = (prev + 1) % DEAL_SLIDES.length;
+        isProgrammaticScrollRef.current = true;
+        if (programmaticScrollTimer.current) clearTimeout(programmaticScrollTimer.current);
         dealCarouselRef.current?.scrollTo({
-          x: nextIndex * screenWidth,
+          x: nextIndex * effectiveBannerWidth,
           animated: true,
         });
+        programmaticScrollTimer.current = setTimeout(() => {
+          isProgrammaticScrollRef.current = false;
+        }, 650);
         return nextIndex;
       });
     }, 4500);
   };
 
-
   useEffect(() => {
     startAutoScroll();
     return () => {
       if (autoScrollTimer.current) clearInterval(autoScrollTimer.current);
+      if (programmaticScrollTimer.current) clearTimeout(programmaticScrollTimer.current);
     };
-  }, [screenWidth]);
+  }, [effectiveBannerWidth]);
 
   // Android Native Back Button Guard for Home:
   // - Prompts user with in-built Exit Confirmation Dialog; NEVER pops back to login/signup/onboarding!
@@ -332,11 +376,12 @@ export const HomeScreen = () => {
   );
 
   const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (isProgrammaticScrollRef.current) return;
     const offsetX = e.nativeEvent.contentOffset.x;
-    const width = e.nativeEvent.layoutMeasurement?.width || screenWidth;
+    const width = e.nativeEvent.layoutMeasurement?.width || effectiveBannerWidth;
     if (width > 0) {
       const newIndex = Math.min(
-        DEAL_CAROUSEL_IMAGES.length - 1,
+        DEAL_SLIDES.length - 1,
         Math.max(0, Math.round(offsetX / width))
       );
       if (newIndex !== currentDealImageIndex) {
@@ -346,16 +391,13 @@ export const HomeScreen = () => {
   };
 
   const handleScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    isProgrammaticScrollRef.current = false;
     handleScroll(e);
     startAutoScroll();
   };
 
   const handleDotPress = (index: number) => {
-    setCurrentDealImageIndex(index);
-    dealCarouselRef.current?.scrollTo({
-      x: index * screenWidth,
-      animated: true,
-    });
+    scrollToSlide(index);
     startAutoScroll();
   };
 
@@ -488,7 +530,15 @@ export const HomeScreen = () => {
       >
         
         {/* FULL TOP BACKGROUND AREA (450px tall as per Figma) */}
-        <View style={styles.topBackground}>
+        <View
+          style={styles.topBackground}
+          onLayout={(e) => {
+            const w = Math.round(e.nativeEvent.layout.width);
+            if (w > 0 && Math.abs(w - bannerWidth) > 1) {
+              setBannerWidth(w);
+            }
+          }}
+        >
           {/* Dynamic background carousel (User can swipe/slide horizontally, auto-scrolls) */}
           <ScrollView
             ref={dealCarouselRef}
@@ -499,6 +549,7 @@ export const HomeScreen = () => {
             directionalLockEnabled={true}
             scrollEventThrottle={16}
             onScrollBeginDrag={() => {
+              isProgrammaticScrollRef.current = false;
               if (autoScrollTimer.current) clearInterval(autoScrollTimer.current);
             }}
             onScroll={handleScroll}
@@ -506,10 +557,10 @@ export const HomeScreen = () => {
             onScrollEndDrag={handleScrollEnd}
             style={StyleSheet.absoluteFill}
           >
-            {DEAL_CAROUSEL_IMAGES.map((imageSource, index) => (
-              <View key={index} style={{ width: screenWidth, height: 450, position: 'relative' }}>
+            {DEAL_SLIDES.map((slide, index) => (
+              <View key={slide.id || index} style={{ width: effectiveBannerWidth, height: 450, position: 'relative' }}>
                 <Image 
-                  source={typeof imageSource === 'string' ? { uri: imageSource } : imageSource} 
+                  source={typeof slide.image === 'string' ? { uri: slide.image } : slide.image} 
                   style={StyleSheet.absoluteFill}
                   resizeMode="cover"
                 />
@@ -517,7 +568,7 @@ export const HomeScreen = () => {
             ))}
           </ScrollView>
 
-          {/* Dark overlay across the entire banner */}
+          {/* Subtle tint overlay so bright sunlit photos shine while white text remains crisp */}
           <View style={styles.topOverlay} pointerEvents="none" />
 
           {/* STATIC DEAL CARD OVERLAY - Remains completely static in place while background images move */}
@@ -527,14 +578,14 @@ export const HomeScreen = () => {
           >
             {/* Text Content aligned to the right */}
             <View style={styles.dealTextContainer} pointerEvents="box-none">
-              <Text style={styles.dealLabel}>{HERO_DEAL.label}</Text>
-              <Text style={styles.dealDiscount}>{HERO_DEAL.title}</Text>
+              <Text style={styles.dealLabel}>{activeSlide.label}</Text>
+              <Text style={styles.dealDiscount}>{activeSlide.title}</Text>
               <TouchableOpacity 
                 style={styles.dealButton} 
-                onPress={() => safeRouter.push(HERO_DEAL.route as any)} 
+                onPress={() => safeRouter.push(activeSlide.route as any)} 
                 activeOpacity={0.8}
               >
-                <Text style={styles.dealButtonText}>{HERO_DEAL.buttonText}</Text>
+                <Text style={styles.dealButtonText}>{activeSlide.buttonText}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -844,7 +895,7 @@ const styles = StyleSheet.create({
   },
   topOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: 'rgba(0, 0, 0, 0.24)',
   },
   // --- HEADER ROW ---
   headerRow: {
