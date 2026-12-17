@@ -21,6 +21,7 @@ import { AcceptAppointmentLoader } from '../../components/AcceptAppointmentLoade
 import { CancelAppointmentWarningModal } from '../../components/CancelAppointmentWarningModal';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { appointmentStore, awaitingAppointmentStore, ongoingAppointmentStore } from '../../store/appointmentStore';
+import { trendApi } from '../../api/trendApi';
 
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
@@ -377,66 +378,58 @@ function OpayIcon({ size = 24 }: { size?: number }) {
   );
 }
 
-// ── Default Mock / Figma Data ────────────────────────────────────────────────
+// ── Clean Neutral Fallbacks (Zero Mock / Hardcoded Figma Data) ───────────────
 
 const DEFAULT_APPOINTMENT_DATA = {
   headerTitle: 'Appointment',
   client: {
     name: 'Client',
-    badge: 'New Client',
+    badge: 'TREND Client',
     avatar: null as any,
-    gender: 'Male',
-    badgeStatus: 'Men',
-    membership: '5 Days ago',
+    gender: '',
+    badgeStatus: '',
+    membership: '',
   },
   service: {
     title: 'Service',
-    price: '₦14,200',
-    duration: '1hr',
-    rating: '3.6',
+    price: '₦0',
+    duration: '',
+    rating: 'New',
     image: null as any,
     specialist: {
-      name: 'Specialist',
-      role: 'Nail Artist',
-      rating: '5.1',
+      name: 'Business Owner',
+      role: 'Specialist',
+      rating: 'New',
       avatar: '',
     },
   },
   appointmentInfo: {
-    date: 'Nov 19, 2026',
-    time: '9:30am',
-    type: 'Home Service',
+    date: '',
+    time: '',
+    type: 'In-Person',
   },
   addOn: {
-    title: 'Dry Wow Sham..',
-    price: '₦32,700',
-    duration: '24min',
-    rating: '5.1',
+    title: '',
+    price: '₦0',
+    duration: '',
+    rating: 'New',
     image: null as any,
-    specialists: [
-      {
-        id: 'spec_1',
-        name: 'Specialist',
-        role: 'Specialist',
-        rating: '0.0',
-        avatar: '',
-      },
-    ],
+    specialists: [] as Array<{ id: string; name: string; role: string; rating: string; avatar: string }>,
   },
   note: {
-    text: 'leave a note for the staff',
-    count: '1/100',
+    text: '',
+    count: '0/100',
   },
   package: {
-    price: '₦4,500',
+    price: '₦0',
     images: [] as any[],
-    items: ['Hair Washing', 'Conditioning & Wash', 'Manicure'],
+    items: [] as string[],
   },
   summary: {
-    appointmentCost: '₦50,000',
-    paymentType: 'Opay (Transfer)',
-    ticketNumber: '#3654376',
-    total: '₦50,000',
+    appointmentCost: '₦0',
+    paymentType: 'Bank Transfer',
+    ticketNumber: '',
+    total: '₦0',
   },
 };
 
@@ -480,6 +473,24 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
 
   const isUpfront = (params.isUpfront === 'true' || params.status === 'upfront') && params.status !== 'request';
   const appointment = params.id ? appointmentStore.getAppointmentById(params.id) : undefined;
+  const [liveBooking, setLiveBooking] = useState<any>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!params.id) return;
+    trendApi.bookings
+      .getById(String(params.id), 'business')
+      .then((res) => {
+        if (active && res.ok && res.data) {
+          setLiveBooking(res.data.booking || res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [params.id]);
+
   const appointmentStatus: 'awaiting' | 'cancelled' | 'completed' | 'upfront' | 'request' =
     isUpfront
       ? 'upfront'
@@ -493,174 +504,160 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
   const isAwaiting = appointmentStatus === 'awaiting';
   const isRequest = appointmentStatus === 'request';
 
-  // Use dynamic overrides if supplied through params or store
+  // 100% Real booking fields from live API, store, or navigation params (zero fake defaults)
   const clientName =
-    isAwaiting
-      ? 'Client'
-      : isRequest
-        ? (params.clientName || DEFAULT_APPOINTMENT_DATA.client.name)
-        : params.clientName ||
-        (params.title && params.serviceTitle ? params.title : undefined) ||
-        appointment?.clientName ||
-        (isUpfront ? 'Samuel Akunne' : DEFAULT_APPOINTMENT_DATA.client.name);
+    liveBooking?.client_name ||
+    params.clientName ||
+    (params.title && params.serviceTitle ? params.title : undefined) ||
+    appointment?.clientName ||
+    'Client';
 
   const serviceName =
+    liveBooking?.service_name ||
     params.serviceTitle ||
     params.serviceName ||
     (params.title && params.title !== clientName ? params.title : undefined) ||
     appointment?.title ||
-    (isAwaiting ? (params.title || 'Nail art') : isUpfront ? 'Men Brade' : DEFAULT_APPOINTMENT_DATA.service.title);
+    'Service';
 
   // All screens like this MUST have the service name at the header, not staff or client
   const headerTitle = serviceName;
 
   const clientStatus =
-    isAwaiting
-      ? 'Returning Client'
-      : isRequest
-        ? (params.clientStatus || DEFAULT_APPOINTMENT_DATA.client.badge)
-        : params.clientStatus ||
-        appointment?.clientStatus ||
-        (isUpfront ? 'Returning Client' : DEFAULT_APPOINTMENT_DATA.client.badge);
+    params.clientStatus ||
+    appointment?.clientStatus ||
+    'TREND Client';
 
   const clientGender =
-    isAwaiting
-      ? 'Male'
-      : isRequest
-        ? (params.gender || DEFAULT_APPOINTMENT_DATA.client.gender)
-        : params.gender ||
-        appointment?.gender ||
-        DEFAULT_APPOINTMENT_DATA.client.gender;
+    params.gender ||
+    appointment?.gender ||
+    '';
 
   const clientMembership =
-    isAwaiting
-      ? '5 Days ago'
-      : isRequest
-        ? (params.membership || DEFAULT_APPOINTMENT_DATA.client.membership)
-        : params.membership ||
-        appointment?.membership ||
-        DEFAULT_APPOINTMENT_DATA.client.membership;
+    params.membership ||
+    appointment?.membership ||
+    '';
+
+  const liveFormattedPrice =
+    liveBooking?.price !== undefined && liveBooking?.price !== null
+      ? `₦${Number(liveBooking.price || 0).toLocaleString()}`
+      : undefined;
 
   const appointmentPrice =
-    isRequest
-      ? (params.price || DEFAULT_APPOINTMENT_DATA.service.price)
-      : params.price ||
-      appointment?.price ||
-      (isAwaiting ? '₦14,200' : DEFAULT_APPOINTMENT_DATA.service.price);
+    liveFormattedPrice ||
+    params.price ||
+    appointment?.price ||
+    '₦0';
 
   const appointmentDuration =
-    isRequest
-      ? (params.duration || DEFAULT_APPOINTMENT_DATA.service.duration)
-      : params.duration ||
-      appointment?.duration ||
-      (isAwaiting ? '1hr' : DEFAULT_APPOINTMENT_DATA.service.duration);
+    (liveBooking?.duration ? `${liveBooking.duration}min` : undefined) ||
+    params.duration ||
+    appointment?.duration ||
+    '1hr';
 
   const appointmentRating =
-    isRequest
-      ? (params.rating || DEFAULT_APPOINTMENT_DATA.service.rating)
-      : params.rating ||
-      appointment?.rating ||
-      (isAwaiting ? '3.6' : DEFAULT_APPOINTMENT_DATA.service.rating);
+    (liveBooking?.rating ? String(liveBooking.rating) : undefined) ||
+    params.rating ||
+    appointment?.rating ||
+    'New';
+
+  const liveServiceImg =
+    (Array.isArray(liveBooking?.service_images) && liveBooking.service_images[0]) ||
+    liveBooking?.service_image ||
+    null;
 
   const serviceImage =
-    appointment?.image || DEFAULT_APPOINTMENT_DATA.service.image;
+    (liveServiceImg ? { uri: liveServiceImg } : null) ||
+    appointment?.image ||
+    null;
 
   const specialistName =
+    liveBooking?.staff_name ||
     params.staff ||
     params.specialist ||
     appointment?.staff ||
-    (isAwaiting ? 'Specialist' : DEFAULT_APPOINTMENT_DATA.service.specialist.name);
+    'Business Owner';
 
   const specialistRole =
+    liveBooking?.staff_title ||
     params.specialistRole ||
-    (isAwaiting ? 'Nail Artist' : DEFAULT_APPOINTMENT_DATA.service.specialist.role);
+    appointment?.specialistRole ||
+    'Specialist';
 
   const appointmentDate =
+    liveBooking?.date ||
     params.date ||
-    (isAwaiting ? 'Nov 19, 2026' : DEFAULT_APPOINTMENT_DATA.appointmentInfo.date);
+    appointment?.date ||
+    '';
 
   const appointmentTime =
+    liveBooking?.start_time ||
     params.time ||
-    (isAwaiting ? '9:30am' : DEFAULT_APPOINTMENT_DATA.appointmentInfo.time);
+    appointment?.time ||
+    '';
 
   const rawAppointmentType =
+    liveBooking?.appointment_type ||
     params.appointmentType ||
     params.type ||
     appointment?.appointmentType ||
-    (isAwaiting ? 'Home Service' : DEFAULT_APPOINTMENT_DATA.appointmentInfo.type);
+    'In-Person';
 
   const appointmentType =
-    rawAppointmentType?.toLowerCase() === 'in-person' || rawAppointmentType?.toLowerCase() === 'in person'
-      ? 'In-Person'
-      : rawAppointmentType?.toLowerCase() === 'home-service' || rawAppointmentType?.toLowerCase() === 'home service'
-        ? 'Home Service'
-        : rawAppointmentType;
+    rawAppointmentType?.toLowerCase().includes('home')
+      ? 'Home Service'
+      : 'In-Person';
 
-  // Dynamic Payment Type & Summary routing (1:1 Figma Design Specifications)
   const rawPaymentType =
+    liveBooking?.payment_method ||
     params.paymentType ||
     params.paymentMethod ||
     appointment?.paymentType ||
     (appointment?.paymentMethod === 'cash'
       ? 'Cash Payment'
-      : appointment?.paymentMethod === 'transfer'
-        ? 'Opay (Transfer)'
-        : undefined) ||
-    (isAwaiting ? 'Opay (Transfer)' : DEFAULT_APPOINTMENT_DATA.summary.paymentType);
+      : 'Bank Transfer');
 
   const paymentType =
-    rawPaymentType === 'Opay (Transfer)' ||
-      rawPaymentType?.toLowerCase().includes('opay') ||
-      rawPaymentType === 'Inter-Bank Transfer' ||
-      rawPaymentType === 'Bank Transfer' ||
-      rawPaymentType === 'transfer' ||
-      rawPaymentType?.toLowerCase() === 'inter - bank transfer'
-      ? 'Opay (Transfer)'
-      : rawPaymentType === 'cash' ||
-        rawPaymentType === 'Cash' ||
-        rawPaymentType?.toLowerCase() === 'cash payment'
-        ? 'Cash Payment'
-        : rawPaymentType === 'card' ||
-          rawPaymentType === 'Card' ||
-          rawPaymentType === 'Card (POS)' ||
-          rawPaymentType?.toLowerCase() === 'card payment'
-          ? 'Card Payment'
-          : rawPaymentType;
+    rawPaymentType?.toLowerCase().includes('cash')
+      ? 'Cash Payment'
+      : rawPaymentType?.toLowerCase().includes('card')
+        ? 'Card Payment'
+        : 'Bank Transfer';
 
   const appointmentCost =
     params.appointmentCost ||
     appointment?.appointmentCost ||
-    (isAwaiting ? '₦50,000' : DEFAULT_APPOINTMENT_DATA.summary.appointmentCost);
+    appointmentPrice;
 
   const ticketNumber =
     params.ticketNumber ||
     params.appointmentTicket ||
     appointment?.ticketNumber ||
-    DEFAULT_APPOINTMENT_DATA.summary.ticketNumber;
+    (params.id ? `#${String(params.id).slice(-6).toUpperCase()}` : '');
 
   const packagePrice =
     params.packagePrice ||
     appointment?.packagePrice ||
-    (isAwaiting ? '₦4,500' : DEFAULT_APPOINTMENT_DATA.package.price);
+    '₦0';
 
   const totalAmount =
     params.total ||
     appointment?.total ||
-    (isAwaiting ? '₦50,000' : (packagePrice === '₦10,500' ? '₦60,000' : DEFAULT_APPOINTMENT_DATA.summary.total));
+    appointmentPrice;
+
+  const liveAddons: any[] = Array.isArray(liveBooking?.addons)
+    ? liveBooking.addons.filter((a: any) => a && (typeof a === 'object' ? a.name : Boolean(a)))
+    : [];
+
+  const clientNote = String(liveBooking?.notes || params.note || '').trim();
+  const hasBookedPackage = Boolean(packagePrice && packagePrice !== '₦0' && DEFAULT_APPOINTMENT_DATA.package.items.length > 0);
 
   const isCompleted = appointmentStatus === 'completed';
   const isReturningClient =
     !isRequest && (
-      isAwaiting ||
-      isUpfront ||
       clientStatus?.toLowerCase().includes('returning') ||
-      (!clientStatus?.toLowerCase().includes('new') &&
-        !clientStatus?.toLowerCase().includes('non') &&
-        (
-          (params as any).isReturning === 'true' ||
-          clientName?.toLowerCase().includes('samuel') ||
-          (appointment?.clientStatus?.toLowerCase().includes('returning') ?? false)
-        ))
+      (params as any).isReturning === 'true' ||
+      (appointment?.clientStatus?.toLowerCase().includes('returning') ?? false)
     );
 
   const [isLoading, setIsLoading] = useState(false);
@@ -899,7 +896,9 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
                 <Text style={styles.upfrontBannerSubtitle}>
                   {params.date
                     ? `This appointment is set to begin on ${params.date}`
-                    : 'This appointment is set to begin on October 7th, 2026'}
+                    : appointmentDate
+                    ? `This appointment is set to begin on ${appointmentDate}`
+                    : 'This appointment is scheduled as upcoming'}
                 </Text>
               </View>
             </View>
@@ -1164,114 +1163,63 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* ── Section 4: Add-One (358x476px, 1:1 Figma) ── */}
-          <View style={styles.addOneSectionBlock}>
-            <Text style={styles.sectionHeadingDark}>Add-One</Text>
-            <View style={styles.addOnsContentCard}>
-              {/* Top item: add one package (358x116px, radius 24px, #F8F9FA, padding 16px) */}
-              <View style={styles.addOnPackageCard}>
-                <Image
-                  source={DEFAULT_APPOINTMENT_DATA.addOn.image}
-                  style={styles.addOnImage}
-                  resizeMode="cover"
-                />
-                <View style={styles.serviceInfoGroup}>
-                  <Text style={styles.serviceItemTitle}>{DEFAULT_APPOINTMENT_DATA.addOn.title}</Text>
-                  <Text style={styles.serviceItemPrice}>{DEFAULT_APPOINTMENT_DATA.addOn.price}</Text>
-                  <View style={styles.serviceMetaRow}>
-                    <View style={styles.metaBadge}>
-                      <Time04Icon size={18} color="rgba(96, 96, 102, 0.96)" />
-                      <Text style={styles.metaBadgeText}>{DEFAULT_APPOINTMENT_DATA.addOn.duration}</Text>
-                    </View>
-                    <View style={styles.metaBadge}>
-                      <StarGoldIcon size={16} color="rgba(248, 155, 24, 0.96)" />
-                      <Text style={styles.metaBadgeText}>{DEFAULT_APPOINTMENT_DATA.addOn.rating}</Text>
-                    </View>
-                  </View>
-                </View>
-              </View>
-
-              {/* Specialist sub-section inside Add-One (1:1 Figma) */}
-              <View style={styles.addOnSpecialistsContainer}>
-                <Text style={styles.addOnSpecialistTitle}>Specialist</Text>
-                <View style={styles.specialistsListContainer}>
-                  {DEFAULT_APPOINTMENT_DATA.addOn.specialists.map((spec) => (
-                    <View key={spec.id} style={styles.addOnPackageCard}>
+          {/* ── Section 4: Add-Ons (only render when client booked real add-ons) ── */}
+          {liveAddons.length > 0 && (
+            <View style={styles.addOneSectionBlock}>
+              <Text style={styles.sectionHeadingDark}>Add-Ons</Text>
+              <View style={styles.addOnsContentCard}>
+                {liveAddons.map((addon: any, idx: number) => (
+                  <View key={String(addon.id || idx)} style={styles.addOnPackageCard}>
+                    {addon.image ? (
                       <Image
-                        source={{ uri: spec.avatar }}
+                        source={{ uri: addon.image }}
                         style={styles.addOnImage}
                         resizeMode="cover"
                       />
-                      <View style={styles.serviceInfoGroup}>
-                        <Text style={styles.serviceItemTitle}>
-                          {spec.name}
-                        </Text>
+                    ) : null}
+                    <View style={styles.serviceInfoGroup}>
+                      <Text style={styles.serviceItemTitle}>
+                        {typeof addon === 'string' ? addon : addon.name || 'Add-On'}
+                      </Text>
+                      {typeof addon === 'object' && addon.price !== undefined && (
                         <Text style={styles.serviceItemPrice}>
-                          {spec.role}
+                          ₦{Number(addon.price || 0).toLocaleString()}
                         </Text>
+                      )}
+                      {typeof addon === 'object' && addon.duration ? (
                         <View style={styles.serviceMetaRow}>
                           <View style={styles.metaBadge}>
-                            <StarGoldIcon size={16} color="rgba(248, 155, 24, 0.96)" />
-                            <Text style={styles.metaBadgeText}>
-                              {spec.rating}
-                            </Text>
+                            <Time04Icon size={18} color="rgba(96, 96, 102, 0.96)" />
+                            <Text style={styles.metaBadgeText}>{`${addon.duration}min`}</Text>
                           </View>
                         </View>
-                      </View>
+                      ) : null}
                     </View>
-                  ))}
-                </View>
-              </View>
-            </View>
-          </View>
-
-          {/* ── Section 5: Note (358x108px, inactive per Figma) ── */}
-          <View style={styles.sectionBlock}>
-            <Text style={styles.sectionHeading}>Note</Text>
-            <View style={styles.noteBox}>
-              <Text style={styles.noteInactiveText}>leave a note for the staff</Text>
-            </View>
-          </View>
-
-          {/* ── Section 6: Package (358x586px) ── */}
-          <View style={styles.sectionBlock}>
-            <Text style={styles.sectionHeadingDark}>Package</Text>
-            <View style={styles.sectionCard}>
-              {/* Images Grid (3 images, 140x140 each, radius 16px) */}
-              <View style={styles.packageImagesGrid}>
-                <View style={styles.packageImageRow}>
-                  <Image
-                    source={DEFAULT_APPOINTMENT_DATA.package.images[0]}
-                    style={styles.packageGridImage}
-                    resizeMode="cover"
-                  />
-                  <Image
-                    source={DEFAULT_APPOINTMENT_DATA.package.images[1]}
-                    style={styles.packageGridImage}
-                    resizeMode="cover"
-                  />
-                </View>
-                <Image
-                  source={DEFAULT_APPOINTMENT_DATA.package.images[2]}
-                  style={styles.packageGridImage}
-                  resizeMode="cover"
-                />
-              </View>
-
-              {/* Package Price (24px 500) */}
-              <Text style={styles.packagePriceText}>{packagePrice}</Text>
-
-              {/* Checklist items */}
-              <View style={styles.packageChecklist}>
-                {DEFAULT_APPOINTMENT_DATA.package.items.map((item, idx) => (
-                  <View key={idx} style={styles.checklistItemRow}>
-                    <CheckmarkCircle02Icon size={20} />
-                    <Text style={styles.checklistItemText}>{item}</Text>
                   </View>
                 ))}
               </View>
             </View>
-          </View>
+          )}
+
+          {/* ── Section 5: Note (only show real client note when provided) ── */}
+          {clientNote.length > 0 && (
+            <View style={styles.sectionBlock}>
+              <Text style={styles.sectionHeading}>Note</Text>
+              <View style={styles.noteBox}>
+                <Text style={styles.noteInactiveText}>{clientNote}</Text>
+              </View>
+            </View>
+          )}
+
+          {/* ── Section 6: Package (only show when a real package was booked) ── */}
+          {hasBookedPackage && (
+            <View style={styles.sectionBlock}>
+              <Text style={styles.sectionHeadingDark}>Package</Text>
+              <View style={styles.sectionCard}>
+                <Text style={styles.packagePriceText}>{packagePrice}</Text>
+              </View>
+            </View>
+          )}
 
           {/* ── Section 7: Summary (358x236px) ── */}
           <View style={styles.sectionBlock}>
@@ -1332,7 +1280,7 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
                 pathname: '/chat' as any,
                 params: {
                   id: (params.id as string) || '1',
-                  name: clientName || 'Samuel Akunne',
+                  name: clientName || 'Client',
                   role: 'Customer',
                 },
               } as any);
@@ -1340,7 +1288,7 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
           >
             <Chatting01Icon size={24} color="#FFFFFF" />
             <Text style={styles.messageClientFullButtonText}>
-              Message {clientName || 'Samuel Akunne'}
+              Message {clientName || 'Client'}
             </Text>
           </TouchableOpacity>
         </View>

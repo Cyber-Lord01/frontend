@@ -20,6 +20,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { OngoingServiceIndicator } from '../../components/OngoingServiceIndicator';
 import { ongoingAppointmentStore } from '../../store/appointmentStore';
+import { trendApi } from '../../api/trendApi';
 
 // ── Master Typography Constants ──────────────────────────────────────────────
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
@@ -312,47 +313,47 @@ function OpayIcon({ size = 24 }: { size?: number }) {
   );
 }
 
-// ── Default Mock / Figma Data ────────────────────────────────────────────────
+// ── Clean Neutral Fallbacks (Zero Mock / Hardcoded Figma Data) ───────────────
 
 const DEFAULT_ONGOING_DETAIL = {
-  headerTitle: 'Men Brade',
+  headerTitle: 'Appointment',
   client: {
     name: 'Client',
-    badge: 'New Client',
+    badge: 'TREND Client',
     avatar: null as any,
-    gender: 'Male',
-    badgeStatus: 'Non',
-    membership: '5 Days ago',
+    gender: '',
+    badgeStatus: '',
+    membership: '',
   },
   service: {
-    title: 'Men Brade',
-    price: '₦14,200',
+    title: 'Service',
+    price: '₦0',
     duration: '1hr',
-    rating: '3.6',
+    rating: 'New',
     image: null as any,
     specialist: {
-      name: 'Specialist',
+      name: 'Business Owner',
       role: 'Specialist',
-      rating: '0.0',
+      rating: 'New',
       avatar: '',
     },
   },
   appointmentInfo: {
-    date: 'Nov 19, 2026',
-    time: '9:30am',
-    type: 'Home Service',
+    date: '',
+    time: '',
+    type: 'In-Person',
   },
   addOn: {
-    title: 'Dry Wow Sham..',
-    price: '₦22,700',
-    duration: '24min',
-    rating: '5.1',
+    title: '',
+    price: '₦0',
+    duration: '',
+    rating: 'New',
     image: null as any,
     specialist: {
       name: 'Specialist',
       role: 'Specialist',
-      duration: '--',
-      rating: '0.0',
+      duration: '',
+      rating: 'New',
       avatar: '',
     },
   },
@@ -361,14 +362,14 @@ const DEFAULT_ONGOING_DETAIL = {
     count: '0/120',
   },
   package: {
-    price: '₦4,500',
+    price: '₦0',
     images: [] as any[],
-    items: ['Hair Washing', 'Conditioning & Wash', 'Manicure'],
+    items: [] as string[],
   },
   summary: {
-    appointmentCost: '₦50,000',
-    paymentType: 'Opay (Transfer)',
-    total: '₦50,000',
+    appointmentCost: '₦0',
+    paymentType: 'Bank Transfer',
+    total: '₦0',
   },
 };
 
@@ -401,13 +402,32 @@ export function ProviderOngoingAppointmentDetailScreen() {
   const appointment = params.id
     ? ongoingAppointmentStore.getOngoingAppointmentById(params.id)
     : undefined;
+  const [liveBooking, setLiveBooking] = useState<any>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!params.id) return;
+    trendApi.bookings
+      .getById(String(params.id), 'business')
+      .then((res) => {
+        if (active && res.ok && res.data) {
+          setLiveBooking(res.data.booking || res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [params.id]);
 
   const clientName =
+    liveBooking?.client_name ||
     params.clientName ||
     appointment?.clientName ||
     DEFAULT_ONGOING_DETAIL.client.name;
 
   const serviceName =
+    liveBooking?.service_name ||
     params.serviceTitle ||
     params.title ||
     appointment?.title ||
@@ -423,11 +443,8 @@ export function ProviderOngoingAppointmentDetailScreen() {
 
   const isReturningClient =
     clientStatus?.toLowerCase().includes('returning') ||
-    (!clientStatus?.toLowerCase().includes('new') && (
-      (params as any).isReturning === 'true' ||
-      clientName?.toLowerCase().includes('samuel') ||
-      (appointment?.clientStatus?.toLowerCase().includes('returning') ?? false)
-    ));
+    (params as any).isReturning === 'true' ||
+    (appointment?.clientStatus?.toLowerCase().includes('returning') ?? false);
 
   const clientGender =
     params.gender ||
@@ -439,35 +456,57 @@ export function ProviderOngoingAppointmentDetailScreen() {
     appointment?.membership ||
     DEFAULT_ONGOING_DETAIL.client.membership;
 
+  const liveFormattedPrice =
+    liveBooking?.price !== undefined && liveBooking?.price !== null
+      ? `₦${Number(liveBooking.price || 0).toLocaleString()}`
+      : undefined;
+
   const servicePrice =
+    liveFormattedPrice ||
     params.price ||
     appointment?.price ||
     DEFAULT_ONGOING_DETAIL.service.price;
 
   const serviceDuration =
+    (liveBooking?.duration ? `${liveBooking.duration}min` : undefined) ||
     params.duration ||
     appointment?.duration ||
     DEFAULT_ONGOING_DETAIL.service.duration;
 
   const serviceRating =
+    (liveBooking?.rating ? String(liveBooking.rating) : undefined) ||
     params.rating ||
     appointment?.rating ||
     DEFAULT_ONGOING_DETAIL.service.rating;
 
   const specialistName =
+    liveBooking?.staff_name ||
     params.specialist ||
     appointment?.specialist ||
     DEFAULT_ONGOING_DETAIL.service.specialist.name;
 
   const specialistRole =
+    liveBooking?.staff_title ||
     params.specialistRole ||
     appointment?.specialistRole ||
     DEFAULT_ONGOING_DETAIL.service.specialist.role;
 
   const appointmentDate =
+    liveBooking?.date ||
     params.date ||
     appointment?.appointmentDate ||
     DEFAULT_ONGOING_DETAIL.appointmentInfo.date;
+
+  const liveAddons: any[] = Array.isArray(liveBooking?.addons)
+    ? liveBooking.addons.filter((a: any) => a && (typeof a === 'object' ? a.name : Boolean(a)))
+    : [];
+  const clientNote = String(liveBooking?.notes || params.note || appointment?.note || '').trim();
+  const rawPaymentMethod = String(liveBooking?.payment_method || appointment?.paymentMethod || 'transfer').toLowerCase();
+  const displayPaymentType = rawPaymentMethod.includes('cash')
+    ? 'Cash Payment'
+    : rawPaymentMethod.includes('card')
+      ? 'Card Payment'
+      : 'Bank Transfer';
 
   const appointmentTime =
     params.time ||
@@ -795,116 +834,53 @@ export function ProviderOngoingAppointmentDetailScreen() {
           </View>
         </View>
 
-        {/* ── Section: Add-One ──────────────────────────────────────────────── */}
-        <View style={styles.sectionBlock}>
-          <Text style={styles.sectionHeading}>Add-One</Text>
-
-          {/* Single #F7F7F7 Card Container */}
-          <View style={styles.cardContainer}>
-            {/* Top item: Dry Wow Shampoo */}
-            <View style={styles.cardItemRow}>
-              <Image
-                source={DEFAULT_ONGOING_DETAIL.addOn.image}
-                style={styles.cardItemThumb24}
-                resizeMode="cover"
-              />
-              <View style={styles.cardItemInfoCol}>
-                <Text style={styles.cardItemTitle}>{DEFAULT_ONGOING_DETAIL.addOn.title}</Text>
-                <Text style={styles.cardItemPrice}>{DEFAULT_ONGOING_DETAIL.addOn.price}</Text>
-                <View style={styles.cardItemMetaRow}>
-                  <View style={styles.metaItem}>
-                    <Time04Icon size={18} color="#606066" />
-                    <Text style={styles.metaText}>{DEFAULT_ONGOING_DETAIL.addOn.duration}</Text>
+        {/* ── Section: Add-Ons (only render when client booked real add-ons) ── */}
+        {liveAddons.length > 0 && (
+          <View style={styles.sectionBlock}>
+            <Text style={styles.sectionHeading}>Add-Ons</Text>
+            <View style={styles.cardContainer}>
+              {liveAddons.map((addon: any, idx: number) => (
+                <View key={String(addon.id || idx)} style={styles.cardItemRow}>
+                  {addon.image ? (
+                    <Image
+                      source={{ uri: addon.image }}
+                      style={styles.cardItemThumb24}
+                      resizeMode="cover"
+                    />
+                  ) : null}
+                  <View style={styles.cardItemInfoCol}>
+                    <Text style={styles.cardItemTitle}>
+                      {typeof addon === 'string' ? addon : addon.name || 'Add-On'}
+                    </Text>
+                    {typeof addon === 'object' && addon.price !== undefined && (
+                      <Text style={styles.cardItemPrice}>
+                        ₦{Number(addon.price || 0).toLocaleString()}
+                      </Text>
+                    )}
+                    {typeof addon === 'object' && addon.duration ? (
+                      <View style={styles.cardItemMetaRow}>
+                        <View style={styles.metaItem}>
+                          <Time04Icon size={18} color="#606066" />
+                          <Text style={styles.metaText}>{`${addon.duration}min`}</Text>
+                        </View>
+                      </View>
+                    ) : null}
                   </View>
-                  <View style={styles.metaItem}>
-                    <StarGoldIcon size={16} color="#F89B18" />
-                    <Text style={styles.metaText}>{DEFAULT_ONGOING_DETAIL.addOn.rating}</Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            {/* Subheading: Specialist */}
-            <Text style={styles.cardSubHeading}>Specialist</Text>
-
-            {/* Specialist item */}
-            <View style={styles.cardItemRow}>
-              <Image
-                source={{ uri: DEFAULT_ONGOING_DETAIL.addOn.specialist.avatar }}
-                style={styles.cardItemThumb24}
-                resizeMode="cover"
-              />
-              <View style={styles.cardItemInfoCol}>
-                <Text style={styles.cardItemTitle}>{DEFAULT_ONGOING_DETAIL.addOn.specialist.name}</Text>
-                <Text style={styles.cardItemRole}>{DEFAULT_ONGOING_DETAIL.addOn.specialist.role}</Text>
-                <View style={styles.cardItemMetaRow}>
-                  <View style={styles.metaItem}>
-                    <Time04Icon size={18} color="#606066" />
-                    <Text style={styles.metaText}>{DEFAULT_ONGOING_DETAIL.addOn.specialist.duration}</Text>
-                  </View>
-                  <View style={styles.metaItem}>
-                    <StarGoldIcon size={16} color="#F89B18" />
-                    <Text style={styles.metaText}>{DEFAULT_ONGOING_DETAIL.addOn.specialist.rating}</Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* ── Section: Note ─────────────────────────────────────────────────── */}
-        <View style={styles.sectionBlock}>
-          <Text style={styles.sectionHeading}>Note</Text>
-
-          <View style={styles.noteBox}>
-            <Text style={styles.noteInactiveText}>leave a note for the staff</Text>
-          </View>
-        </View>
-
-        {/* ── Section: Package ──────────────────────────────────────────────── */}
-        <View style={styles.sectionBlock}>
-          <Text style={styles.sectionHeading}>Package</Text>
-
-          <View style={styles.packageCard}>
-            {/* 3 Photos Grid (2x2 layout, 140x140 each, borderRadius 16) */}
-            <View style={styles.packageImagesGrid}>
-              <View style={styles.packageImageRow}>
-                <Image
-                  source={DEFAULT_ONGOING_DETAIL.package.images[0]}
-                  style={styles.packageGridImage}
-                  resizeMode="cover"
-                />
-                <Image
-                  source={DEFAULT_ONGOING_DETAIL.package.images[1]}
-                  style={styles.packageGridImage}
-                  resizeMode="cover"
-                />
-              </View>
-              <View style={styles.packageImageRow}>
-                <Image
-                  source={DEFAULT_ONGOING_DETAIL.package.images[2]}
-                  style={styles.packageGridImage}
-                  resizeMode="cover"
-                />
-              </View>
-            </View>
-
-            {/* Price: ₦4,500 */}
-            <Text style={styles.packagePriceText}>
-              {DEFAULT_ONGOING_DETAIL.package.price}
-            </Text>
-
-            {/* Checkmark Bullet Items */}
-            <View style={styles.packageItemsList}>
-              {DEFAULT_ONGOING_DETAIL.package.items.map((item, idx) => (
-                <View key={idx} style={styles.packageItemRow}>
-                  <CheckmarkCircle02Icon size={20} />
-                  <Text style={styles.packageItemLabel}>{item}</Text>
                 </View>
               ))}
             </View>
           </View>
-        </View>
+        )}
+
+        {/* ── Section: Note (only show real client note when provided) ───────── */}
+        {clientNote.length > 0 && (
+          <View style={styles.sectionBlock}>
+            <Text style={styles.sectionHeading}>Note</Text>
+            <View style={styles.noteBox}>
+              <Text style={styles.noteInactiveText}>{clientNote}</Text>
+            </View>
+          </View>
+        )}
 
         {/* ── Section: Summary ──────────────────────────────────────────────── */}
         <View style={styles.sectionBlock}>
@@ -915,7 +891,7 @@ export function ProviderOngoingAppointmentDetailScreen() {
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Appointment cost</Text>
               <Text style={styles.summaryValue}>
-                {servicePrice || DEFAULT_ONGOING_DETAIL.summary.appointmentCost}
+                {servicePrice || '₦0'}
               </Text>
             </View>
 
@@ -923,18 +899,17 @@ export function ProviderOngoingAppointmentDetailScreen() {
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Payment type</Text>
               <View style={styles.paymentTypeWrap}>
-                <OpayIcon size={24} />
                 <Text style={styles.paymentTypeText}>
-                  {DEFAULT_ONGOING_DETAIL.summary.paymentType}
+                  {displayPaymentType}
                 </Text>
               </View>
             </View>
 
-            {/* Row 4: Total */}
+            {/* Row 3: Total */}
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Total</Text>
               <Text style={styles.summaryTotalValue}>
-                {servicePrice || DEFAULT_ONGOING_DETAIL.summary.total}
+                {servicePrice || '₦0'}
               </Text>
             </View>
           </View>
