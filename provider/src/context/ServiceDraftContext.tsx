@@ -58,6 +58,10 @@ export interface ServiceDraft {
   serviceType: string;
   price: number | null;
   priceRaw: string;
+  homeServicePrice?: number | null;
+  homeServicePriceRaw?: string;
+  inPersonPrice?: number | null;
+  inPersonPriceRaw?: string;
   duration: string;
   packages: ServicePackageItem[];
   staffIds: string[];
@@ -146,6 +150,10 @@ const INITIAL_DRAFT: ServiceDraft = {
   serviceType: '',
   price: null,
   priceRaw: '',
+  homeServicePrice: null,
+  homeServicePriceRaw: '',
+  inPersonPrice: null,
+  inPersonPriceRaw: '',
   duration: '',
   packages: [],
   staffIds: [],

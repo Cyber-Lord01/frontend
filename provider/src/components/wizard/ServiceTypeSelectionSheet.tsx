@@ -196,30 +196,29 @@ export const ServiceTypeSelectionSheet: React.FC<ServiceTypeSelectionSheetProps>
             { paddingBottom: insets.bottom + 16 },
           ]}
         >
-          {/* ── Header (height: 66px) ── */}
+          {/* ── Header (1:1 Figma: Service location, 40x40 close button) ── */}
           <View style={styles.header}>
             <View style={styles.headerLeftSpacer} />
-            <Text style={styles.headerTitle}>How can client receive the service?</Text>
+            <Text style={styles.headerTitle}>Service location</Text>
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={onClose}
               style={styles.closeButton}
-              accessibilityLabel="Close service type selection"
+              accessibilityLabel="Close service location"
             >
               <CloseIcon size={24} />
             </TouchableOpacity>
           </View>
 
-          {/* ── Options Rows ── */}
+          {/* ── Options Rows (height 57, border-bottom 1px rgba(235,235,245,0.96)) ── */}
           <View style={styles.optionsContainer}>
-            {SERVICE_TYPE_OPTIONS.map((item, index) => {
+            {SERVICE_TYPE_OPTIONS.map((item) => {
               const isSelected = selectedType === item.label;
-              const isLast = index === SERVICE_TYPE_OPTIONS.length - 1;
               return (
                 <TouchableOpacity
                   key={item.id}
                   activeOpacity={0.7}
-                  style={[styles.optionRow, isLast && styles.optionRowLast]}
+                  style={styles.optionRow}
                   onPress={() => handleSelect(item.label)}
                 >
                   <View style={styles.optionLeft}>
