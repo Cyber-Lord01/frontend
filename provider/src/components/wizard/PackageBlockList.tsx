@@ -192,36 +192,37 @@ export const PackageBlockList: React.FC<PackageBlockListProps> = ({
       {/* Package Blocks */}
       {packages.map((pkg, pIndex) => (
         <View key={pkg.id} style={styles.packageBlock}>
-          {/* 1. Package image header + min/max helper (Figma HERE: package section edited) */}
-          <View style={styles.packageImagesHeader}>
-            <Text style={styles.packageImagesLabel}>Package image</Text>
-            <Text style={styles.fieldSubtitle}>
-              Add a maximum of 6 images of the package you want clients to book and a minimum of 3 images.
-            </Text>
-          </View>
+          {/* 1. Package image header + 6 Image Slots (Figma: gap 16 between header & grid, gap 8 inside header) */}
+          <View style={styles.packageImagesSection}>
+            <View style={styles.packageImagesHeader}>
+              <Text style={styles.packageImagesLabel}>Package image</Text>
+              <Text style={styles.fieldSubtitle}>
+                Add a maximum of 6 images of the package you want clients to book and a minimum of 3 images.
+              </Text>
+            </View>
 
-          {/* 6 Image Slots (3x2 grid) */}
-          <ImageUploadGrid
-            images={pkg.images}
-            slotStatuses={pkg.images.map((u) => imageStatuses?.[u] || 'idle')}
-            maxImages={6}
-            columns={3}
-            columnGap={24}
-            rowGap={16}
-            borderRadius={24}
-            cameraSize={24}
-            showRemoveBadge={showRemoveBadge}
-            onSlotPress={(slotIdx) => onSlotPress(pkg.id, slotIdx)}
-            onRemoveImage={(slotIdx) => {
-              if (onRemoveImage) {
-                onRemoveImage(pkg.id, slotIdx);
-              } else {
-                const nextImages = pkg.images.filter((_, idx) => idx !== slotIdx);
-                onUpdatePackage(pkg.id, { images: nextImages });
-              }
-            }}
-            accessibilityLabelPrefix="Package photo"
-          />
+            <ImageUploadGrid
+              images={pkg.images}
+              slotStatuses={pkg.images.map((u) => imageStatuses?.[u] || 'idle')}
+              maxImages={6}
+              columns={3}
+              columnGap={24}
+              rowGap={16}
+              borderRadius={24}
+              cameraSize={24}
+              showRemoveBadge={showRemoveBadge}
+              onSlotPress={(slotIdx) => onSlotPress(pkg.id, slotIdx)}
+              onRemoveImage={(slotIdx) => {
+                if (onRemoveImage) {
+                  onRemoveImage(pkg.id, slotIdx);
+                } else {
+                  const nextImages = pkg.images.filter((_, idx) => idx !== slotIdx);
+                  onUpdatePackage(pkg.id, { images: nextImages });
+                }
+              }}
+              accessibilityLabelPrefix="Package photo"
+            />
+          </View>
 
           {/* 2. Package Contents ⓘ */}
           <View
@@ -358,7 +359,8 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   sectionHeaderContainer: {
-    marginBottom: 20,
+    gap: 8,
+    marginBottom: 24,
   },
   sectionHeaderLabel: {
     fontFamily: FONT_MEDIUM,
@@ -375,19 +377,21 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     letterSpacing: 0.4,
     color: 'rgba(96, 96, 102, 0.96)',
-    marginTop: 6,
   },
   packageBlock: {
-    marginBottom: 48,
+    gap: 40,
+    marginBottom: 40,
+  },
+  packageImagesSection: {
+    gap: 16,
   },
   packageImagesLabel: {
-    fontFamily: FONT_REGULAR,
-    fontWeight: '400',
+    fontFamily: FONT_MEDIUM,
+    fontWeight: '500',
     fontSize: 16,
     lineHeight: 24,
-    letterSpacing: 0.4,
-    color: 'rgba(96, 96, 102, 0.96)',
-    marginBottom: 18,
+    letterSpacing: 0.5,
+    color: 'rgba(0, 8, 20, 0.96)',
   },
   imageGrid: {
     flexDirection: 'row',
@@ -443,8 +447,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginTop: 32,
-    marginBottom: 12,
+    marginBottom: 16,
   },
   fieldLabel: {
     fontFamily: FONT_MEDIUM,
@@ -568,10 +571,10 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(235, 235, 245, 0.96)',
   },
   packageImagesHeader: {
-    gap: 6,
+    gap: 8,
   },
   stackedFieldGroup: {
-    gap: 8,
+    gap: 12,
   },
   dropdownText: {
     fontFamily: FONT_REGULAR,
