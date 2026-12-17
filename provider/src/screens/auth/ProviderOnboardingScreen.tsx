@@ -191,45 +191,47 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
             />
           </View>
 
-          {/* Bottom Actions: Sign in, Create business account, Terms of service */}
+          {/* Bottom Actions: Sign in, Create business account (40px above Terms of service) */}
           <View style={styles.businessActionsSection}>
-            <TactilePressable
-              pressScale={0.97}
-              style={[
-                styles.businessPrimaryButton,
-                loadingAction === 'login' && { opacity: 0.9 },
-              ]}
-              disabled={loadingAction !== null}
-              onPress={() => handleBusinessAction('login')}
-              accessibilityRole="button"
-              accessibilityLabel="Sign in"
-            >
-              {loadingAction === 'login' ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
-                <Text style={styles.businessPrimaryButtonText}>Sign in</Text>
-              )}
-            </TactilePressable>
+            <View style={styles.businessButtonsGroup}>
+              <TactilePressable
+                pressScale={0.97}
+                style={[
+                  styles.businessPrimaryButton,
+                  loadingAction === 'login' && { opacity: 0.9 },
+                ]}
+                disabled={loadingAction !== null}
+                onPress={() => handleBusinessAction('login')}
+                accessibilityRole="button"
+                accessibilityLabel="Sign in"
+              >
+                {loadingAction === 'login' ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.businessPrimaryButtonText}>Sign in</Text>
+                )}
+              </TactilePressable>
 
-            <TactilePressable
-              pressScale={0.97}
-              style={[
-                styles.businessSecondaryButton,
-                loadingAction === 'create_account' && { opacity: 0.85 },
-              ]}
-              disabled={loadingAction !== null}
-              onPress={() => handleBusinessAction('create_account')}
-              accessibilityRole="button"
-              accessibilityLabel="Create business account"
-            >
-              {loadingAction === 'create_account' ? (
-                <ActivityIndicator size="small" color="rgba(0, 8, 20, 0.96)" />
-              ) : (
-                <Text style={styles.businessSecondaryButtonText}>
-                  Create business account
-                </Text>
-              )}
-            </TactilePressable>
+              <TactilePressable
+                pressScale={0.97}
+                style={[
+                  styles.businessSecondaryButton,
+                  loadingAction === 'create_account' && { opacity: 0.85 },
+                ]}
+                disabled={loadingAction !== null}
+                onPress={() => handleBusinessAction('create_account')}
+                accessibilityRole="button"
+                accessibilityLabel="Create business account"
+              >
+                {loadingAction === 'create_account' ? (
+                  <ActivityIndicator size="small" color="rgba(0, 8, 20, 0.96)" />
+                ) : (
+                  <Text style={styles.businessSecondaryButtonText}>
+                    Create business account
+                  </Text>
+                )}
+              </TactilePressable>
+            </View>
 
             <TouchableOpacity
               activeOpacity={0.7}
@@ -458,18 +460,23 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
+    paddingVertical: 16,
   },
   businessIllustration: {
-    width: '94%',
-    maxWidth: 350,
-    height: 380,
+    width: '72%',
+    maxWidth: 265,
+    height: 280,
   },
   businessActionsSection: {
     width: '100%',
     alignItems: 'center',
-    gap: 36,
-    paddingTop: 12,
+    paddingTop: 8,
+  },
+  businessButtonsGroup: {
+    width: '100%',
+    alignItems: 'center',
+    gap: 16,
+    marginBottom: 40,
   },
   businessPrimaryButton: {
     width: '100%',
@@ -510,9 +517,8 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   businessTermsButton: {
-    paddingVertical: 10,
+    paddingVertical: 4,
     paddingHorizontal: 12,
-    marginTop: 12,
   },
   businessTermsText: {
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
