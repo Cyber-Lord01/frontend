@@ -803,7 +803,10 @@ export const BusinessServicesWizardScreen: React.FC = () => {
 
           {/* ── 3. InfoBanner (1:1 Figma note) ── */}
           <View style={styles.infoBannerWrapper}>
-            <InfoBanner text="For clients to book an appointment in your salon, you must first have services in your salon." />
+            <InfoBanner
+              variant="warning"
+              text="For clients to book an appointment in your salon, you must first have services in your salon."
+            />
           </View>
 
           {/* ── 4. Add service image + 6 Slots (1:1 Figma Frame 1000006583) ── */}

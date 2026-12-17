@@ -4,13 +4,34 @@ import Svg, { Rect, Path, Circle } from 'react-native-svg';
 
 export interface InfoBannerProps {
   text?: string;
-  variant?: 'green' | 'orange';
+  variant?: 'green' | 'orange' | 'warning';
   testID?: string;
 }
 
 export interface BinocularsIconProps {
   size?: number;
   showBackground?: boolean;
+}
+
+function AlertTriangleBadgeIcon({ size = 24 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+        stroke="rgba(248, 155, 24, 0.96)"
+        strokeWidth={1.7}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M12 9v4.2"
+        stroke="rgba(248, 155, 24, 0.96)"
+        strokeWidth={1.7}
+        strokeLinecap="round"
+      />
+      <Circle cx="12" cy="16.8" r="1" fill="rgba(248, 155, 24, 0.96)" />
+    </Svg>
+  );
 }
 
 function AlertWarningIcon({ size = 20 }: { size?: number }) {
@@ -87,12 +108,21 @@ export const InfoBanner: React.FC<InfoBannerProps> = ({
   testID,
 }) => {
   const isOrange = variant === 'orange';
+  const isWarning = variant === 'warning';
 
   return (
     <View style={[styles.container, isOrange && styles.containerOrange]} testID={testID}>
       {/* Icon Circle */}
-      <View style={[styles.tagCircle, isOrange && styles.tagCircleOrange]}>
-        {isOrange ? (
+      <View
+        style={[
+          styles.tagCircle,
+          isOrange && styles.tagCircleOrange,
+          isWarning && styles.tagCircleWarning,
+        ]}
+      >
+        {isWarning ? (
+          <AlertTriangleBadgeIcon size={24} />
+        ) : isOrange ? (
           <AlertWarningIcon size={20} />
         ) : (
           <BinocularsIcon size={40} showBackground={true} />
@@ -100,7 +130,15 @@ export const InfoBanner: React.FC<InfoBannerProps> = ({
       </View>
 
       {/* Banner Text */}
-      <Text style={[styles.text, isOrange && styles.textOrange]}>{text}</Text>
+      <Text
+        style={[
+          styles.text,
+          isOrange && styles.textOrange,
+          isWarning && styles.textWarning,
+        ]}
+      >
+        {text}
+      </Text>
     </View>
   );
 };
@@ -135,6 +173,12 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: '#FFFFFF',
   },
+  tagCircleWarning: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(246, 240, 230, 0.96)',
+  },
   text: {
     flex: 1,
     fontFamily: FONT_REGULAR,
@@ -149,5 +193,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: 'rgba(248, 155, 24, 0.96)',
+  },
+  textWarning: {
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.4,
+    color: 'rgba(96, 96, 102, 0.96)',
   },
 });
