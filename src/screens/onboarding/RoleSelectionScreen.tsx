@@ -212,6 +212,7 @@ const styles = StyleSheet.create({
   },
   secondaryRow: {
     width: '100%',
+    marginTop: 20,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
