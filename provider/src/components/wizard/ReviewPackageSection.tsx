@@ -97,16 +97,17 @@ export const ReviewPackageSection: React.FC<ReviewPackageSectionProps> = ({
               accessible={true}
               accessibilityLabel={`Package, ${displayPrice}, ${checklistLines.join(', ')}`}
             >
-              {/* Images Grid (2 columns, 140x140 cells) */}
+              {/* Images Grid (full-width 2-column responsive grid, spaced cleanly to card edges) */}
               {pkg.images.length > 0 && (
-                <View
-                  style={[
-                    styles.packageImagesGrid,
-                    pkg.images.length === 1 && { width: 140 },
-                  ]}
-                >
+                <View style={styles.packageImagesGrid}>
                   {pkg.images.slice(0, 4).map((uri, idx) => (
-                    <View key={idx} style={styles.packageImageCell}>
+                    <View
+                      key={idx}
+                      style={[
+                        styles.packageImageCell,
+                        pkg.images.length === 1 && styles.packageImageCellSingle,
+                      ]}
+                    >
                       <Image
                         source={typeof uri === 'number' ? uri : { uri }}
                         style={styles.packageImage}
@@ -185,18 +186,20 @@ const styles = StyleSheet.create({
   packageImagesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 16,
-    width: 296,
-    maxWidth: '100%',
-    alignSelf: 'center',
-    justifyContent: 'flex-start',
+    width: '100%',
+    justifyContent: 'space-between',
+    rowGap: 14,
   },
   packageImageCell: {
-    width: 140,
-    height: 140,
+    width: '48%',
+    aspectRatio: 1,
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: '#E4E7EC',
+  },
+  packageImageCellSingle: {
+    width: '100%',
+    aspectRatio: 1.5,
   },
   packageImage: {
     width: '100%',
