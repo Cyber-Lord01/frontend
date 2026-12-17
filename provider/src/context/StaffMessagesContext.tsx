@@ -13,6 +13,7 @@ import { loadFromStorage, saveToStorage, STORAGE_KEYS } from '../utils/providerS
 import { trendApi, getAuthToken, extractArray } from '../api/trendApi';
 import { useStaffLoginStore } from './StaffLoginContext';
 
+const TREND_SUPPORT_LOGO = require('../../../assets/images/trend-beauty-logo.jpg');
 const DEFAULT_AVATAR: any = null;
 
 function formatCurrentTime(iso?: string): string {
@@ -146,7 +147,12 @@ export const StaffMessagesProvider: React.FC<{ children: React.ReactNode }> = ({
                     : c.role === 'client'
                     ? 'Client'
                     : 'Staff',
-                participantAvatar: c.image ? { uri: c.image } : DEFAULT_AVATAR,
+                participantAvatar:
+                  c.role === 'support' || peerId === 'trend_support'
+                    ? TREND_SUPPORT_LOGO
+                    : c.image
+                    ? { uri: c.image }
+                    : DEFAULT_AVATAR,
                 tag:
                   c.role === 'support' || peerId === 'trend_support'
                     ? 'TREND'
@@ -222,7 +228,12 @@ export const StaffMessagesProvider: React.FC<{ children: React.ReactNode }> = ({
                 : role === 'admin'
                 ? 'TREND Support'
                 : 'Client',
-            participantAvatar: c.image ? { uri: c.image } : DEFAULT_AVATAR,
+            participantAvatar:
+              role === 'support' || role === 'admin' || peerId === 'trend_support'
+                ? TREND_SUPPORT_LOGO
+                : c.image
+                ? { uri: c.image }
+                : DEFAULT_AVATAR,
             tag:
               role === 'business'
                 ? 'Admin'

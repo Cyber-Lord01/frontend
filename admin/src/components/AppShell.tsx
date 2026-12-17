@@ -172,6 +172,11 @@ export function AppShell({
         {/* Brand Header */}
         <div className="flex items-center justify-between px-sm pt-xs">
           <div className="flex items-center gap-sm">
+            <img
+              src="/trend-logo.png"
+              alt="TREND"
+              className="w-7 h-7 rounded-full object-cover shrink-0"
+            />
             <span className="font-display text-headline-lg tracking-tight text-primary font-bold">
               TREND
             </span>

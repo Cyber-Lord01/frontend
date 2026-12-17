@@ -83,6 +83,8 @@ function SentIcon({ size = 20, color = '#FFFFFF' }: { size?: number; color?: str
   );
 }
 
+const TREND_SUPPORT_LOGO = require('../../../../assets/images/trend-beauty-logo.jpg');
+
 export function StaffChatScreen() {
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
@@ -119,9 +121,20 @@ export function StaffChatScreen() {
   }>();
 
   const convId = params.conversationId || 'conv_default';
-  const participantName = params.participantName || 'Etibong Samuel';
+  const isSupportChat =
+    convId === 'trend_support' ||
+    params.participantId === 'trend_support' ||
+    (params.participantName || '').toLowerCase() === 'trend support' ||
+    (params.participantRole || '').toLowerCase().includes('support');
+  const participantName = isSupportChat
+    ? 'TREND Support'
+    : params.participantName || 'Etibong Samuel';
   const participantRole = params.participantRole || 'Staff';
-  const roleLabel = participantRole.toLowerCase().includes('owner') ? 'Owner' : 'Staff';
+  const roleLabel = isSupportChat
+    ? 'Official Support'
+    : participantRole.toLowerCase().includes('owner')
+    ? 'Owner'
+    : 'Staff';
 
   const { getMessagesForConversation, fetchMessages, sendMessage, sendImageMessage } = useStaffMessages();
   const messages = getMessagesForConversation(convId);
@@ -269,7 +282,10 @@ export function StaffChatScreen() {
 
           {/* Profile & Name */}
           <View style={styles.profileAndNameRow}>
-            <Image source={PROFILE_AVATAR} style={styles.headerAvatar} />
+            <Image
+              source={isSupportChat ? TREND_SUPPORT_LOGO : PROFILE_AVATAR}
+              style={styles.headerAvatar}
+            />
             <View style={styles.headerTextCol}>
               <Text style={styles.headerNameText} numberOfLines={1}>
                 {participantName}

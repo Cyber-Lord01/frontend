@@ -31,6 +31,11 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
       <div className="w-full max-w-md bg-surface border border-outline rounded-card p-3xl shadow-[0_8px_32px_rgba(0,8,20,0.05)] flex flex-col gap-2xl">
         <header className="flex flex-col gap-sm">
           <div className="flex items-center gap-sm">
+            <img
+              src="/trend-logo.png"
+              alt="TREND"
+              className="w-8 h-8 rounded-full object-cover shrink-0"
+            />
             <span className="font-display text-headline-lg tracking-tight text-primary font-bold">
               TREND
             </span>

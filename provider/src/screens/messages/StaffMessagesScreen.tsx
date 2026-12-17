@@ -280,7 +280,7 @@ export function StaffMessagesScreen() {
                         {renderHighlightedName(conv.participantName, searchQuery)}
                         <View style={styles.verticalDivider} />
                         <View style={styles.teamTagBadge}>
-                          <Text style={styles.teamTagText}>Team</Text>
+                          <Text style={styles.teamTagText}>{conv.tag || 'Team'}</Text>
                         </View>
                       </View>
                       <Text style={styles.previewText} numberOfLines={1}>
@@ -364,7 +364,7 @@ export function StaffMessagesScreen() {
                       </Text>
                       <View style={styles.verticalDivider} />
                       <View style={styles.teamTagBadge}>
-                        <Text style={styles.teamTagText}>Team</Text>
+                        <Text style={styles.teamTagText}>{conv.tag || 'Team'}</Text>
                       </View>
                     </View>
                     <Text style={styles.previewText} numberOfLines={1}>

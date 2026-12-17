@@ -32,6 +32,7 @@ import { ProviderMessagesSkeleton } from '../../components/ProviderMessagesSkele
 import { useNativeBackExitGuard } from '../../utils/exitAppGuard';
 
 const EMPTY_MESSAGES_WAVING = require('../../../assets/images/messages/empty_messages_waving.png');
+const TREND_SUPPORT_LOGO = require('../../../../assets/images/trend-beauty-logo.jpg');
 const DEFAULT_AVATAR: any = null;
 
 // ── 1:1 Vector Icons for Navigation Bar ──────────────────────────────────────
@@ -373,7 +374,9 @@ export function ProviderMessagesScreen() {
                 (conv as any).partnerName ||
                 (isSupport ? 'TREND Support' : 'Staff Member');
               const tagLabel = isSupport ? 'TREND' : isClient ? 'Client' : 'Staff';
-              const avatarSource = staffMember?.photoUri
+              const avatarSource = isSupport
+                ? TREND_SUPPORT_LOGO
+                : staffMember?.photoUri
                 ? (typeof staffMember.photoUri === 'string' ? { uri: staffMember.photoUri } : staffMember.photoUri)
                 : staffMember?.avatarUri
                 ? (typeof staffMember.avatarUri === 'string' ? { uri: staffMember.avatarUri } : staffMember.avatarUri)

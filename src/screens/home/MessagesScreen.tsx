@@ -19,6 +19,8 @@ import { useUserContext } from '../../store/UserContext';
 import { MessageSquare } from 'lucide-react-native';
 import { useNativeBackExitGuard } from '../../utils/exitAppGuard';
 
+const TREND_SUPPORT_LOGO = require('../../../assets/images/trend-beauty-logo.jpg');
+
 export const MessagesScreen = () => {
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
@@ -115,7 +117,13 @@ export const MessagesScreen = () => {
               onPress={() => handleConversationPress(item)}
             >
               {/* Avatar (Ellipse 194: 48px x 48px, radius 24px) */}
-              {item.avatar ? (
+              {item.isSupport || item.id === 'trend_support' || item.name === 'TREND Support' ? (
+                <SafeImage
+                  source={TREND_SUPPORT_LOGO}
+                  style={styles.avatarImage}
+                  resizeMode="cover"
+                />
+              ) : item.avatar ? (
                 <SafeImage
                   source={item.avatar}
                   style={styles.avatarImage}

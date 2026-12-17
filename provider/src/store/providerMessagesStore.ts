@@ -36,6 +36,7 @@ export interface ProviderConversation {
   messages: ChatMessage[];
 }
 
+const TREND_SUPPORT_LOGO = require('../../../assets/images/trend-beauty-logo.jpg');
 const DEFAULT_CONVERSATIONS: ProviderConversation[] = [];
 
 let conversationsState: ProviderConversation[] = [...DEFAULT_CONVERSATIONS];
@@ -124,7 +125,7 @@ export const providerMessagesStore = {
       name: resolvedName,
       firstName: resolvedName.split(' ')[0] || resolvedName,
       role: meta?.role || (idOrName === 'trend_support' ? 'Official Support' : 'Customer'),
-      avatar: meta?.avatar || null,
+      avatar: idOrName === 'trend_support' ? TREND_SUPPORT_LOGO : meta?.avatar || null,
       lastMessage: '',
       time: '',
       unreadCount: 0,
@@ -203,7 +204,7 @@ export const providerMessagesStore = {
             name: resolvedName,
             firstName: resolvedName.split(' ')[0] || resolvedName,
             role: meta?.role || (targetId === 'trend_support' ? 'Official Support' : 'Customer'),
-            avatar: meta?.avatar || null,
+            avatar: targetId === 'trend_support' ? TREND_SUPPORT_LOGO : meta?.avatar || null,
             lastMessage: lastPreview,
             time: lastTime,
             unreadCount: 0,

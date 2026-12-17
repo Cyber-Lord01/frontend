@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { trendApi, getAuthToken, extractArray } from '../api/trendApi';
 import { useUserContext } from './UserContext';
 
+const TREND_SUPPORT_LOGO = require('../../assets/images/trend-beauty-logo.jpg');
 const CONVERSATIONS_STORAGE_KEY = '@trend_conversations_v2';
 const MESSAGES_STORAGE_KEY = '@trend_messages_v2';
 
@@ -131,7 +132,10 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                   c.role === 'support' || c.peer === 'trend_support'
                     ? 'TREND Support'
                     : c.name || c.partner_name || c.business_name || 'Salon Specialist',
-                avatar: c.image || c.avatar || null,
+                avatar:
+                  c.role === 'support' || c.peer === 'trend_support'
+                    ? TREND_SUPPORT_LOGO
+                    : c.image || c.avatar || null,
                 lastMessage: c.last_message || c.lastMessage || '',
                 time:
                   c.last_at || c.last_message_at || c.updated_at
@@ -178,7 +182,10 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             c.role === 'support' || c.peer === 'trend_support'
               ? 'TREND Support'
               : c.name || c.partner_name || c.business_name || 'Salon Specialist',
-          avatar: c.image || c.avatar || null,
+          avatar:
+            c.role === 'support' || c.peer === 'trend_support'
+              ? TREND_SUPPORT_LOGO
+              : c.image || c.avatar || null,
           lastMessage: c.last_message || c.lastMessage || '',
           time:
             c.last_at || c.last_message_at || c.updated_at

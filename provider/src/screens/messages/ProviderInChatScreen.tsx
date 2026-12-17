@@ -110,6 +110,8 @@ function ClockIcon({ size = 16, color = 'rgba(96, 96, 102, 0.96)' }: { size?: nu
   );
 }
 
+const TREND_SUPPORT_LOGO = require('../../../../assets/images/trend-beauty-logo.jpg');
+
 export function ProviderInChatScreen() {
   const insets = useSafeAreaInsets();
   const safeRouter = useSafeRouter();
@@ -149,11 +151,17 @@ export function ProviderInChatScreen() {
     }
   }, [safeRouter, params.fromNewChat]);
 
+  const isSupportChat =
+    conversation.id === 'trend_support' ||
+    params.role === 'support' ||
+    clientName.toLowerCase() === 'trend support';
+
   const safeAvatarSource = useMemo(() => {
+    if (isSupportChat) return TREND_SUPPORT_LOGO;
     if (!avatarSource) return null;
     if (typeof avatarSource === 'string') return { uri: avatarSource };
     return avatarSource;
-  }, [avatarSource]);
+  }, [avatarSource, isSupportChat]);
 
   useEffect(() => {
     markAsRead(conversation.id);

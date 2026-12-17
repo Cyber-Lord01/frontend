@@ -34,6 +34,8 @@ import {
   PhotosAlbumData,
 } from '../../store/MessagesContext';
 
+const TREND_SUPPORT_LOGO = require('../../../assets/images/trend-beauty-logo.jpg');
+
 // ── Outgoing Speech Bubble Tail (Figma: Polygon attached on bottom right) ──
 const OutgoingTail = ({ color = 'rgba(26, 130, 255, 0.9)' }: { color?: string }) => (
   <Svg
@@ -96,8 +98,14 @@ export const InChatScreen = () => {
   }, [rawId, existingConversation, params.name, startOrGetConversation]);
 
   const activeConversation = getConversation(resolvedConvId);
-  const salonName = params.name || activeConversation?.name || 'TREND Salon';
-  const salonAvatar = activeConversation?.avatar || null;
+  const isSupportChat =
+    activeConversation?.isSupport ||
+    resolvedConvId === 'trend_support' ||
+    (params.name || activeConversation?.name || '').toLowerCase() === 'trend support';
+  const salonName = isSupportChat
+    ? 'TREND Support'
+    : params.name || activeConversation?.name || 'TREND Salon';
+  const salonAvatar = isSupportChat ? TREND_SUPPORT_LOGO : activeConversation?.avatar || null;
 
   const messages = getMessages(resolvedConvId);
 
@@ -146,6 +154,7 @@ export const InChatScreen = () => {
   }, []);
 
   const handleHeaderProfilePress = () => {
+    if (isSupportChat) return;
     const targetSalonId = params.salonId || (params.id && params.id !== '[id]' && !params.id.startsWith('c') ? params.id : 'salon2');
     safeRouter.push({
       pathname: '/salon/[id]',
@@ -301,7 +310,9 @@ export const InChatScreen = () => {
             <Text style={styles.headerSalonName} numberOfLines={1}>
               {salonName}
             </Text>
-            <Text style={styles.headerStatusText}>Open For Business</Text>
+            <Text style={styles.headerStatusText}>
+              {isSupportChat ? 'Official TREND Support' : 'Open For Business'}
+            </Text>
           </View>
         </TouchableOpacity>
       </View>
