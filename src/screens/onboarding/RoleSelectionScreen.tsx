@@ -33,12 +33,12 @@ export const RoleSelectionScreen: React.FC = () => {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const onBackPress = () => {
-      safeRouter.replace('/' as any);
+      BackHandler.exitApp();
       return true;
     };
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
-  }, [safeRouter]);
+  }, []);
 
   // Expanded hero video height (~67% of viewport) so the video is crisp and full,
   // and action buttons sit cleanly lower near the green line.

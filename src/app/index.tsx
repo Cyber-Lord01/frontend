@@ -14,7 +14,7 @@ export default function OnboardingRoute() {
       onSignUp={() => safeRouter.push('/sign-up')}
       onSignIn={() => safeRouter.push('/sign-in')}
       onDismiss={() => safeRouter.replace('/home')}
-      onGetStarted={() => safeRouter.push('/role-selection' as any)}
+      onGetStarted={() => safeRouter.replace('/role-selection' as any)}
     />
   );
 }
