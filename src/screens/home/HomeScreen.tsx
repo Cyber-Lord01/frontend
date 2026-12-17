@@ -83,26 +83,26 @@ export interface DealSlide {
   label: string;
   title: string;
   buttonText: string;
-  image: string;
+  image: any;
   route: string;
 }
+
+export const DEAL_CAROUSEL_IMAGES: any[] = [
+  require('../../../assets/images/nails.png'),        // Beauty & Nails
+  require('../../../assets/images/banner/promo_salon.png'), // Luxury Salon Spa
+  require('../../../assets/images/body_spa.png'),     // Body Wellness
+  require('../../../assets/images/barbing.png'),      // Gentlemen Cut
+  require('../../../assets/images/makeup.png'),       // Makeup & Glam
+];
 
 export const HERO_DEAL: DealSlide = {
   id: 'deal-hero',
   label: 'Beauty & Nails',
   title: 'SPECIAL DEAL',
   buttonText: 'Book Now',
-  image: 'https://images.unsplash.com/photo-1522337660859-02fbefca4702?w=800&q=80',
-  route: '/home/category',
+  image: DEAL_CAROUSEL_IMAGES[0],
+  route: '/popular-men?section=ladies',
 };
-
-export const DEAL_CAROUSEL_IMAGES: string[] = [
-  'https://images.unsplash.com/photo-1522337660859-02fbefca4702?w=800&q=80', // Beauty & Nails
-  'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800&q=80', // Luxury Salon Spa
-  'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=800&q=80', // Body Wellness
-  'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=800&q=80', // Gentlemen Cut
-  'https://images.unsplash.com/photo-1512496015851-a98fb38ba79eb?w=800&q=80', // Makeup & Glam
-];
 
 export const DEAL_SLIDES: DealSlide[] = DEAL_CAROUSEL_IMAGES.map((img, idx) => ({
   id: `deal-${idx + 1}`,
@@ -276,17 +276,18 @@ export const HomeScreen = () => {
   const popularMenFeed = useMemo(
     () =>
       liveFeedCards.filter((c) => {
-        const hay = `${c.category} ${c.title} ${c.audience}`.toLowerCase();
-        return (
-          hay.includes('men') ||
-          hay.includes('male') ||
-          hay.includes('barber') ||
-          hay.includes('fade') ||
-          hay.includes('shave') ||
-          hay.includes('beard') ||
-          hay.includes('hair cut') ||
-          hay.includes('haircut')
-        );
+        const aud = String(c.audience || '').toLowerCase();
+        const isUnisex = /\b(unisex|all|both|everyone)\b/.test(aud);
+        const isFemaleOnly = /\b(female|women|woman|ladies|lady)\b/.test(aud) && !isUnisex;
+        if (isFemaleOnly) return false;
+
+        const isMaleAudience = /\b(male|men|man|gentlemen)\b/.test(aud);
+        if (isMaleAudience || isUnisex) return true;
+
+        // If audience was not specified, match strictly by word-boundary men's service terms (never female-only)
+        const text = `${c.category || ''} ${c.title || ''}`.toLowerCase();
+        if (/\b(makeup|make-up|lash|wig|braid|female|women|ladies)\b/.test(text)) return false;
+        return /\b(men|male|barber|fade|shave|beard|hair\s?cut)\b/.test(text);
       }),
     [liveFeedCards]
   );
@@ -294,16 +295,8 @@ export const HomeScreen = () => {
   const bodyWellnessFeed = useMemo(
     () =>
       liveFeedCards.filter((c) => {
-        const hay = `${c.category} ${c.title}`.toLowerCase();
-        return (
-          hay.includes('massage') ||
-          hay.includes('spa') ||
-          hay.includes('facial') ||
-          hay.includes('skin') ||
-          hay.includes('body') ||
-          hay.includes('scrub') ||
-          hay.includes('therapy')
-        );
+        const hay = `${c.category || ''} ${c.title || ''}`.toLowerCase();
+        return /\b(massage|spa|facial|skin|body|scrub|therapy|wellness)\b/.test(hay);
       }),
     [liveFeedCards]
   );
@@ -311,19 +304,15 @@ export const HomeScreen = () => {
   const ladiesFeed = useMemo(
     () =>
       liveFeedCards.filter((c) => {
-        const hay = `${c.category} ${c.title} ${c.audience}`.toLowerCase();
-        return (
-          hay.includes('women') ||
-          hay.includes('female') ||
-          hay.includes('lady') ||
-          hay.includes('braid') ||
-          hay.includes('nail') ||
-          hay.includes('manicure') ||
-          hay.includes('pedicure') ||
-          hay.includes('makeup') ||
-          hay.includes('lash') ||
-          hay.includes('wig')
-        );
+        const aud = String(c.audience || '').toLowerCase();
+        const isUnisex = /\b(unisex|all|both|everyone)\b/.test(aud);
+        const isFemaleAudience = /\b(female|women|woman|ladies|lady)\b/.test(aud);
+        const isMaleOnly = /\b(male|men|man|gentlemen)\b/.test(aud) && !isFemaleAudience && !isUnisex;
+        if (isMaleOnly) return false;
+        if (isFemaleAudience || isUnisex) return true;
+
+        const text = `${c.category || ''} ${c.title || ''}`.toLowerCase();
+        return /\b(women|female|ladies|lady|braid|nail|manicure|pedicure|makeup|make-up|lash|wig)\b/.test(text);
       }),
     [liveFeedCards]
   );
@@ -517,10 +506,10 @@ export const HomeScreen = () => {
             onScrollEndDrag={handleScrollEnd}
             style={StyleSheet.absoluteFill}
           >
-            {DEAL_CAROUSEL_IMAGES.map((imageUrl, index) => (
+            {DEAL_CAROUSEL_IMAGES.map((imageSource, index) => (
               <View key={index} style={{ width: screenWidth, height: 450, position: 'relative' }}>
                 <Image 
-                  source={{ uri: imageUrl }} 
+                  source={typeof imageSource === 'string' ? { uri: imageSource } : imageSource} 
                   style={StyleSheet.absoluteFill}
                   resizeMode="cover"
                 />
@@ -743,7 +732,7 @@ export const HomeScreen = () => {
             title="Body & Wellness"
             subtitle="Spa, skincare & relaxation treatments"
             showSeeAll={true}
-            onSeeAllPress={() => safeRouter.push('/home/category')}
+            onSeeAllPress={() => safeRouter.push('/popular-men?section=wellness' as any)}
             cardGap={32}
             data={bodyWellnessFeed}
             onItemPress={handleServiceCardPress}
@@ -792,7 +781,7 @@ export const HomeScreen = () => {
             title="Special For The Ladies" 
             subtitle="Top choices for women"
             showSeeAll={true}
-            onSeeAllPress={() => safeRouter.push('/home/category')}
+            onSeeAllPress={() => safeRouter.push('/popular-men?section=ladies' as any)}
             data={ladiesFeed}
             onItemPress={handleServiceCardPress}
           />

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams } from 'expo-router';
 import { useSafeRouter } from '../utils/safeNavigation';
 import { ArrowLeft } from 'lucide-react-native';
 import { ShareIcon } from '../components/ShareIcon';
@@ -12,24 +13,63 @@ import { shareStore } from '../utils/shareStore';
 
 export default function PopularMenScreen() {
   const safeRouter = useSafeRouter();
+  const params = useLocalSearchParams();
+  const section = String(params.section || 'men').toLowerCase();
   const { feedCards, isLoading } = useLiveCatalog();
 
-  const menServices = useMemo(
+  const sectionMeta = useMemo(() => {
+    if (section === 'ladies') {
+      return {
+        title: 'Special For The Ladies',
+        emptyTitle: 'No women\'s services published yet',
+        emptySub: 'Verified beauty studios and salons for women will appear here as soon as they publish services.',
+        shareUrl: 'https://trend.org.ng/popular-men?section=ladies',
+      };
+    }
+    if (section === 'wellness') {
+      return {
+        title: 'Body & Wellness',
+        emptyTitle: 'No body & wellness services published yet',
+        emptySub: 'Verified spas, skincare studios, and wellness specialists will appear here as soon as they publish services.',
+        shareUrl: 'https://trend.org.ng/popular-men?section=wellness',
+      };
+    }
+    return {
+      title: 'Popular Amongst Men',
+      emptyTitle: 'No men\'s services published yet',
+      emptySub: 'Verified barbershops and men\'s grooming studios will appear here as soon as they publish services.',
+      shareUrl: 'https://trend.org.ng/popular-men',
+    };
+  }, [section]);
+
+  const filteredServices = useMemo(
     () =>
       feedCards.filter((c) => {
-        const hay = `${c.category} ${c.title} ${c.audience}`.toLowerCase();
-        return (
-          hay.includes('men') ||
-          hay.includes('male') ||
-          hay.includes('barber') ||
-          hay.includes('fade') ||
-          hay.includes('shave') ||
-          hay.includes('beard') ||
-          hay.includes('hair cut') ||
-          hay.includes('haircut')
-        );
+        const aud = String(c.audience || '').toLowerCase();
+        const isUnisex = /\b(unisex|all|both|everyone)\b/.test(aud);
+        const isFemaleAudience = /\b(female|women|woman|ladies|lady)\b/.test(aud);
+        const isMaleAudience = /\b(male|men|man|gentlemen)\b/.test(aud);
+        const text = `${c.category || ''} ${c.title || ''}`.toLowerCase();
+
+        if (section === 'ladies') {
+          const isMaleOnly = isMaleAudience && !isFemaleAudience && !isUnisex;
+          if (isMaleOnly) return false;
+          if (isFemaleAudience || isUnisex) return true;
+          return /\b(women|female|ladies|lady|braid|nail|manicure|pedicure|makeup|make-up|lash|wig)\b/.test(text);
+        }
+
+        if (section === 'wellness') {
+          return /\b(massage|spa|facial|skin|body|scrub|therapy|wellness)\b/.test(text);
+        }
+
+        // Default: Popular Amongst Men — strictly NEVER Female-only
+        const isFemaleOnly = isFemaleAudience && !isUnisex;
+        if (isFemaleOnly) return false;
+        if (isMaleAudience || isUnisex) return true;
+        if (/\b(makeup|make-up|lash|wig|braid|female|women|ladies)\b/.test(text)) return false;
+        return /\b(men|male|barber|fade|shave|beard|hair\s?cut)\b/.test(text);
       }),
-    [feedCards]
+    [feedCards, section]
   );
 
   return (
@@ -41,15 +81,15 @@ export default function PopularMenScreen() {
         >
           <ArrowLeft size={24} color={theme.colors.barberPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Popular Amongst Men</Text>
+        <Text style={styles.headerTitle}>{sectionMeta.title}</Text>
         <TouchableOpacity
           style={styles.headerButton}
           onPress={() =>
             shareStore.openShare({
-              title: 'Popular Amongst Men',
+              title: sectionMeta.title,
               status: 'Available',
               statusColor: 'rgba(12, 121, 12, 0.96)',
-              url: 'https://trend.org.ng/popular-men',
+              url: sectionMeta.shareUrl,
             })
           }
         >
@@ -58,15 +98,15 @@ export default function PopularMenScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.scrollContent}>
-        {menServices.length === 0 && !isLoading ? (
+        {filteredServices.length === 0 && !isLoading ? (
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>No men's services published yet</Text>
+            <Text style={styles.emptyTitle}>{sectionMeta.emptyTitle}</Text>
             <Text style={styles.emptySub}>
-              Verified barbershops and men's grooming studios will appear here as soon as they publish services.
+              {sectionMeta.emptySub}
             </Text>
           </View>
         ) : (
-          menServices.map((item) => (
+          filteredServices.map((item) => (
             <HorizontalSeeAllCard
               key={item.id}
               item={item}
