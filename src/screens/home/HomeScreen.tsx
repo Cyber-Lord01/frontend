@@ -192,6 +192,9 @@ const ServiceCategoryGrid = ({ category }: { category: Category }) => {
   );
 };
 
+// Persisted Home scroll position so returning from a service/salon restores where the user left off
+let lastHomeScrollY = 0;
+
 export const HomeScreen = () => {
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
@@ -246,6 +249,7 @@ export const HomeScreen = () => {
   );
 
   const scrollY = useRef(new Animated.Value(0)).current;
+  const mainScrollRef = useRef<ScrollView>(null);
   const dealCarouselRef = useRef<ScrollView>(null);
   const autoScrollTimer = useRef<NodeJS.Timeout | null>(null);
   const programmaticScrollTimer = useRef<NodeJS.Timeout | null>(null);
@@ -262,6 +266,7 @@ export const HomeScreen = () => {
 
   const handleMainScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = e.nativeEvent.contentOffset.y;
+    lastHomeScrollY = y;
     scrollY.setValue(y);
     if (y > 100 && !isScrolled) {
       setIsScrolled(true);
@@ -269,6 +274,22 @@ export const HomeScreen = () => {
       setIsScrolled(false);
     }
   };
+
+  // Restore last scroll position when returning to Home (after skeleton finishes or focus returns)
+  useEffect(() => {
+    if (isLoading || lastHomeScrollY <= 0) return;
+    const y = lastHomeScrollY;
+    const raf = requestAnimationFrame(() => {
+      mainScrollRef.current?.scrollTo({ y, animated: false });
+    });
+    const timer = setTimeout(() => {
+      mainScrollRef.current?.scrollTo({ y, animated: false });
+    }, 60);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+    };
+  }, [isLoading]);
 
   const scrollToSlide = (targetIndex: number) => {
     isProgrammaticScrollRef.current = true;
@@ -496,21 +517,10 @@ export const HomeScreen = () => {
 
   return (
     <SmoothFadeIn style={styles.rootContainer}>
-      {/* Top Status Bar Cover - Solid barrier that caps the notification bar so content never scrolls through it */}
-      <Animated.View
-        style={[
-          styles.statusBarCover,
-          {
-            height: topInset,
-            opacity: statusBarOpacity,
-          },
-        ]}
-        pointerEvents="none"
-      />
-
       <StatusBar style={isScrolled ? 'dark' : 'light'} />
 
       <ScrollView
+        ref={mainScrollRef}
         style={styles.container}
         contentContainerStyle={[
           styles.contentContainer,
