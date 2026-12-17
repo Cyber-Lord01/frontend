@@ -124,15 +124,17 @@ export function AppointmentTypeScreen() {
   const isInPersonActive = supportsBoth || !normalizedAllowed.includes('home');
   const isHomeServiceActive = supportsBoth || normalizedAllowed.includes('home');
 
-  // Real service price (zero hardcoded mock prices)
+  // Additive live pricing (Main Service + Location Fee + Selected Add-Ons + Selected Package)
   const numericBasePrice =
     bookingStore.getBasePrice() || parsePrice(String(params.servicePrice || ''), 0);
-  const displayPrice =
-    numericBasePrice > 0
-      ? `₦${numericBasePrice.toLocaleString()}`
-      : params.servicePrice
-      ? String(params.servicePrice)
-      : '₦0';
+  const addOnsTotal = bookingStore.getAddOnsTotal();
+  const packageTotal = bookingStore.getPackageTotal();
+  const inPersonFee = bookingStore.getInPersonFee();
+  const homeServiceFee = bookingStore.getHomeServiceFee();
+  const inPersonTotal = numericBasePrice + inPersonFee + addOnsTotal + packageTotal;
+  const homeServiceTotal = numericBasePrice + homeServiceFee + addOnsTotal + packageTotal;
+  const displayInPersonPrice = `₦${inPersonTotal.toLocaleString()}`;
+  const displayHomeServicePrice = `₦${homeServiceTotal.toLocaleString()}`;
 
   // 1:1 Figma dommy loader: 4 Dots (Ellipse 223, 224, 225, 226)
   // width: 16px, height: 16px, gap: 20px, total width: 124px
@@ -310,7 +312,7 @@ export function AppointmentTypeScreen() {
                     In-Person
                   </Text>
                   <Text style={[styles.optionPrice, !isInPersonActive && styles.optionTextDisabled]}>
-                    {isInPersonActive ? displayPrice : 'Unavailable'}
+                    {isInPersonActive ? displayInPersonPrice : 'Unavailable'}
                   </Text>
                 </View>
 
@@ -355,7 +357,7 @@ export function AppointmentTypeScreen() {
                     Home Service
                   </Text>
                   <Text style={[styles.optionPrice, !isHomeServiceActive && styles.optionTextDisabled]}>
-                    {isHomeServiceActive ? displayPrice : 'Unavailable'}
+                    {isHomeServiceActive ? displayHomeServicePrice : 'Unavailable'}
                   </Text>
                 </View>
 

@@ -36,7 +36,7 @@ export const ServicePackageScreen = ({ navigation }: { navigation?: any }) => {
   const [expandedPackageId, setExpandedPackageId] = useState<string | null>(null);
 
   const availablePackages = React.useMemo(() => {
-    return getPackagesForService(bookingStore.getServiceName());
+    return bookingStore.getAvailablePackages();
   }, []);
 
   useEffect(() => {

@@ -143,15 +143,9 @@ export const AddOneScreen = ({ navigation }: { navigation?: any }) => {
     return unsubscribe;
   }, [params.selectedIds]);
 
-  // Master add-ons list from catalog
-  const catalogList: AddOnCatalogItem[] = Object.values(ADD_ON_CATALOG);
-
-  const basePrice = 12700;
-  const selectedTotal = selectedIds.reduce((sum, id) => {
-    const item = ADD_ON_CATALOG[id];
-    return sum + (item ? item.price : 0);
-  }, 0);
-  const totalPrice = basePrice + selectedTotal;
+  // Live add-ons list from current service in bookingStore (zero hardcoded mock catalog)
+  const catalogList: AddOnCatalogItem[] = bookingStore.getAvailableAddOns();
+  const totalPrice = bookingStore.getSubtotal();
 
   const handleGoBack = () => {
     if (navigation?.canGoBack && navigation.canGoBack()) {
@@ -219,9 +213,7 @@ export const AddOneScreen = ({ navigation }: { navigation?: any }) => {
 
   const handleAddSubmit = () => {
     bookingStore.setSelectedIds(selectedIds);
-    const selectedCatalogItems = selectedIds
-      .map((id) => ADD_ON_CATALOG[id])
-      .filter(Boolean);
+    const selectedCatalogItems = bookingStore.getSelectedItems();
     const addOnWithProducts = selectedCatalogItems.find(
       (item) => item.hasSubCategory || (item.products && item.products.length > 0)
     );

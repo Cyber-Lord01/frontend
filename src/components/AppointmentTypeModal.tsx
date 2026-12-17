@@ -106,8 +106,11 @@ export const AppointmentTypeModal: React.FC<AppointmentTypeModalProps> = ({
   const { hasDock, dockHeight } = useNativeDock();
 
   const effectiveBase = basePrice !== undefined ? basePrice : bookingStore.getBasePrice() || 0;
-  const finalInPersonPrice = inPersonPrice ?? effectiveBase;
-  const finalHomeServicePrice = homeServicePrice ?? effectiveBase;
+  const extrasTotal = bookingStore.getAddOnsTotal() + bookingStore.getPackageTotal();
+  const finalInPersonPrice =
+    inPersonPrice ?? effectiveBase + bookingStore.getInPersonFee() + extrasTotal;
+  const finalHomeServicePrice =
+    homeServicePrice ?? effectiveBase + bookingStore.getHomeServiceFee() + extrasTotal;
 
   const allowedServiceType = bookingStore.getAllowedServiceType() || 'In-Person';
   const normalizedAllowed = allowedServiceType.toLowerCase();

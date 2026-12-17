@@ -236,7 +236,7 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
     }
   }, [params.scrollTo, packageSectionY]);
 
-  // Dynamic estimated total price calculation
+  // Dynamic additive total price calculation (Main Service + Location Fee + Add-Ons + Package)
   const addOnsTotal = selectedAddOns.reduce((sum, item) => sum + item.price, 0);
   const packageTotal = (hasPackage && selectedPackage) ? selectedPackage.price : 0;
   const specialistCount = hasSpecialist
@@ -246,10 +246,8 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
       ? 1
       : 0
     : 0;
-  const specialistTotal =
-    Math.max(0, specialistCount - 1) * 4500 +
-    (hasAddOnSpecialist && selectedAddOns.length > 0 && addOnSpecialist ? 4500 : 0);
-  const totalPrice = baseServicePrice + addOnsTotal + packageTotal + specialistTotal;
+  const appointmentTypeFee = bookingStore.getAppointmentTypeFee();
+  const totalPrice = baseServicePrice + appointmentTypeFee + addOnsTotal + packageTotal;
 
   const handleRemoveSpecialist = (id: string) => {
     bookingStore.removeSpecialist(id);
@@ -546,7 +544,10 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
                       <Footprints size={20} color="rgba(0, 8, 20, 0.96)" strokeWidth={1.5} />
                     )}
                   </View>
-                  <Text style={styles.infoValueText}>{appointmentType}</Text>
+                  <Text style={styles.infoValueText}>
+                    {appointmentType}
+                    {appointmentTypeFee > 0 ? ` (+₦${appointmentTypeFee.toLocaleString()})` : ''}
+                  </Text>
                 </View>
                 <TouchableOpacity
                   style={styles.changePillButton}

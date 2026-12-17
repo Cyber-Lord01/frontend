@@ -53,6 +53,10 @@ class BookingStore {
   private duration: string = '';
   private rating: string = 'New';
   private basePrice: number = 0;
+  private homeServiceFee: number = 0;
+  private inPersonFee: number = 0;
+  private availableAddOns: Record<string, AddOnCatalogItem> = {};
+  private availablePackages: PackageItem[] = [];
   private selectedAddOnIds: Set<string> = new Set([]);
   private selectedPackageId: string | null = null;
   private selectedSpecialist: SpecialistItem | null = null;
@@ -156,8 +160,61 @@ class BookingStore {
   }
 
   setBasePrice(price: number) {
-    this.basePrice = price;
+    this.basePrice = Math.max(0, Number(price) || 0);
     this.notify();
+  }
+
+  getHomeServiceFee(): number {
+    return this.homeServiceFee;
+  }
+
+  setHomeServiceFee(fee: number) {
+    this.homeServiceFee = Math.max(0, Number(fee) || 0);
+    this.notify();
+  }
+
+  getInPersonFee(): number {
+    return this.inPersonFee;
+  }
+
+  setInPersonFee(fee: number) {
+    this.inPersonFee = Math.max(0, Number(fee) || 0);
+    this.notify();
+  }
+
+  getAppointmentTypeFee(): number {
+    const normalized = (this.appointmentType || '').toLowerCase();
+    if (normalized.includes('home')) {
+      return this.homeServiceFee;
+    }
+    if (normalized.includes('in-person') || normalized.includes('in_person') || normalized.includes('in person')) {
+      return this.inPersonFee;
+    }
+    return 0;
+  }
+
+  setAvailableAddOns(items: AddOnCatalogItem[]) {
+    const map: Record<string, AddOnCatalogItem> = {};
+    for (const item of items) {
+      if (item && item.id) {
+        map[String(item.id)] = item;
+      }
+    }
+    this.availableAddOns = map;
+    this.notify();
+  }
+
+  getAvailableAddOns(): AddOnCatalogItem[] {
+    return Object.values(this.availableAddOns);
+  }
+
+  setAvailablePackages(items: PackageItem[]) {
+    this.availablePackages = Array.isArray(items) ? items.filter((p) => Boolean(p && p.id)) : [];
+    this.notify();
+  }
+
+  getAvailablePackages(): PackageItem[] {
+    return this.availablePackages;
   }
 
   getSpecialistNote(): string {
@@ -257,7 +314,7 @@ class BookingStore {
 
   getSelectedItems(): AddOnCatalogItem[] {
     return Array.from(this.selectedAddOnIds)
-      .map((id) => ADD_ON_CATALOG[id])
+      .map((id) => this.availableAddOns[id] || ADD_ON_CATALOG[id])
       .filter(Boolean);
   }
 
@@ -279,7 +336,7 @@ class BookingStore {
       this.selectedAddOnIds.add(id);
       // Auto-assign specialist uploaded for this add-on if none exists yet
       if (!this.addOnSpecialist) {
-        const item = ADD_ON_CATALOG[id];
+        const item = this.availableAddOns[id] || ADD_ON_CATALOG[id];
         if (item?.specialist) {
           this.addOnSpecialist = item.specialist;
         }
@@ -302,7 +359,7 @@ class BookingStore {
     if (!this.selectedAddOnIds.has(id)) {
       this.selectedAddOnIds.add(id);
       if (!this.addOnSpecialist) {
-        const item = ADD_ON_CATALOG[id];
+        const item = this.availableAddOns[id] || ADD_ON_CATALOG[id];
         if (item?.specialist) {
           this.addOnSpecialist = item.specialist;
         }
@@ -316,7 +373,12 @@ class BookingStore {
   }
 
   getSelectedPackage(): PackageItem | null {
-    return PACKAGE_CATALOG.find((p) => p.id === this.selectedPackageId) || null;
+    if (!this.selectedPackageId) return null;
+    return (
+      this.availablePackages.find((p) => p.id === this.selectedPackageId) ||
+      PACKAGE_CATALOG.find((p) => p.id === this.selectedPackageId) ||
+      null
+    );
   }
 
   setSelectedPackage(id: string | null) {
@@ -374,22 +436,13 @@ class BookingStore {
   }
 
   getSpecialistTotal(): number {
-    let total = 0;
-    const count =
-      this.selectedSpecialists.length > 0
-        ? this.selectedSpecialists.length
-        : this.selectedSpecialist
-        ? 1
-        : 0;
-    // Primary staff is covered by service base price; additional staff (double staff) adds ₦4,500
-    total += Math.max(0, count - 1) * 4500;
-    if (this.addOnSpecialist && this.selectedAddOnIds.size > 0) total += 4500;
-    return total;
+    return 0;
   }
 
   getSubtotal(): number {
     return (
       this.basePrice +
+      this.getAppointmentTypeFee() +
       this.getAddOnsTotal() +
       this.getPackageTotal() +
       this.getSpecialistTotal()
@@ -426,6 +479,10 @@ class BookingStore {
     this.specialistNote = '';
     this.selectedAddOnIds = new Set([]);
     this.selectedPackageId = null;
+    this.availableAddOns = {};
+    this.availablePackages = [];
+    this.homeServiceFee = 0;
+    this.inPersonFee = 0;
     this.appointmentDate = '';
     this.appointmentTime = '';
     this.appointmentType = '';

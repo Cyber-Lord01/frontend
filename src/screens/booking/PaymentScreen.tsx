@@ -168,6 +168,7 @@ export const PaymentScreen = ({ navigation }: { navigation?: any }) => {
 
   // Dynamic price calculation from bookingStore
   const baseServicePrice = bookingStore.getBasePrice();
+  const appointmentTypeFee = bookingStore.getAppointmentTypeFee();
   const addOnsTotal = bookingStore.getAddOnsTotal();
   const packageTotal = bookingStore.getPackageTotal();
   const specialistTotal = bookingStore.getSpecialistTotal();
@@ -421,6 +422,17 @@ export const PaymentScreen = ({ navigation }: { navigation?: any }) => {
                   <Text style={styles.breakdownLabel}>{selectedPackage.name}</Text>
                   <View style={styles.breakdownLine} />
                   <Text style={styles.breakdownValue}>₦{selectedPackage.price.toLocaleString()}</Text>
+                </View>
+              )}
+
+              {/* Row 4b: Location / Home Service Fee (if any) */}
+              {appointmentTypeFee > 0 && (
+                <View style={styles.breakdownRow}>
+                  <Text style={styles.breakdownLabel}>
+                    {bookingStore.getAppointmentType() || 'Location Fee'}
+                  </Text>
+                  <View style={styles.breakdownLine} />
+                  <Text style={styles.breakdownValue}>₦{appointmentTypeFee.toLocaleString()}</Text>
                 </View>
               )}
 

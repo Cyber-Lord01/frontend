@@ -311,6 +311,8 @@ export default function SelectedStyleScreen() {
 
     bookingStore.resetBookingSelections();
     bookingStore.setBasePrice(numericPrice);
+    bookingStore.setHomeServiceFee(Number((liveService as any)?.home_service_price || 0));
+    bookingStore.setInPersonFee(Number((liveService as any)?.in_person_price || 0));
     bookingStore.setServiceName(styleName);
     bookingStore.setServiceId(serviceId);
     if (topSalonImages[0]) {
@@ -325,6 +327,47 @@ export default function SelectedStyleScreen() {
     bookingStore.setRating(rating || 'New');
     const resolvedServiceType = liveService?.service_type || (params.serviceType as string) || 'In-Person';
     bookingStore.setAllowedServiceType(resolvedServiceType);
+
+    // Register real backend add-ons & packages into bookingStore so Review & Payment resolve real UUIDs
+    bookingStore.setAvailableAddOns(
+      liveAddons.map((addon) => {
+        const addonPrice = Number(addon.price || 0);
+        const addonDur =
+          typeof addon.duration === 'number'
+            ? formatDuration(addon.duration)
+            : addon.duration || '15 min';
+        return {
+          id: String(addon.id),
+          name: addon.name || 'Add-on',
+          category: category || 'Add-on',
+          price: addonPrice,
+          originalPrice: addonPrice,
+          duration: addonDur,
+          rating: 5.0,
+          reviewsCount: 'New',
+          image: addon.image ? { uri: addon.image } : topSalonImages[0] ? { uri: topSalonImages[0] } : null,
+          salonId: salonId || undefined,
+          serviceIds: serviceId ? [serviceId] : undefined,
+        };
+      })
+    );
+    bookingStore.setAvailablePackages(
+      livePackages.map((pkg) => {
+        const features = (pkg.description || '')
+          .split(/\r?\n|,/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+        return {
+          id: String(pkg.id),
+          name: pkg.name || `${styleName} Package`,
+          description: pkg.description || '',
+          price: Number(pkg.price || 0),
+          category: category || 'Package',
+          images: (pkg.images || []).filter(Boolean).map((u) => ({ uri: u })),
+          features: features.length > 0 ? features : [pkg.name || 'Service Package'],
+        };
+      })
+    );
 
     // Only open Add-Ons modal if this Business Owner actually added add-ons; otherwise skip straight to Appointment Type
     if (liveAddons.length > 0) {
