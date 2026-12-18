@@ -218,11 +218,15 @@ const SalonCardItem: React.FC<SalonCardItemProps> = ({
               {formatDisplayLocation(salon.location)}
             </Text>
           </View>
-          <View style={styles.dotSeparator} />
-          <View style={styles.infoSubItem}>
-            <Clock size={14} color="rgba(96, 96, 102, 0.96)" />
-            <Text style={styles.infoSubText}>{salon.time}</Text>
-          </View>
+          {!!salon.time && (
+            <>
+              <View style={styles.dotSeparator} />
+              <View style={styles.infoSubItem}>
+                <Clock size={14} color="rgba(96, 96, 102, 0.96)" />
+                <Text style={styles.infoSubText}>{salon.time}</Text>
+              </View>
+            </>
+          )}
         </View>
 
         {/* Price Row: From [price] — To [price] */}

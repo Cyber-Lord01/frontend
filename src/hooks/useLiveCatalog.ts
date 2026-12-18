@@ -76,6 +76,17 @@ export function formatDuration(mins: number): string {
   return `${m} min`;
 }
 
+function formatHour12(raw: string): string {
+  const s = String(raw || '').trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return s;
+  let h = parseInt(m[1], 10);
+  const mins = parseInt(m[2], 10);
+  const suffix = h >= 12 ? 'pm' : 'am';
+  h = h % 12 || 12;
+  return mins > 0 ? `${h}:${String(mins).padStart(2, '0')}${suffix}` : `${h}${suffix}`;
+}
+
 function parseHoursSummary(hours: Record<string, any> | undefined): {
   workDays: string;
   workTime: string;
@@ -84,8 +95,8 @@ function parseHoursSummary(hours: Record<string, any> | undefined): {
 } {
   if (!hours || typeof hours !== 'object' || Object.keys(hours).length === 0) {
     return {
-      workDays: 'Hours not set',
-      workTime: 'Contact salon',
+      workDays: '',
+      workTime: '',
       openingTime: '',
       closingTime: '',
     };
@@ -93,25 +104,31 @@ function parseHoursSummary(hours: Record<string, any> | undefined): {
   const days = Object.keys(hours).filter((k) => {
     const val = hours[k];
     if (!val) return false;
+    if (Array.isArray(val)) return val.length >= 2 && Boolean(val[0]) && Boolean(val[1]);
     if (typeof val === 'object') return val.closed !== true && val.enabled !== false;
     return Boolean(val);
   });
   const first = days.length > 0 ? hours[days[0]] : null;
-  const open =
+  const openRaw =
+    (Array.isArray(first) && first[0]) ||
     (typeof first === 'object' && (first?.open || first?.start || first?.from)) ||
     (typeof hours.open === 'string' ? hours.open : '') ||
     '';
-  const close =
+  const closeRaw =
+    (Array.isArray(first) && first[1]) ||
     (typeof first === 'object' && (first?.close || first?.end || first?.to)) ||
     (typeof hours.close === 'string' ? hours.close : '') ||
     '';
+  const open = openRaw ? formatHour12(String(openRaw)) : '';
+  const close = closeRaw ? formatHour12(String(closeRaw)) : '';
+  const cap = (d: string) => (d ? d.charAt(0).toUpperCase() + d.slice(1, 3).toLowerCase() : '');
   const workDays =
     days.length > 1
-      ? `${days[0]} - ${days[days.length - 1]}`
+      ? `${cap(days[0])} - ${cap(days[days.length - 1])}`
       : days.length === 1
-        ? days[0]
-        : 'Open daily';
-  const workTime = open && close ? `${open} - ${close}` : 'See schedule';
+        ? cap(days[0])
+        : '';
+  const workTime = open && close ? `${open} - ${close}` : '';
   return { workDays, workTime, openingTime: open, closingTime: close };
 }
 
@@ -289,7 +306,8 @@ export function mapServicesToSalons(
       priceTo: formatNaira(maxPrice),
       numericMinPrice: minPrice,
       numericMaxPrice: maxPrice,
-      promoText: (first.name || 'BOOK NOW').toUpperCase(),
+      // Promo pill is strictly for real discounts/promos (never a service name)
+      promoText: '',
       isVerified: Boolean(first.business_verified),
       amenities: first.business_amenities || [],
       gender: normalizedGender,
