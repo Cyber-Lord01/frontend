@@ -17,6 +17,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BookingProgressStepper } from '../../components/BookingProgressStepper';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { bookingStore, SpecialistItem } from '../../utils/bookingStore';
+import { useBookingSessionGuard } from '../../utils/useBookingSessionGuard';
 import { parsePrice } from '../../utils/parsePrice';
 import { trendApi, extractArray } from '../../api/trendApi';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
@@ -35,6 +36,7 @@ export const SpecialistSelectionScreen: React.FC<SpecialistSelectionScreenProps>
   onApply,
   showStepper,
 }) => {
+  useBookingSessionGuard();
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
   const bottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, 56) : Math.max(insets.bottom, 16);

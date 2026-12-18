@@ -25,6 +25,7 @@ import {
 } from 'lucide-react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
 import { bookingStore } from '../../utils/bookingStore';
+import { useBookingSessionGuard } from '../../utils/useBookingSessionGuard';
 import { trendApi } from '../../api/trendApi';
 import { BookingProgressStepper } from '../../components/BookingProgressStepper';
 import { MonthFilterModal } from '../../components/MonthFilterModal';
@@ -220,6 +221,7 @@ const FigmaFourDotLoader = () => {
 };
 
 export const AppointmentTimeScreen = ({ navigation }: { navigation?: any }) => {
+  useBookingSessionGuard();
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);

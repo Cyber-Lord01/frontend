@@ -20,6 +20,7 @@ import { useSafeRouter } from '../../utils/safeNavigation';
 import { ArrowLeft, Check, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { ShareIcon } from '../../components/ShareIcon';
 import { bookingStore } from '../../utils/bookingStore';
+import { useBookingSessionGuard } from '../../utils/useBookingSessionGuard';
 import { PACKAGE_CATALOG, PackageItem, getPackagesForService } from '../../constants/packageCatalog';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { PackagePhotosCarousel } from '../../components/ui/PackagePhotosCarousel';
@@ -27,6 +28,7 @@ import { typography } from '../../constants/theme';
 import { shareStore } from '../../utils/shareStore';
 
 export const ServicePackageScreen = ({ navigation }: { navigation?: any }) => {
+  useBookingSessionGuard();
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
 

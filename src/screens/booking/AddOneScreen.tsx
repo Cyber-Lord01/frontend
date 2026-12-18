@@ -27,6 +27,7 @@ import {
 import { colors, typography } from '../../constants/theme';
 import { ShareIcon } from '../../components/ShareIcon';
 import { bookingStore } from '../../utils/bookingStore';
+import { useBookingSessionGuard } from '../../utils/useBookingSessionGuard';
 import { shareStore } from '../../utils/shareStore';
 import { ADD_ON_CATALOG, AddOnCatalogItem } from '../../constants/addOneCatalog';
 import { SalonSortModal, SalonSortFilterState } from '../../components/SalonSortModal';
@@ -58,6 +59,7 @@ const HISTOGRAM_BARS = [
 ];
 
 export const AddOneScreen = ({ navigation }: { navigation?: any }) => {
+  useBookingSessionGuard();
   const safeRouter = useSafeRouter();
   const params = useLocalSearchParams();
   const insets = useSafeAreaInsets();

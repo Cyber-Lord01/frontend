@@ -17,6 +17,7 @@ import { useSafeRouter } from '../../utils/safeNavigation';
 import { ArrowLeft, Check, ChevronUp, ChevronDown, X } from 'lucide-react-native';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { bookingStore } from '../../utils/bookingStore';
+import { useBookingSessionGuard } from '../../utils/useBookingSessionGuard';
 import { useBookingContext } from '../../store/BookingContext';
 import { typography } from '../../constants/theme';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
@@ -57,6 +58,7 @@ const CreditCardIcon = () => (
 );
 
 export const PaymentScreen = ({ navigation }: { navigation?: any }) => {
+  useBookingSessionGuard();
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
   const bottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, 56) : Math.max(insets.bottom, 16);

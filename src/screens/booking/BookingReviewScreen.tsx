@@ -33,6 +33,7 @@ import {
 } from 'lucide-react-native';
 import { formatDisplayLocation } from '../../utils/locationFormatter';
 import { bookingStore, SpecialistItem } from '../../utils/bookingStore';
+import { useBookingSessionGuard } from '../../utils/useBookingSessionGuard';
 import { AddOnCatalogItem } from '../../constants/addOneCatalog';
 import { PACKAGE_CATALOG, PackageItem } from '../../constants/packageCatalog';
 import { AppointmentTypeModal } from '../../components/AppointmentTypeModal';
@@ -49,6 +50,7 @@ const TIME_SLOT_ROWS = [
 ];
 
 export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
+  useBookingSessionGuard();
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();

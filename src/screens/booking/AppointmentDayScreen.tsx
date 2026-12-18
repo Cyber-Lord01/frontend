@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { typography } from '../../constants/theme';
 import { bookingStore } from '../../utils/bookingStore';
+import { useBookingSessionGuard } from '../../utils/useBookingSessionGuard';
 import { getSafeBottomPadding } from '../../utils/safeArea';
 import { useSafeRouter } from '../../utils/safeNavigation';
 
@@ -83,6 +84,7 @@ const MIN_SELECTABLE_INDEX = PAST_YEARS.length;
 const MAX_SELECTABLE_INDEX = YEAR_ITEMS.length - 1;
 
 export const AppointmentDayScreen = ({ navigation }: { navigation?: any }) => {
+  useBookingSessionGuard();
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
 
