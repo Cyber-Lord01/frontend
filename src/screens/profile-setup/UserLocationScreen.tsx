@@ -92,9 +92,9 @@ try {
 
 export const UserLocationScreen = ({ navigation }: { navigation?: any }) => {
   const { setLocation } = useUserContext();
-  // ── Form State ──────────────────────────────────────────────────────────
-  const [selectedCountryCode, setSelectedCountryCode] = useState('');
-  const [selectedCountryName, setSelectedCountryName] = useState('');
+  // ── Form State (Nigeria default until TREND expands internationally) ────
+  const [selectedCountryCode, setSelectedCountryCode] = useState('NG');
+  const [selectedCountryName, setSelectedCountryName] = useState('Nigeria');
   const [selectedStateCode, setSelectedStateCode] = useState('');
   const [selectedStateName, setSelectedStateName] = useState('');
   const [address, setAddress] = useState('');
@@ -219,35 +219,17 @@ export const UserLocationScreen = ({ navigation }: { navigation?: any }) => {
             totalSteps={4}
           />
 
-          {/* ─── Country Field (tappable, opens picker) ─────────────────── */}
+          {/* ─── Country Field (Default Nigeria & flag) ─────────────────── */}
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Country</Text>
-            <TouchableOpacity
-              style={[
-                styles.pickerButton,
-                showErrors && !selectedCountryCode && styles.pickerError,
-              ]}
-              onPress={() => setShowCountryPicker(true)}
-              activeOpacity={0.7}
-            >
-              <Text
-                style={[
-                  styles.pickerText,
-                  !selectedCountryName && styles.pickerPlaceholder,
-                ]}
-              >
-                {selectedCountryName || 'Eg. Nigeria'}
-              </Text>
-              <ChevronDown size={20} color="#141A33" />
-            </TouchableOpacity>
-            {showErrors && !selectedCountryCode && (
-              <Text style={styles.errorText}>Country is required</Text>
-            )}
+            <View style={styles.pickerButton}>
+              <Text style={styles.pickerText}>🇳🇬  Nigeria</Text>
+            </View>
           </View>
 
           {/* ─── State Field (tappable, opens picker) ───────────────────── */}
           <View style={styles.fieldContainer}>
-            <Text style={styles.fieldLabel}>State of Resident</Text>
+            <Text style={styles.fieldLabel}>State of Resident (Which state in Nigeria do you live in?)</Text>
             <TouchableOpacity
               style={[
                 styles.pickerButton,
@@ -277,7 +259,7 @@ export const UserLocationScreen = ({ navigation }: { navigation?: any }) => {
 
           {/* ─── Residential Address Field ──────────────────────────────── */}
           <FormInput
-            label="Residential Address"
+            label="Residential Address (Where do you live?)"
             value={address}
             onChangeText={setAddress}
             placeholder="Eg. Off 1124 Adamu Cresent,Jahi Abuja."

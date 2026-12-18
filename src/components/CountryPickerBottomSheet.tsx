@@ -22,36 +22,10 @@ export interface CountryItem {
   isoCode: string;
 }
 
-// Build list with Nigeria pinned at the top matching Figma
-const ALL_COUNTRIES: CountryItem[] = (() => {
-  try {
-    const raw = Country.getAllCountries();
-    const formatted: CountryItem[] = raw.map((c) => ({
-      name: c.name,
-      code: `+${(c.phonecode || '').replace(/^\++/, '')}`,
-      flag: c.flag || '🏳️',
-      isoCode: c.isoCode,
-    }));
-
-    // Find Nigeria and place at the top
-    const nigeria = formatted.find((c) => c.isoCode === 'NG');
-    const others = formatted.filter((c) => c.isoCode !== 'NG');
-
-    if (nigeria) {
-      return [nigeria, ...others];
-    }
-    return formatted;
-  } catch {
-    return [
-      { name: 'Nigeria', code: '+234', flag: '🇳🇬', isoCode: 'NG' },
-      { name: 'Bahamas', code: '+1-242', flag: '🇧🇸', isoCode: 'BS' },
-      { name: 'United States', code: '+1', flag: '🇺🇸', isoCode: 'US' },
-      { name: 'United Kingdom', code: '+44', flag: '🇬🇧', isoCode: 'GB' },
-      { name: 'Canada', code: '+1', flag: '🇨🇦', isoCode: 'CA' },
-      { name: 'Ghana', code: '+233', flag: '🇬🇭', isoCode: 'GH' },
-    ];
-  }
-})();
+// Nigeria-only default (+234) until TREND expands to other countries
+const ALL_COUNTRIES: CountryItem[] = [
+  { name: 'Nigeria', code: '+234', flag: '🇳🇬', isoCode: 'NG' },
+];
 
 interface CountryPickerBottomSheetProps {
   visible: boolean;

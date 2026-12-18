@@ -21,9 +21,10 @@ interface BookingsPageProps {
 const STATUS_TABS = [
   { id: 'all', label: 'All' },
   { id: 'pending', label: 'Pending' },
-  { id: 'upcoming', label: 'Upcoming' },
-  { id: 'in_progress', label: 'In Progress' },
-  { id: 'completed', label: 'Completed' },
+  { id: 'upcoming', label: 'Upcoming (Upfront)' },
+  { id: 'awaiting_arrival', label: 'Awaiting Arrival' },
+  { id: 'in_progress', label: 'In Progress (Client Began)' },
+  { id: 'completed', label: 'Completed (Staff)' },
   { id: 'cancelled', label: 'Cancelled' },
 ];
 
@@ -49,6 +50,16 @@ export function BookingsPage({
     cancelled: 0,
   };
   const items = data?.items || [];
+  const redFlagged: Array<{
+    business_id: string;
+    salon_name: string;
+    city?: string;
+    owner_id?: string;
+    owner_name?: string;
+    owner_phone?: string;
+    owner_email?: string;
+    cancel_count: number;
+  }> = ((data as any)?.red_flagged_businesses || []);
 
   const handleConfirmCancel = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -98,6 +109,64 @@ export function BookingsPage({
             ✕
           </button>
         </div>
+      )}
+
+      {/* RED-FLAGGED SALONS (3+ CANCELLATIONS — FINE MONITORING) */}
+      {redFlagged.length > 0 && (
+        <section className="bg-error-container/40 border border-error/30 rounded-card p-lg flex flex-col gap-md">
+          <div className="flex items-center justify-between flex-wrap gap-sm">
+            <div>
+              <h2 className="font-title text-title-md text-on-error-container font-semibold">
+                🚩 Red-Flagged Salons (3+ Cancellations — Fine Monitor)
+              </h2>
+              <p className="font-body text-body-sm text-on-surface-variant">
+                Salons that have cancelled or declined 3 or more appointments. Monitor manually and collect applicable cancellation fines.
+              </p>
+            </div>
+            <span className="px-md py-xs rounded-full bg-error text-white font-label text-label-sm">
+              {redFlagged.length} Flagged
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-md">
+            {redFlagged.map((rf) => (
+              <div
+                key={rf.business_id}
+                className="bg-surface border border-error/25 rounded-md p-md flex flex-col gap-xs"
+              >
+                <div className="flex items-center justify-between gap-sm">
+                  <span className="font-title text-title-sm text-on-surface font-semibold truncate">
+                    {rf.salon_name}
+                  </span>
+                  <span className="px-sm py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm shrink-0">
+                    {rf.cancel_count}× cancelled
+                  </span>
+                </div>
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  Owner: <strong className="text-on-surface">{rf.owner_name || 'N/A'}</strong>
+                  {rf.city ? ` • ${rf.city}` : ''}
+                </p>
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  {rf.owner_phone || rf.owner_email || 'No contact info'}
+                </p>
+                {rf.owner_id && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onMessagePeer({
+                        peerId: rf.owner_id!,
+                        name: rf.owner_name || rf.salon_name,
+                        role: 'business',
+                      })
+                    }
+                    className="mt-xs self-start px-md py-xs rounded-pill bg-primary text-on-primary font-label text-label-sm hover:opacity-90"
+                  >
+                    Message Owner
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* KPI ROW */}

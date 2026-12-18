@@ -130,34 +130,8 @@ export const ProviderCountryPickerSheet: React.FC<ProviderCountryPickerSheetProp
       ? 290
       : 0;
 
-  // Generate full list with Nigeria pinned first, then remaining sorted alphabetically
-  const allCountries = useMemo(() => {
-    try {
-      const list = CountryData.getAllCountries().map((c) => ({
-        name: c.name,
-        code: `+${c.phonecode.replace(/^\++/, '')}`,
-        flag: c.flag,
-        isoCode: c.isoCode,
-      }));
-
-      // Filter out Nigeria from the main list, sort the rest alphabetically
-      const others = list
-        .filter((c) => c.isoCode !== 'NG')
-        .sort((a, b) => a.name.localeCompare(b.name));
-
-      return [NIGERIA_PINNED, ...others];
-    } catch {
-      return [
-        NIGERIA_PINNED,
-        { name: 'Afghanistan', code: '+93', flag: '🇦🇫', isoCode: 'AF' },
-        { name: 'Åland Islands', code: '+358', flag: '🇦🇽', isoCode: 'AX' },
-        { name: 'Albania', code: '+355', flag: '🇦🇱', isoCode: 'AL' },
-        { name: 'Algeria', code: '+213', flag: '🇩🇿', isoCode: 'DZ' },
-        { name: 'American Samoa', code: '+1-684', flag: '🇦🇸', isoCode: 'AS' },
-        { name: 'Andorra', code: '+376', flag: '🇦🇩', isoCode: 'AD' },
-      ];
-    }
-  }, []);
+  // Nigeria-only default (+234) until TREND expands to other countries
+  const allCountries = useMemo(() => [NIGERIA_PINNED], []);
 
   const filteredCountries = useMemo(() => {
     if (!searchQuery.trim()) return allCountries;
