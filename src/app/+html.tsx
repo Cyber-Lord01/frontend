@@ -25,16 +25,54 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Inter:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
         <ScrollViewStyleReset />
         <style
           dangerouslySetInnerHTML={{
             __html: `
               html, body {
+                font-family: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                 scroll-behavior: smooth;
                 -webkit-font-smoothing: antialiased;
                 -moz-osx-font-smoothing: grayscale;
                 -webkit-tap-highlight-color: transparent;
                 overscroll-behavior-y: contain;
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+              }
+              /* Map Expo native font names to loaded Google Fonts so browsers never fall back to serif */
+              [style*="DMSans"], [style*="SF Pro"], [style*="DM Sans"] {
+                font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+              }
+              [style*="Inter"] {
+                font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+              }
+              /* Hide browser scrollbars for clean native mobile app feel */
+              * {
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+              }
+              *::-webkit-scrollbar {
+                display: none;
+              }
+              /* Keep native mobile app proportions centered on desktop/tablet screens */
+              @media (min-width: 540px) {
+                body {
+                  background-color: #F4F5F7;
+                }
+                #root {
+                  max-width: 440px;
+                  margin-left: auto;
+                  margin-right: auto;
+                  background-color: #FFFFFF;
+                  box-shadow: 0 0 36px rgba(0, 8, 20, 0.08);
+                  min-height: 100dvh;
+                  position: relative;
+                }
               }
               /* Tactile press-scale & smooth micro-transitions on interactive web controls */
               [role="button"], button, a {
