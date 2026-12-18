@@ -298,6 +298,7 @@ export function useServices(options?: { devSample?: boolean }): {
         if (res.ok && res.data) {
           const remoteRows = extractArray<any>(res.data, ['services']);
           const remoteMapped = remoteRows
+            .filter((r: any) => String(r?.kind || 'service').toLowerCase() !== 'package')
             .map(mapBackendService)
             .filter((s) => !deleted.includes(s.id));
           combined = remoteMapped;
