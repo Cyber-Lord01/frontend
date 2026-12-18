@@ -153,7 +153,7 @@ export function BookingsPage({
                     type="button"
                     onClick={() =>
                       onMessagePeer({
-                        peerId: rf.owner_id!,
+                        id: rf.owner_id!,
                         name: rf.owner_name || rf.salon_name,
                         role: 'business',
                       })
