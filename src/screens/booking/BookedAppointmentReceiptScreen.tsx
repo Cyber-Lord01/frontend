@@ -687,7 +687,7 @@ export const BookedAppointmentReceiptScreen = () => {
                   style={[styles.specialistCard, idx > 0 && { marginTop: 12 }]}
                 >
                   <SafeImage
-                    source={addonItem.image}
+                    source={addonItem.image || primaryServiceImage}
                     style={styles.specialistAvatar}
                     resizeMode="cover"
                   />
@@ -695,10 +695,12 @@ export const BookedAppointmentReceiptScreen = () => {
                     <Text style={styles.specialistName}>{addonItem.name}</Text>
                     <Text style={styles.servicePriceText}>{addonItem.price}</Text>
                     <View style={styles.metaRow}>
-                      <View style={styles.metaGroup}>
-                        <ClockTimeIcon size={18} />
-                        <Text style={styles.metaText}>{addonItem.duration}</Text>
-                      </View>
+                      {!!addonItem.duration && (
+                        <View style={styles.metaGroup}>
+                          <ClockTimeIcon size={18} />
+                          <Text style={styles.metaText}>{addonItem.duration}</Text>
+                        </View>
+                      )}
                       <View style={styles.metaGroup}>
                         <GoldStarIcon size={16} />
                         <Text style={styles.metaText}>{addonItem.rating}</Text>

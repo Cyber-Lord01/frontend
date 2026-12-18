@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,9 @@ import { useSafeRouter } from '../../utils/safeNavigation';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { bookingStore } from '../../utils/bookingStore';
+import { useBookingContext } from '../../store/BookingContext';
+import { trendApi, getAuthToken } from '../../api/trendApi';
+import { formatDisplayLocation } from '../../utils/locationFormatter';
 import { parsePrice } from '../../utils/parsePrice';
 import { AppointmentTypeModal, AppointmentBookingType } from '../../components/AppointmentTypeModal';
 import { ReportBottomSheet } from '../../components/ReportBottomSheet';
@@ -155,18 +158,64 @@ export const CancelledBookingDetailScreen = () => {
   const insets = useSafeAreaInsets();
   const bottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, 56) : Math.max(insets.bottom, 16);
   const params = useLocalSearchParams();
+  const { appointments } = useBookingContext();
+  const [liveBooking, setLiveBooking] = useState<any | null>(null);
 
-  // Dynamic parameters with fallback to Figma specs
-  const serviceName = (params.name || params.serviceName || params.title || 'Service') as string;
-  const price = (params.price || '₦0') as string;
-  const duration = (params.duration || '') as string;
-  const rating = (params.rating || 'New') as string;
-  const bookedDate = (params.date || '') as string;
-  const bookedTime = (params.time || '') as string;
-  const cancellationTimestamp = (params.cancellationTimestamp || '') as string;
-  const ticketNumber = (params.ticketNumber || '') as string;
-  const locationAddress = (params.location || '') as string;
-  const cancellationNote = (params.note || 'Service provider cancelled your appointment') as string;
+  const bookingId = String(params.id || params.bookingId || '');
+  const matchedCtx = appointments.find((a) => String(a.id) === bookingId) as any;
+
+  useEffect(() => {
+    if (!bookingId) return;
+    let active = true;
+    getAuthToken()
+      .then((token) => (token ? trendApi.bookings.getById(bookingId) : null))
+      .then((res) => {
+        if (active && res?.ok && res.data) setLiveBooking(res.data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [bookingId]);
+
+  const rawNotes = String(liveBooking?.notes || matchedCtx?.notes || params.note || '');
+  const cancelledByClient =
+    String(params.cancelledBy || matchedCtx?.cancelledBy || '').toLowerCase() === 'client' ||
+    rawNotes.includes('[cancelled_by:client]') ||
+    rawNotes.toLowerCase().includes('cancelled by client') ||
+    rawNotes.toLowerCase().includes('you cancelled');
+
+  // Dynamic parameters hydrated from live backend + BookingContext (never blank)
+  const serviceName = String(
+    liveBooking?.service_name || matchedCtx?.serviceName || params.name || params.serviceName || params.title || 'Service'
+  );
+  const price = liveBooking?.price
+    ? `₦${Math.round(Number(liveBooking.price)).toLocaleString()}`
+    : String(matchedCtx?.price || matchedCtx?.servicePrice || params.price || '₦0');
+  const duration = liveBooking?.duration
+    ? `${liveBooking.duration} min`
+    : String(matchedCtx?.duration || params.duration || '');
+  const rating = String(matchedCtx?.rating || params.rating || 'New');
+  const bookedDate = String(liveBooking?.date || matchedCtx?.appointmentDate || matchedCtx?.date || params.date || '');
+  const bookedTime = String(liveBooking?.start_time || matchedCtx?.appointmentTime || matchedCtx?.time || params.time || '');
+  const cancellationTimestamp = String(params.cancellationTimestamp || '');
+  const ticketNumber = String(matchedCtx?.ticketNumber || params.ticketNumber || (bookingId ? `#${bookingId.slice(-6).toUpperCase()}` : ''));
+  const rawLocation = String(liveBooking?.business_address || matchedCtx?.location || matchedCtx?.salonLocation || params.location || '');
+  const locationAddress = rawLocation ? formatDisplayLocation(rawLocation) : '';
+  const serviceImageSource =
+    (Array.isArray(liveBooking?.service_images) && liveBooking.service_images[0] ? { uri: liveBooking.service_images[0] } : null) ||
+    (liveBooking?.service_image ? { uri: liveBooking.service_image } : null) ||
+    matchedCtx?.image ||
+    matchedCtx?.serviceImage ||
+    params.image ||
+    params.serviceImage ||
+    null;
+  const cancellationBannerTitle = cancelledByClient
+    ? 'Cancelled by You'
+    : 'Cancelled by Service Provider';
+  const cancellationNote = cancelledByClient
+    ? 'You cancelled this appointment.'
+    : String(params.note || 'Service provider cancelled your appointment.');
 
   const handleGoBack = () => {
     safeRouter.replace('/home/bookings' as any);
@@ -280,8 +329,10 @@ export const CancelledBookingDetailScreen = () => {
             <CancelCrossIcon size={24} />
           </View>
           <View style={styles.indicatorTextCol}>
-            <Text style={styles.indicatorTitle}>Cancelled Appointment</Text>
-            <Text style={styles.indicatorTimestamp}>{cancellationTimestamp}</Text>
+            <Text style={styles.indicatorTitle}>{cancellationBannerTitle}</Text>
+            {!!cancellationTimestamp && (
+              <Text style={styles.indicatorTimestamp}>{cancellationTimestamp}</Text>
+            )}
           </View>
         </View>
 
@@ -297,7 +348,7 @@ export const CancelledBookingDetailScreen = () => {
           <View style={styles.cardHeaderRow}>
             <View style={styles.serviceImageFrame}>
               <SafeImage
-                source={params.image || params.serviceImage || null}
+                source={serviceImageSource}
                 style={styles.serviceImage}
                 resizeMode="cover"
               />
