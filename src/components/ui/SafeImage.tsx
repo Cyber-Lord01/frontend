@@ -3,8 +3,9 @@ import {
   Image,
   ImageProps,
   ImageSourcePropType,
-  View,
 } from 'react-native';
+
+const DEFAULT_BRAND_FALLBACK: ImageSourcePropType = require('../../../assets/images/trend-beauty-logo.jpg');
 
 export interface SafeImageProps extends Omit<ImageProps, 'source'> {
   source: any;
@@ -25,8 +26,8 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     setHasError(false);
   }, [source]);
 
-  // Normalize source safely
-  let resolvedSource: ImageSourcePropType | null = fallbackSource ?? null;
+  // Normalize source safely — never render an empty blank box
+  let resolvedSource: ImageSourcePropType = fallbackSource ?? DEFAULT_BRAND_FALLBACK;
 
   if (!hasError && source) {
     if (typeof source === 'string') {
@@ -38,13 +39,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       if (typeof source.uri === 'string' && source.uri.trim().length > 0) {
         resolvedSource = source;
       }
-    } else {
+    } else if (typeof source === 'number') {
       resolvedSource = source;
     }
-  }
-
-  if (!resolvedSource) {
-    return <View style={[{ backgroundColor: '#F2F3F7' }, style as any]} />;
   }
 
   return (
@@ -52,7 +49,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       {...rest}
       source={resolvedSource}
       onError={(e) => {
-        setHasError(true);
+        if (!hasError) {
+          setHasError(true);
+        }
         if (onError) onError(e);
       }}
       style={style}

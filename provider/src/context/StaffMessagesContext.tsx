@@ -14,7 +14,7 @@ import { trendApi, getAuthToken, extractArray } from '../api/trendApi';
 import { useStaffLoginStore } from './StaffLoginContext';
 
 const TREND_SUPPORT_LOGO = require('../../../assets/images/trend-beauty-logo.jpg');
-const DEFAULT_AVATAR: any = null;
+const DEFAULT_AVATAR: any = TREND_SUPPORT_LOGO;
 
 function formatCurrentTime(iso?: string): string {
   const now = iso ? new Date(iso) : new Date();
