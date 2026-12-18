@@ -240,15 +240,12 @@ export function mapServicesToSalons(
     const prices = bizServices.map((s) => s.price).filter((p) => p > 0);
     const minPrice = prices.length ? Math.min(...prices) : 0;
     const maxPrice = prices.length ? Math.max(...prices) : minPrice;
-    const images = Array.from(
-      new Set(
-        [
-          ...(first.business_photos || []),
-          ...bizServices.flatMap((s) => s.images),
-          first.business_logo || '',
-        ].filter(Boolean)
-      )
-    );
+    // Strict 2-pipe separation: Salon listing cards show ONLY salon interior/exterior photos
+    // (never service/haircut/nail images, which belong strictly to service cards & portfolio).
+    const salonPhotos = Array.from(new Set((first.business_photos || []).filter(Boolean)));
+    const images = salonPhotos.length > 0
+      ? salonPhotos
+      : [first.business_logo || ''].filter(Boolean);
     const categories = Array.from(
       new Set(bizServices.map((s) => s.category || 'Hair').filter(Boolean))
     );
