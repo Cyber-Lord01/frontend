@@ -160,7 +160,6 @@ export const UserProfileScreen = ({ navigation }: { navigation?: any }) => {
    * Could use `expo-document-picker` for this.
    */
   const handleSelectFile = () => {
-    console.log('Select from file — TODO: implement document picker');
     Alert.alert('Coming soon', 'File selection is not yet implemented.');
   };
 

@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /
+Allow: /home
+Allow: /category
+Allow: /explore
+Allow: /salon/
+Allow: /salon-listing/
+Disallow: /bookings
+Disallow: /messages
+Disallow: /profile
+Disallow: /chat/
+Disallow: /partner/dashboard
+Disallow: /partner/appointments
+Disallow: /partner/messages
+Disallow: /partner/profile
+Disallow: /partner/staff-
+
+Sitemap: https://trend.org.ng/sitemap.xml

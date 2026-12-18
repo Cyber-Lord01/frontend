@@ -57,7 +57,6 @@ const RESEND_COUNTDOWN_SECONDS = 65;
  * @returns true if verification succeeds, false otherwise
  */
 const verifyCode = async (_code: string): Promise<boolean> => {
-  console.log('verifyCode called — wire up your API here');
   return true; // Mock: always succeeds
 };
 
@@ -71,7 +70,6 @@ const verifyCode = async (_code: string): Promise<boolean> => {
  * 3. Returns void on success. Throw or alert on failure.
  */
 const resendCode = async (_email: string): Promise<void> => {
-  console.log('resendCode called — wire up your API here');
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -195,7 +193,6 @@ export const EmailVerificationScreen = ({
       }
     } else {
       // TODO: Show an error to the user (e.g. "Invalid code, please try again")
-      console.log('Verification failed');
     }
   }, [allDigitsEntered, otp, navigation, safeRouter]);
 
@@ -215,7 +212,6 @@ export const EmailVerificationScreen = ({
 
     // Stub API call
     await resendCode(email);
-    console.log('Resend code to:', email);
   }, [isTimerRunning, email]);
 
   /**

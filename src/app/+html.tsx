@@ -16,6 +16,23 @@ export default function Root({ children }: PropsWithChildren) {
           name="description"
           content="Find salons near you, book appointments online instantly, and manage your beauty business with comfort."
         />
+        {/* Open Graph / WhatsApp / Instagram / Facebook link preview */}
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="TREND" />
+        <meta property="og:url" content="https://trend.org.ng/" />
+        <meta property="og:title" content="TREND — Book Salons & Beauty Professionals" />
+        <meta
+          property="og:description"
+          content="Discover top salons, barbers, and beauty specialists near you. Book appointments online in seconds on TREND."
+        />
+        <meta property="og:image" content="https://trend.org.ng/icon-512.png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="TREND — Book Salons & Beauty Professionals" />
+        <meta
+          name="twitter:description"
+          content="Discover top salons, barbers, and beauty specialists near you. Book appointments online in seconds on TREND."
+        />
+        <meta name="twitter:image" content="https://trend.org.ng/icon-512.png" />
         <meta name="theme-color" content="#000814" />
         <meta name="application-name" content="TREND" />
         <meta name="mobile-web-app-capable" content="yes" />
@@ -77,6 +94,26 @@ export default function Root({ children }: PropsWithChildren) {
                     safeReload();
                   }
                 });
+
+                // 4. Offline / weak-network top banner
+                function updateOfflineBanner() {
+                  var id = 'trend-offline-banner';
+                  var el = document.getElementById(id);
+                  if (navigator.onLine === false) {
+                    if (!el && document.body) {
+                      el = document.createElement('div');
+                      el.id = id;
+                      el.textContent = 'No internet connection — reconnecting...';
+                      el.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;z-index:99999;background:#000814;color:#FFFFFF;text-align:center;font-family:DM Sans,Inter,sans-serif;font-size:13px;font-weight:500;padding:8px 16px;box-shadow:0 4px 12px rgba(0,0,0,0.18);';
+                      document.body.appendChild(el);
+                    }
+                  } else if (el) {
+                    el.remove();
+                  }
+                }
+                window.addEventListener('offline', updateOfflineBanner);
+                window.addEventListener('online', updateOfflineBanner);
+                window.addEventListener('DOMContentLoaded', updateOfflineBanner);
               })();
             `,
           }}

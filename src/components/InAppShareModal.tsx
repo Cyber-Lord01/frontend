@@ -118,7 +118,6 @@ export const InAppShareModal: React.FC<InAppShareModalProps> = ({
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch (err) {
-      console.log('Copy error:', err);
     }
   };
 
@@ -146,7 +145,6 @@ export const InAppShareModal: React.FC<InAppShareModalProps> = ({
         });
       }
     } catch (err) {
-      console.log('Social share error:', err);
     }
   };
 

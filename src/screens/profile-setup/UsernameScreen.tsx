@@ -70,7 +70,6 @@ const checkUsernameAvailability = async (
  * Handles the account creation submission.
  */
 const onCreateAccount = async (_username: string): Promise<boolean> => {
-  console.log('onCreateAccount called for username:', _username);
   return true; // Mock: always succeeds
 };
 

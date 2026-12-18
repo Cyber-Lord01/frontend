@@ -65,7 +65,6 @@ const onSignIn = async (
   _usernameOrPhone: string,
   _password: string
 ): Promise<{ success: boolean; error?: 'username' | 'password' }> => {
-  console.log('onSignIn called — wire up your API here');
   return { success: true }; // Mock: always succeeds
 };
 

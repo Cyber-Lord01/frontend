@@ -283,7 +283,6 @@ export const CancelledAppointmentsScreen = () => {
         visible={isReportModalVisible}
         onClose={() => setIsReportModalVisible(false)}
         onSubmit={(data) => {
-          console.log('Report submitted:', data);
         }}
       />
     </SafeAreaView>

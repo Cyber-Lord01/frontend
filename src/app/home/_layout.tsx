@@ -330,7 +330,6 @@ export default function TabsLayout() {
       visible={showRateModal}
       onClose={() => setShowRateModal(false)}
       onSubmit={(rating, feedback) => {
-        console.log('Post-completion feedback submitted:', { rating, feedback });
       }}
     />
     </>
