@@ -17,6 +17,8 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
+  Text,
+  TouchableOpacity,
   StyleSheet,
   KeyboardAvoidingView,
   ScrollView,
@@ -42,18 +44,26 @@ import {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Known taken usernames for duplicate validation.
- * Users can pick ANY username of their choice with ZERO character or length limitations,
- * except if the username already exists.
+ * Checks whether the username is already taken via live backend API
+ * and returns system suggestions if taken.
  */
-const TAKEN_USERNAMES = ['fabulous_nails', 'admin', 'trend', '99_ghosts', 'johndoe', 'jude_fabulous'];
-
-/**
- * Checks whether the username is already taken.
- */
-const checkUsernameExists = async (_username: string): Promise<boolean> => {
-  const normalized = _username.trim().toLowerCase();
-  return TAKEN_USERNAMES.includes(normalized);
+const checkUsernameAvailability = async (
+  rawUsername: string
+): Promise<{ available: boolean; suggestions: string[] }> => {
+  const trimmed = rawUsername.trim();
+  if (!trimmed) return { available: false, suggestions: [] };
+  try {
+    const res = await trendApi.auth.checkUsername({ username: trimmed, role: 'client' });
+    if (res.ok && res.data) {
+      return {
+        available: Boolean(res.data.available),
+        suggestions: Array.isArray(res.data.suggestions) ? res.data.suggestions : [],
+      };
+    }
+  } catch {
+    // Allow proceeding if offline
+  }
+  return { available: true, suggestions: [] };
 };
 
 /**
@@ -74,6 +84,7 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
   const { setUsername: setContextUsername, profileData } = useUserContext();
   const [username, setUsername] = useState('');
   const [usernameError, setUsernameError] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [usernameTouched, setUsernameTouched] = useState(false);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -111,11 +122,13 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
       return;
     }
 
-    const exists = await checkUsernameExists(trimmed);
-    if (exists) {
-      setUsernameError('Username already exist, kindly pick another username');
+    const { available, suggestions: nextSuggestions } = await checkUsernameAvailability(trimmed);
+    if (!available) {
+      setUsernameError('That username is already taken. Try one of these suggestions:');
+      setSuggestions(nextSuggestions);
     } else {
       setUsernameError(null);
+      setSuggestions([]);
     }
   }, [username]);
 
@@ -131,9 +144,10 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
       return;
     }
 
-    const exists = await checkUsernameExists(trimmed);
-    if (exists) {
-      setUsernameError('Username already exist, kindly pick another username');
+    const { available, suggestions: nextSuggestions } = await checkUsernameAvailability(trimmed);
+    if (!available) {
+      setUsernameError('That username is already taken. Try one of these suggestions:');
+      setSuggestions(nextSuggestions);
       return;
     }
 
@@ -246,8 +260,9 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
             value={username}
             onChangeText={(text) => {
               setUsername(text);
-              // Clear error as user re-types
+              // Clear error & suggestions as user re-types
               if (usernameError) setUsernameError(null);
+              if (suggestions.length > 0) setSuggestions([]);
             }}
             placeholder="Enter your username"
             autoCapitalize="none"
@@ -257,6 +272,57 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
             touched={usernameTouched}
             onBlur={handleUsernameBlur}
           />
+
+          {/* ─── System Username Suggestions Popup Card ────────────────── */}
+          {suggestions.length > 0 && (
+            <View
+              style={{
+                marginTop: 12,
+                padding: 14,
+                borderRadius: 16,
+                backgroundColor: '#F7F7FA',
+                borderWidth: 1,
+                borderColor: 'rgba(192, 192, 204, 0.7)',
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 13,
+                  fontWeight: '500',
+                  color: 'rgba(0, 8, 20, 0.85)',
+                  marginBottom: 10,
+                }}
+              >
+                Available suggestions (tap to use):
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {suggestions.map((sug) => (
+                  <TouchableOpacity
+                    key={sug}
+                    activeOpacity={0.75}
+                    onPress={() => {
+                      setUsername(sug);
+                      setUsernameError(null);
+                      setSuggestions([]);
+                      setUsernameTouched(true);
+                    }}
+                    style={{
+                      paddingHorizontal: 14,
+                      paddingVertical: 8,
+                      borderRadius: 20,
+                      backgroundColor: '#FFFFFF',
+                      borderWidth: 1,
+                      borderColor: 'rgba(0, 8, 20, 0.18)',
+                    }}
+                  >
+                    <Text style={{ fontSize: 14, fontWeight: '500', color: '#000814' }}>
+                      {sug}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          )}
 
           {/* ─── Spacer to push button down ───────────────────────────── */}
           <View style={styles.spacer} />

@@ -9,6 +9,7 @@ import {
   Dimensions,
   BackHandler,
   Image,
+  Alert,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
@@ -20,6 +21,7 @@ import { DeletePostDialog } from '../../components/DeletePostDialog';
 import { triggerLightHaptic } from '../../utils/haptics';
 import { useServices, Service, DEV_SAMPLE_SERVICES } from '../../hooks/useServices';
 import { formatServiceDateParts, formatServiceDate } from '../../utils/formatServiceDate';
+import { trendApi, getAuthToken } from '../../api/trendApi';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -232,11 +234,39 @@ export const AddServiceScreen: React.FC<AddServiceScreenProps> = ({
     return items;
   }, [isSelectMode, services]);
 
-  // Navigate to Wizard route
-  const handleOpenWizard = () => {
+  // Navigate to Wizard route (enforce Payout Wallet gate per Business Owner docs)
+  const handleOpenWizard = async () => {
     if (isNavigatingRef.current) return;
     isNavigatingRef.current = true;
     triggerLightHaptic();
+    try {
+      const token = await getAuthToken('business');
+      if (token) {
+        const payoutRes = await trendApi.business.getPayout();
+        const acct = String((payoutRes.data as any)?.account_number || '').trim();
+        if (payoutRes.ok && !acct) {
+          isNavigatingRef.current = false;
+          if (Platform.OS === 'web') {
+            const go = typeof window !== 'undefined' && window.confirm(
+              'Payout Wallet Required\n\nPlease set up your payout bank account before adding your first service so TREND can settle your earnings.\n\nGo to Payout Wallet now?'
+            );
+            if (go) safeRouter.push('/payouts' as any);
+          } else {
+            Alert.alert(
+              'Payout Wallet Required',
+              'Please set up your payout bank account before adding your first service so TREND can settle your earnings.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Set Up Payout Wallet', onPress: () => safeRouter.push('/payouts' as any) },
+              ]
+            );
+          }
+          return;
+        }
+      }
+    } catch {
+      // Allow proceeding if offline
+    }
     safeRouter.push('/business-services-wizard' as any);
     setTimeout(() => {
       isNavigatingRef.current = false;

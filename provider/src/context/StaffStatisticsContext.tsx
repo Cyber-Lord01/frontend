@@ -83,9 +83,45 @@ export const StaffStatisticsProvider: React.FC<{ children: React.ReactNode }> = 
         }
         return DEV_SAMPLE_STAFF_STATS ? getSampleStaffRevenue(period) : null;
       },
-      getStaffServices: () => (DEV_SAMPLE_STAFF_STATS ? SAMPLE_STAFF_SERVICES : []),
-      getStaffServiceRevenue: (serviceId: string, period: StatsPeriod) =>
-        DEV_SAMPLE_STAFF_STATS ? getSampleStaffServiceRevenue(serviceId, period) : null,
+      getStaffServices: () => {
+        const byService = Array.isArray(liveStats?.by_service) ? liveStats.by_service : [];
+        if (byService.length > 0) {
+          return byService.map((s: any, idx: number) => ({
+            id: String(s.service_id || s.id || `svc_${idx}`),
+            label: String(s.name || s.service_name || 'Service'),
+          }));
+        }
+        return DEV_SAMPLE_STAFF_STATS ? SAMPLE_STAFF_SERVICES : [];
+      },
+      getStaffServiceRevenue: (serviceId: string, period: StatsPeriod) => {
+        const byService = Array.isArray(liveStats?.by_service) ? liveStats.by_service : [];
+        if (byService.length > 0) {
+          const hit = byService.find((s: any) => String(s.service_id || s.id) === String(serviceId)) || byService[0];
+          const svcTotal = Number(hit?.revenue ?? 0);
+          return {
+            serviceId: String(hit?.service_id || hit?.id || serviceId),
+            serviceName: String(hit?.name || hit?.service_name || 'Service'),
+            total: svcTotal,
+            appointments: Number(hit?.count ?? hit?.appointments ?? 0),
+            trend: { direction: (revDiff >= 0 ? 'up' : 'down') as 'up' | 'down', percent: `${revPct}%` },
+            comparedToLastMonth: lastMonthRev,
+            series: monthlyRows
+              .slice()
+              .reverse()
+              .map((m: any, idx: number) => ({
+                key: String(m.month || idx),
+                label: String(m.month || idx),
+                value: Number(m.revenue ?? 0),
+              })),
+            summary: {
+              lastMonthTotal: lastMonthRev,
+              changePercent: `${revPct}%`,
+              changeDirection: (revDiff >= 0 ? 'increase' : 'decrease') as 'increase' | 'decrease',
+            },
+          };
+        }
+        return DEV_SAMPLE_STAFF_STATS ? getSampleStaffServiceRevenue(serviceId, period) : null;
+      },
       getStaffClients: (period: StatsPeriod) => {
         if (liveStats && (liveStats.new_clients > 0 || liveStats.returning_clients > 0)) {
           const newCount = Number(liveStats.new_clients || 0);
@@ -112,8 +148,44 @@ export const StaffStatisticsProvider: React.FC<{ children: React.ReactNode }> = 
         }
         return DEV_SAMPLE_STAFF_STATS ? getSampleStaffClients(period) : null;
       },
-      getStaffAppointments: (period: StatsPeriod) =>
-        DEV_SAMPLE_STAFF_STATS ? getSampleStaffAppointments(period) : null,
+      getStaffAppointments: (period: StatsPeriod) => {
+        if (liveStats && (Number(liveStats.total_bookings || 0) > 0 || (liveStats.by_status && Object.keys(liveStats.by_status).length > 0))) {
+          const bs = liveStats.by_status || {};
+          const completed = Number(bs.completed || 0);
+          const cancelled = Number(bs.cancelled || 0) + Number(bs.declined || 0);
+          const upcoming = Number(bs.upcoming || 0) + Number(bs.awaiting_arrival || 0) + Number(bs.pending || 0);
+          const inProgress = Number(bs.in_progress || 0);
+          const total = Number(liveStats.total_bookings || completed + cancelled + upcoming + inProgress);
+          const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
+          return {
+            total,
+            trend: { direction: revDiff >= 0 ? 'up' : 'down', percent: `${revPct}%` },
+            comparedAppointments: total,
+            series: monthlyRows
+              .slice()
+              .reverse()
+              .map((m: any, idx: number) => ({
+                key: String(m.month || idx),
+                label: String(m.month || idx),
+                value: Number(m.bookings ?? m.count ?? 0),
+              })),
+            statusBreakdown: {
+              total,
+              completedPercent: pct(completed),
+              cancelledPercent: pct(cancelled),
+              upfrontPercent: pct(upcoming),
+              rescheduledPercent: pct(inProgress),
+            },
+            busiestDays: Array.isArray(liveStats.busiest_days)
+              ? liveStats.busiest_days.map((d: any) => ({
+                  day: String(d.day || d.label || ''),
+                  count: Number(d.count || 0),
+                }))
+              : [],
+          } as any;
+        }
+        return DEV_SAMPLE_STAFF_STATS ? getSampleStaffAppointments(period) : null;
+      },
       homeSummary: hasLiveRevenue
         ? {
             performanceChangePercent: revPct || 12,

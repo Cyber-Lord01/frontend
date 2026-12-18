@@ -272,6 +272,13 @@ export const trendApi = {
         body: payload,
       }),
 
+    checkUsername: (payload: { username: string; role?: 'client' | 'business' }) =>
+      apiRequest<{ available: boolean; suggestions: string[] }>('/api/auth/check-username', {
+        method: 'POST',
+        auth: false,
+        body: payload,
+      }),
+
     login: async (payload: {
       identifier: string;
       password: string;
