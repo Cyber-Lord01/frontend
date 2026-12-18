@@ -3,9 +3,8 @@ import {
   Image,
   ImageProps,
   ImageSourcePropType,
+  View,
 } from 'react-native';
-
-const DEFAULT_BRAND_FALLBACK: ImageSourcePropType = require('../../../assets/images/trend-beauty-logo.jpg');
 
 export interface SafeImageProps extends Omit<ImageProps, 'source'> {
   source: any;
@@ -19,29 +18,42 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   onError,
   ...rest
 }) => {
+  const [retryCount, setRetryCount] = useState(0);
   const [hasError, setHasError] = useState(false);
 
-  // Reset error state if source prop changes
+  // Reset error & retry state if source prop changes
   useEffect(() => {
+    setRetryCount(0);
     setHasError(false);
   }, [source]);
 
-  // Normalize source safely — never render an empty blank box
-  let resolvedSource: ImageSourcePropType = fallbackSource ?? DEFAULT_BRAND_FALLBACK;
+  // Normalize source safely and retry remote URLs up to 2 times on transient network errors
+  let resolvedSource: ImageSourcePropType | null = fallbackSource ?? null;
 
   if (!hasError && source) {
     if (typeof source === 'string') {
       const trimmed = source.trim();
       if (trimmed.length > 0) {
-        resolvedSource = { uri: trimmed };
+        const uri = retryCount > 0 && /^https?:\/\//i.test(trimmed)
+          ? `${trimmed}${trimmed.includes('?') ? '&' : '?'}r=${retryCount}`
+          : trimmed;
+        resolvedSource = { uri };
       }
     } else if (typeof source === 'object' && source.uri) {
       if (typeof source.uri === 'string' && source.uri.trim().length > 0) {
-        resolvedSource = source;
+        const trimmed = source.uri.trim();
+        const uri = retryCount > 0 && /^https?:\/\//i.test(trimmed)
+          ? `${trimmed}${trimmed.includes('?') ? '&' : '?'}r=${retryCount}`
+          : trimmed;
+        resolvedSource = { ...source, uri };
       }
     } else if (typeof source === 'number') {
       resolvedSource = source;
     }
+  }
+
+  if (!resolvedSource) {
+    return <View style={[{ backgroundColor: '#F2F3F7' }, style as any]} />;
   }
 
   return (
@@ -49,7 +61,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       {...rest}
       source={resolvedSource}
       onError={(e) => {
-        if (!hasError) {
+        if (retryCount < 2) {
+          setRetryCount((c) => c + 1);
+        } else {
           setHasError(true);
         }
         if (onError) onError(e);
