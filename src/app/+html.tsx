@@ -31,6 +31,56 @@ export default function Root({ children }: PropsWithChildren) {
           href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Inter:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function () {
+                var RELOAD_KEY = 'trend_last_auto_reload_at';
+                var STALE_MS = 15 * 60 * 1000; // 15 minutes away -> fresh reload
+                var lastHiddenAt = 0;
+
+                function safeReload() {
+                  try {
+                    var now = Date.now();
+                    var prev = Number(window.sessionStorage.getItem(RELOAD_KEY) || '0');
+                    if (now - prev < 30000) return; // prevent reload loops
+                    window.sessionStorage.setItem(RELOAD_KEY, String(now));
+                  } catch (e) {}
+                  window.location.reload();
+                }
+
+                // 1. Browser bfcache restore (closing browser & reopening later) -> never show frozen DOM
+                window.addEventListener('pageshow', function (event) {
+                  if (event && event.persisted) safeReload();
+                });
+
+                // 2. Returning to a backgrounded tab after 15+ minutes -> wake up fresh
+                document.addEventListener('visibilitychange', function () {
+                  if (document.visibilityState === 'hidden') {
+                    lastHiddenAt = Date.now();
+                  } else if (document.visibilityState === 'visible' && lastHiddenAt > 0) {
+                    if (Date.now() - lastHiddenAt > STALE_MS) safeReload();
+                    lastHiddenAt = 0;
+                  }
+                });
+
+                // 3. Stale JS chunk after a new deployment -> auto-recover once
+                window.addEventListener('error', function (event) {
+                  var msg = (event && event.message) || '';
+                  if (/ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module/i.test(msg)) {
+                    safeReload();
+                  }
+                });
+                window.addEventListener('unhandledrejection', function (event) {
+                  var reason = event && event.reason ? String(event.reason.message || event.reason) : '';
+                  if (/ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module/i.test(reason)) {
+                    safeReload();
+                  }
+                });
+              })();
+            `,
+          }}
+        />
         <ScrollViewStyleReset />
         <style
           dangerouslySetInnerHTML={{

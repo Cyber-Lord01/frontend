@@ -305,6 +305,17 @@ export function initSafeNavigation() {
     }
 
     if (!originalCanGoBack()) {
+      if (typeof window !== 'undefined' && window.location?.pathname) {
+        const p = window.location.pathname;
+        const fallback = p.startsWith('/partner/staff')
+          ? '/partner/staff-dashboard'
+          : p.startsWith('/partner')
+            ? '/partner/dashboard'
+            : '/home';
+        if (p !== fallback) {
+          return originalReplace(fallback as any);
+        }
+      }
       if (__DEV__) {
         console.warn('[SafeNavigation] Ignored back() because canGoBack() is false');
       }
