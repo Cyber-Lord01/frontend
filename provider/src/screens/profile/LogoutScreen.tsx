@@ -46,6 +46,9 @@ export function ProviderLogoutScreen() {
   const handleConfirmLogout = useSingleFlight(async () => {
     if (isLoggingOut) return;
     setIsLoggingOut(true);
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      (window as any).__trendIsLoggingOut = true;
+    }
     try {
       await clearAuthToken('business');
       resetProviderBookingsHydration();
@@ -58,15 +61,13 @@ export function ProviderLogoutScreen() {
       ]);
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         try {
-          window.sessionStorage?.setItem('trend_logged_out_business', '1');
+          window.sessionStorage?.removeItem('trend_logged_out_business');
         } catch {}
       }
     } catch (e) {
       console.warn('Error clearing profile on logout:', e);
-    } finally {
-      setIsLoggingOut(false);
     }
-    safeRouter.resetRoot('/login-business-owner');
+    safeRouter.logoutReset('/login-business-owner');
   });
 
   return (

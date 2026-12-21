@@ -194,20 +194,17 @@ export function StaffProfileScreen() {
   // Auth guard: after staff logout, pressing Back must NEVER show the Staff Profile screen.
   useFocusEffect(
     useCallback(() => {
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && (window as any).__trendIsLoggingOut) {
+        return;
+      }
       let active = true;
       (async () => {
-        let loggedOutFlag = false;
-        if (Platform.OS === 'web' && typeof window !== 'undefined') {
-          try {
-            loggedOutFlag = window.sessionStorage?.getItem('trend_logged_out_staff') === '1';
-          } catch {}
-        }
         const token = await getAuthToken('staff').catch(() => null);
         if (!active) return;
-        if (loggedOutFlag || !token) {
+        if (!token) {
           setIsAuthorized(false);
           setAuthChecked(true);
-          safeRouter.resetRoot('/staff-login-code' as any);
+          safeRouter.resetRoot('/role-selection' as any);
           return;
         }
         setIsAuthorized(true);

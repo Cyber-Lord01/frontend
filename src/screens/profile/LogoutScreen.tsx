@@ -50,19 +50,20 @@ export const LogoutScreen: React.FC = () => {
   const handleLogout = async () => {
     if (isLoggingOut) return;
     setIsLoggingOut(true);
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      (window as any).__trendIsLoggingOut = true;
+    }
     try {
       await logout();
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         try {
-          window.sessionStorage?.setItem('trend_logged_out_client', '1');
+          window.sessionStorage?.removeItem('trend_logged_out_client');
         } catch {}
       }
     } catch (e) {
       console.warn('Error during logout:', e);
-    } finally {
-      setIsLoggingOut(false);
     }
-    safeRouter.resetRoot('/sign-in');
+    safeRouter.logoutReset('/sign-in');
   };
 
   return (

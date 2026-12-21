@@ -66,20 +66,17 @@ export const ProfileScreen = () => {
   // Auth guard: after logout, pressing Back must NEVER show the Profile screen again.
   useFocusEffect(
     React.useCallback(() => {
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && (window as any).__trendIsLoggingOut) {
+        return;
+      }
       let active = true;
       (async () => {
-        let loggedOutFlag = false;
-        if (Platform.OS === 'web' && typeof window !== 'undefined') {
-          try {
-            loggedOutFlag = window.sessionStorage?.getItem('trend_logged_out_client') === '1';
-          } catch {}
-        }
         const token = await getAuthToken().catch(() => null);
         if (!active) return;
-        if (loggedOutFlag || (!token && !profileData.isLoggedIn)) {
+        if (!token && !profileData.isLoggedIn) {
           setIsAuthorized(false);
           setAuthChecked(true);
-          safeRouter.resetRoot('/sign-in' as any);
+          safeRouter.resetRoot('/role-selection' as any);
           return;
         }
         setIsAuthorized(true);

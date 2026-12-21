@@ -341,20 +341,17 @@ export function ProviderProfileScreen() {
   // Auth guard: after logout, pressing Back must NEVER show the Business Owner Profile screen.
   useFocusEffect(
     useCallback(() => {
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && (window as any).__trendIsLoggingOut) {
+        return;
+      }
       let active = true;
       (async () => {
-        let loggedOutFlag = false;
-        if (Platform.OS === 'web' && typeof window !== 'undefined') {
-          try {
-            loggedOutFlag = window.sessionStorage?.getItem('trend_logged_out_business') === '1';
-          } catch {}
-        }
         const token = await getAuthToken('business').catch(() => null);
         if (!active) return;
-        if (loggedOutFlag || !token) {
+        if (!token) {
           setIsAuthorized(false);
           setAuthChecked(true);
-          safeRouter.resetRoot('/login-business-owner' as any);
+          safeRouter.resetRoot('/role-selection' as any);
           return;
         }
         setIsAuthorized(true);

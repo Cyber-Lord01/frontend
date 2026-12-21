@@ -9,10 +9,11 @@
  */
 
 import '../utils/safeNavigation';
-import React, { useEffect, useMemo } from 'react';
-import { Platform } from 'react-native';
-import { Stack, usePathname } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Platform, View } from 'react-native';
+import { Stack, router, usePathname } from 'expo-router';
 export { ErrorBoundary } from 'expo-router';
+import { getAuthToken, peekAuthTokenSync } from '../api/trendApi';
 import { initAnalytics, trackScreenView } from '../utils/analytics';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -100,6 +101,113 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
   }
 }
 
+const CUSTOMER_PROTECTED_EXACT = new Set<string>([
+  '/profile',
+  '/profile-settings',
+  '/profile-otp-verification',
+  '/profile-verification-method',
+  '/change-gmail',
+  '/change-location',
+  '/change-password',
+  '/change-phone-number',
+  '/change-profile-photo',
+  '/change-username',
+  '/add-gmail',
+  '/gmail-security',
+  '/two-step-verification',
+  '/biometrics',
+  '/reset-password',
+  '/logout',
+  '/delete-account',
+  '/notification-settings',
+  '/booked-appointment',
+  '/pending-appointment',
+  '/ongoing-appointment',
+  '/ongoing',
+  '/completed-appointments',
+  '/completed-appointment-empty',
+  '/cancelled-appointments',
+  '/cancelled-appointment-empty',
+  '/cancelled-booking',
+  '/cancelled-booking-detail',
+  '/review-appointment',
+  '/review-experience',
+  '/customer-review',
+  '/booking-review',
+  '/booking-success',
+  '/successful-booking',
+  '/payment',
+  '/bank-transfer',
+  '/add-card',
+]);
+
+function normalizeCustomerPath(raw: string): string {
+  const stripped = (raw || '')
+    .trim()
+    .replace(/\/\([^/]+\)/g, '')
+    .replace(/\/+/g, '/')
+    .replace(/\/+$/, '');
+  return (stripped || '/').toLowerCase();
+}
+
+function redirectCustomerToRoleSelection() {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    window.location.replace('/role-selection');
+    return;
+  }
+  try {
+    router.replace('/role-selection' as any);
+  } catch {}
+}
+
+function CustomerAuthGuard({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const norm = normalizeCustomerPath(pathname || '');
+  const isLoggingOut =
+    typeof window !== 'undefined' && Boolean((window as any).__trendIsLoggingOut);
+  const needsAuth = !isLoggingOut && CUSTOMER_PROTECTED_EXACT.has(norm);
+  const syncToken = needsAuth ? peekAuthTokenSync() : 'public';
+  const [asyncAuthState, setAsyncAuthState] = useState<{
+    path: string;
+    allowed: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!needsAuth) return;
+    if (syncToken === null) {
+      redirectCustomerToRoleSelection();
+      return;
+    }
+    if (syncToken !== undefined) return;
+    let active = true;
+    getAuthToken()
+      .then((tok) => {
+        if (!active) return;
+        if (!tok) {
+          setAsyncAuthState({ path: norm, allowed: false });
+          redirectCustomerToRoleSelection();
+        } else {
+          setAsyncAuthState({ path: norm, allowed: true });
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setAsyncAuthState({ path: norm, allowed: false });
+        redirectCustomerToRoleSelection();
+      });
+    return () => {
+      active = false;
+    };
+  }, [needsAuth, syncToken, norm]);
+
+  if (!needsAuth) return <>{children}</>;
+  if (syncToken && typeof syncToken === 'string') return <>{children}</>;
+  if (syncToken === undefined && asyncAuthState?.path === norm && asyncAuthState.allowed) {
+    return <>{children}</>;
+  }
+  return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />;
+}
+
 export default function RootLayout() {
   const pathname = usePathname();
   useEffect(() => {
@@ -143,6 +251,7 @@ export default function RootLayout() {
                 <TopRouteProgressBar />
                 <WebRouteTransitionTrigger />
 
+                <CustomerAuthGuard>
                 <Stack
                   screenOptions={{
                     headerShown: false, // We use our own custom headers
@@ -200,6 +309,7 @@ export default function RootLayout() {
                 <Stack.Screen name="salon/reviews" />
                 <Stack.Screen name="salon/[id]" />
               </Stack>
+              </CustomerAuthGuard>
 
               {/* ─── Global In-App Share Bottom Sheet Modal ─────────────── */}
               <InAppShareModal />

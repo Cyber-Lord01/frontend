@@ -69,6 +69,33 @@ export async function setActiveProviderRole(role: ProviderAuthRole): Promise<voi
   }
 }
 
+export function peekAuthTokenSync(role: ProviderAuthRole = 'business'): string | null | undefined {
+  if (role === 'staff') {
+    if (cachedStaffToken !== undefined) return cachedStaffToken;
+    if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+      try {
+        const t = window.localStorage.getItem(STAFF_TOKEN_KEY);
+        cachedStaffToken = t || null;
+        return cachedStaffToken;
+      } catch {
+        return null;
+      }
+    }
+    return undefined;
+  }
+  if (cachedBusinessToken !== undefined) return cachedBusinessToken;
+  if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+    try {
+      const t = window.localStorage.getItem(BUSINESS_TOKEN_KEY);
+      cachedBusinessToken = t || null;
+      return cachedBusinessToken;
+    } catch {
+      return null;
+    }
+  }
+  return undefined;
+}
+
 export async function getAuthToken(role?: ProviderAuthRole): Promise<string | null> {
   const effectiveRole = role ?? (await getActiveProviderRole());
   if (effectiveRole === 'staff') {

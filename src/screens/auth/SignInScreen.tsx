@@ -25,6 +25,7 @@ import {
   BackHandler,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { colors, typography, spacing } from '../../constants/theme';
 import { FormInput } from '../../components/FormInput';
@@ -79,38 +80,16 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
   const { updateProfile } = useUserContext();
 
   // Hardware back press on SignInScreen returns cleanly to root role-selection screen
-  useEffect(() => {
-    const onBackPress = () => {
-      safeRouter.replace('/role-selection' as any);
-      return true;
-    };
-    const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-    return () => sub.remove();
-  }, [safeRouter]);
-
-  // Web post-logout back guard: if user just logged out and presses browser Back,
-  // never let browser history pop back into /profile or /home.
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    let isPostLogout = false;
-    try {
-      isPostLogout = window.sessionStorage?.getItem('trend_logged_out_client') === '1';
-    } catch {}
-    if (!isPostLogout) return;
-
-    try {
-      window.history.pushState({ trendLogoutGuard: true }, '', window.location.href);
-    } catch {}
-
-    const handlePopState = () => {
-      try {
-        window.sessionStorage?.removeItem('trend_logged_out_client');
-      } catch {}
-      safeRouter.resetRoot('/role-selection' as any);
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [safeRouter]);
+  useFocusEffect(
+    useCallback(() => {
+      const onBackPress = () => {
+        safeRouter.resetRoot('/role-selection' as any);
+        return true;
+      };
+      const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+      return () => sub.remove();
+    }, [safeRouter])
+  );
 
   // ── Form State ──────────────────────────────────────────────────────────
   const [usernameOrPhone, setUsernameOrPhone] = useState('');

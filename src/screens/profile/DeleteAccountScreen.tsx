@@ -55,6 +55,7 @@ export const DeleteAccountScreen: React.FC = () => {
   const handleConfirmDeleteAccount = async () => {
     if (isDeleting) return;
     setIsDeleting(true);
+    let didCompleteDelete = false;
     try {
       const token = await getAuthToken();
       if (token) {
@@ -68,6 +69,9 @@ export const DeleteAccountScreen: React.FC = () => {
           return;
         }
       }
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        (window as any).__trendIsLoggingOut = true;
+      }
       await logout();
       await Promise.all([
         AsyncStorage.removeItem('@trend_favorites'),
@@ -75,19 +79,25 @@ export const DeleteAccountScreen: React.FC = () => {
         AsyncStorage.removeItem('@trend_conversations_v2'),
         AsyncStorage.removeItem('@trend_messages_v2'),
       ]).catch(() => {});
+      didCompleteDelete = true;
       toastStore.showToast({
         message: 'Your account has been deleted',
         type: 'success',
       });
-      safeRouter.resetRoot('/sign-in');
+      safeRouter.logoutReset('/sign-in');
     } catch (e) {
       console.warn('Error during account deletion:', e);
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        (window as any).__trendIsLoggingOut = false;
+      }
       toastStore.showToast({
         message: 'Unable to delete account right now.',
         type: 'error',
       });
     } finally {
-      setIsDeleting(false);
+      if (!didCompleteDelete) {
+        setIsDeleting(false);
+      }
     }
   };
 

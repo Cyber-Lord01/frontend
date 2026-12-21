@@ -17,7 +17,8 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSafeRouter } from '../../utils/safeNavigation';
+import { useFocusEffect } from 'expo-router';
+import { isUnifiedPartnerRouting, useSafeRouter } from '../../utils/safeNavigation';
 import Svg, { Path } from 'react-native-svg';
 import { Search, X, Check, Eye, EyeOff } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -72,39 +73,21 @@ export const BusinessOwnerLoginScreen: React.FC<BusinessOwnerLoginScreenProps> =
   const safeRouter = useSafeRouter();
   const insets = useSafeAreaInsets();
 
-  // Hardware back press on login screen always navigates back cleanly to root onboarding screen
-  useEffect(() => {
-    const onBackPress = () => {
-      safeRouter.replace('/' as any);
-      return true;
-    };
-    const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-    return () => sub.remove();
-  }, [safeRouter]);
-
-  // Web post-logout back guard: after logging out of BOS, pressing browser Back
-  // must NEVER pop back into /partner/profile or /partner/dashboard.
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    let isPostLogout = false;
-    try {
-      isPostLogout = window.sessionStorage?.getItem('trend_logged_out_business') === '1';
-    } catch {}
-    if (!isPostLogout) return;
-
-    try {
-      window.history.pushState({ trendBosLogoutGuard: true }, '', window.location.href);
-    } catch {}
-
-    const handlePopState = () => {
-      try {
-        window.sessionStorage?.removeItem('trend_logged_out_business');
-      } catch {}
-      safeRouter.resetRoot('/' as any);
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [safeRouter]);
+  // Hardware back press on login screen always navigates back cleanly to root role-selection screen
+  useFocusEffect(
+    useCallback(() => {
+      const onBackPress = () => {
+        if (isUnifiedPartnerRouting()) {
+          safeRouter.resetRoot('/role-selection' as any);
+        } else {
+          safeRouter.resetRoot('/' as any);
+        }
+        return true;
+      };
+      const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+      return () => sub.remove();
+    }, [safeRouter])
+  );
 
   // ── Form State ──
   const [identifier, setIdentifier] = useState('');

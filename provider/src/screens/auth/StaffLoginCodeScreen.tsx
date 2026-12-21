@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from 'expo-router';
 import { isUnifiedPartnerRouting, useSafeRouter } from '../../utils/safeNavigation';
 import { OtpInput, OtpStatus } from '../../components/OtpInput';
 import { ShakeOnError, SmoothFadeIn } from '../../components/ui/MotionPrimitives';
@@ -34,46 +35,20 @@ export function StaffLoginCodeScreen() {
   const isWebLanding = Platform.OS === 'web' || isUnifiedPartnerRouting();
 
   // Hardware back press returns to Role Selection on unified web landing, or Partner root on native
-  useEffect(() => {
-    const onBackPress = () => {
-      if (isUnifiedPartnerRouting()) {
-        safeRouter.exitToUnifiedRoot();
-      } else {
-        safeRouter.replace({ pathname: '/', params: { tab: 'login' } } as any);
-      }
-      return true;
-    };
-    const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-    return () => sub.remove();
-  }, [safeRouter]);
-
-  // Web post-logout back guard: after staff logout, pressing browser Back
-  // must NEVER pop back into staff profile.
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    let isPostLogout = false;
-    try {
-      isPostLogout = window.sessionStorage?.getItem('trend_logged_out_staff') === '1';
-    } catch {}
-    if (!isPostLogout) return;
-
-    try {
-      window.history.pushState({ trendStaffLogoutGuard: true }, '', window.location.href);
-    } catch {}
-
-    const handlePopState = () => {
-      try {
-        window.sessionStorage?.removeItem('trend_logged_out_staff');
-      } catch {}
-      if (isUnifiedPartnerRouting()) {
-        safeRouter.exitToUnifiedRoot();
-      } else {
-        safeRouter.resetRoot('/' as any);
-      }
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [safeRouter]);
+  useFocusEffect(
+    useCallback(() => {
+      const onBackPress = () => {
+        if (isUnifiedPartnerRouting()) {
+          safeRouter.resetRoot('/role-selection' as any);
+        } else {
+          safeRouter.resetRoot('/' as any);
+        }
+        return true;
+      };
+      const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+      return () => sub.remove();
+    }, [safeRouter])
+  );
 
   const [code, setCode] = useState('');
   const [status, setStatus] = useState<OtpStatus>('default');

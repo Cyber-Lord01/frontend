@@ -47,19 +47,21 @@ export function StaffLogoutScreen() {
     triggerLightHaptic();
     setIsLoading(true);
 
-    // Short mock delay per designer spec: "when the user push the logout button, the screen loads and goes back to the very start"
+    // Short delay per designer spec: "when the user push the logout button, the screen loads and goes back to the very start"
     setTimeout(async () => {
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        (window as any).__trendIsLoggingOut = true;
+      }
       await clearAuthToken('staff').catch(() => {});
       clearStaffLogin();
       clearStaffProfile();
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         try {
-          window.sessionStorage?.setItem('trend_logged_out_staff', '1');
+          window.sessionStorage?.removeItem('trend_logged_out_staff');
         } catch {}
       }
-      setIsLoading(false);
-      // Reset navigation stack completely to the staff login code page
-      safeRouter.resetRoot('/staff-login-code');
+      // Reset navigation stack completely to the staff login code page with /role-selection behind it
+      safeRouter.logoutReset('/staff-login-code');
     }, 700);
   }, 1000);
 

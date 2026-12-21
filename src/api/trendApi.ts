@@ -35,6 +35,20 @@ export function clearPendingAuthDraft(): void {
   pendingAuthDraft = {};
 }
 
+export function peekAuthTokenSync(): string | null | undefined {
+  if (cachedToken !== undefined) return cachedToken;
+  if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+    try {
+      const t = window.localStorage.getItem(CUSTOMER_TOKEN_KEY);
+      cachedToken = t || null;
+      return cachedToken;
+    } catch {
+      return null;
+    }
+  }
+  return undefined;
+}
+
 export async function getAuthToken(): Promise<string | null> {
   if (cachedToken !== undefined) {
     return cachedToken;

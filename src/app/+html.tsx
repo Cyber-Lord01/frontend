@@ -52,6 +52,184 @@ export default function Root({ children }: PropsWithChildren) {
           dangerouslySetInnerHTML={{
             __html: `
               (function () {
+                // 0. TREND web history depth tracker & clean post-logout rewind
+                var REWIND_KEY = 'trend_logout_rewind_v1';
+                var BOOT_IDX_KEY = 'trend_boot_idx_v1';
+                var ROLE_SEL = '/role-selection';
+                var origPushState = window.history.pushState.bind(window.history);
+                var origReplaceState = window.history.replaceState.bind(window.history);
+                var rewindTimer = null;
+
+                function readStateIdx() {
+                  try {
+                    var s = window.history.state;
+                    return s && typeof s.__trendIdx === 'number' ? s.__trendIdx : null;
+                  } catch (e) {
+                    return null;
+                  }
+                }
+
+                function stampState(rawState, idx) {
+                  var next = {};
+                  if (rawState && typeof rawState === 'object') {
+                    try {
+                      for (var k in rawState) {
+                        if (Object.prototype.hasOwnProperty.call(rawState, k)) {
+                          next[k] = rawState[k];
+                        }
+                      }
+                    } catch (e) {}
+                  }
+                  next.__trendIdx = idx;
+                  return next;
+                }
+
+                function finishLogoutRewind(targetUrl) {
+                  if (rewindTimer) {
+                    clearTimeout(rewindTimer);
+                    rewindTimer = null;
+                  }
+                  try {
+                    window.sessionStorage.removeItem(REWIND_KEY);
+                  } catch (e) {}
+                  try {
+                    if (document.documentElement) {
+                      document.documentElement.style.opacity = '0';
+                    }
+                  } catch (e) {}
+                  try {
+                    origReplaceState({ __trendIdx: 0 }, '', ROLE_SEL);
+                    origPushState({ __trendIdx: 1 }, '', targetUrl);
+                    window.sessionStorage.setItem(BOOT_IDX_KEY, '1');
+                  } catch (e) {}
+                  setTimeout(function () {
+                    window.location.replace(targetUrl);
+                  }, 0);
+                }
+
+                function checkPendingRewind() {
+                  try {
+                    var raw = window.sessionStorage.getItem(REWIND_KEY);
+                    if (!raw) return false;
+                    var parsed = JSON.parse(raw);
+                    if (
+                      parsed &&
+                      typeof parsed.target === 'string' &&
+                      parsed.target &&
+                      typeof parsed.ts === 'number' &&
+                      Date.now() - parsed.ts < 15000
+                    ) {
+                      finishLogoutRewind(parsed.target);
+                      return true;
+                    }
+                    window.sessionStorage.removeItem(REWIND_KEY);
+                  } catch (e) {
+                    try {
+                      window.sessionStorage.removeItem(REWIND_KEY);
+                    } catch (e2) {}
+                  }
+                  return false;
+                }
+
+                if (checkPendingRewind()) return;
+
+                var curIdx = 0;
+                try {
+                  var savedBootIdx = window.sessionStorage.getItem(BOOT_IDX_KEY);
+                  if (savedBootIdx !== null) {
+                    window.sessionStorage.removeItem(BOOT_IDX_KEY);
+                    var parsedIdx = parseInt(savedBootIdx, 10);
+                    curIdx = isNaN(parsedIdx) ? 0 : Math.max(0, parsedIdx);
+                  } else {
+                    var existingIdx = readStateIdx();
+                    curIdx = existingIdx === null ? 0 : existingIdx;
+                  }
+                } catch (e) {
+                  curIdx = readStateIdx() || 0;
+                }
+
+                try {
+                  origReplaceState(stampState(window.history.state, curIdx), '');
+                } catch (e) {}
+
+                window.history.pushState = function (state, unused, url) {
+                  var base = readStateIdx();
+                  curIdx = (base === null ? curIdx : base) + 1;
+                  return origPushState(stampState(state, curIdx), unused, url);
+                };
+
+                window.history.replaceState = function (state, unused, url) {
+                  var base = readStateIdx();
+                  curIdx = base === null ? curIdx : base;
+                  return origReplaceState(stampState(state, curIdx), unused, url);
+                };
+
+                window.addEventListener(
+                  'popstate',
+                  function (event) {
+                    if (rewindTimer) {
+                      clearTimeout(rewindTimer);
+                      rewindTimer = null;
+                    }
+                    if (checkPendingRewind()) {
+                      if (event && typeof event.stopImmediatePropagation === 'function') {
+                        event.stopImmediatePropagation();
+                      }
+                      return;
+                    }
+                    var nextIdx = readStateIdx();
+                    if (nextIdx !== null) {
+                      curIdx = nextIdx;
+                    }
+                  },
+                  true
+                );
+
+                window.addEventListener(
+                  'pageshow',
+                  function () {
+                    if (checkPendingRewind()) return;
+                  },
+                  true
+                );
+
+                window.__trendLogoutRedirect = function (loginPath) {
+                  var target = loginPath || '/sign-in';
+                  window.__trendIsLoggingOut = true;
+                  try {
+                    if (document.documentElement) {
+                      document.documentElement.style.opacity = '0';
+                    }
+                  } catch (e) {}
+                  var current = readStateIdx();
+                  var depth = current === null ? curIdx : current;
+                  var maxBack = Math.max(0, (window.history.length || 1) - 1);
+                  depth = Math.min(Math.max(depth, 0), maxBack);
+                  if (depth <= 0) {
+                    finishLogoutRewind(target);
+                    return;
+                  }
+                  try {
+                    window.sessionStorage.setItem(
+                      REWIND_KEY,
+                      JSON.stringify({ target: target, ts: Date.now() })
+                    );
+                  } catch (e) {
+                    finishLogoutRewind(target);
+                    return;
+                  }
+                  rewindTimer = setTimeout(function () {
+                    if (!checkPendingRewind()) {
+                      finishLogoutRewind(target);
+                    }
+                  }, 180);
+                  try {
+                    window.history.go(-depth);
+                  } catch (e) {
+                    finishLogoutRewind(target);
+                  }
+                };
+
                 var RELOAD_KEY = 'trend_last_auto_reload_at';
                 var STALE_MS = 15 * 60 * 1000; // 15 minutes away -> fresh reload
                 var lastHiddenAt = 0;

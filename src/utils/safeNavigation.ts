@@ -451,6 +451,31 @@ export const safeRouter = {
       } catch {}
     }
   },
+  /**
+   * Rewinds browser history back to the first TREND entry, writes `/role-selection`
+   * there, pushes `loginHref` on top, and performs a clean reload so pressing Back
+   * from the login screen ALWAYS lands on `/role-selection` (and Back again leaves TREND).
+   */
+  logoutReset: (loginHref: string = '/sign-in') => {
+    inFlightTargets.clear();
+    releaseBackLock();
+    if (typeof window !== 'undefined') {
+      (window as any).__trendIsLoggingOut = true;
+      if (typeof (window as any).__trendLogoutRedirect === 'function') {
+        (window as any).__trendLogoutRedirect(loginHref);
+        return;
+      }
+      try {
+        window.history.replaceState({ __trendIdx: 0 }, '', '/role-selection');
+        window.history.pushState({ __trendIdx: 1 }, '', loginHref);
+      } catch {}
+      setTimeout(() => {
+        window.location.replace(loginHref);
+      }, 0);
+      return;
+    }
+    safeRouter.resetRoot(loginHref);
+  },
   back: () => router.back(),
   dismiss: (count?: number) => router.dismiss?.(count),
   dismissTo: (href: any, options?: any) => router.dismissTo?.(href, options),

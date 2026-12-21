@@ -29,6 +29,8 @@ import { useSafeRouter, useSingleFlight } from '../../utils/safeNavigation';
 import { useProviderProfile } from '../../context/ProviderProfileContext';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { trendApi, getAuthToken, clearAuthToken } from '../../api/trendApi';
+import { resetProviderBookingsHydration } from '../../store/appointmentStore';
+import { removeFromStorage, STORAGE_KEYS } from '../../utils/providerStorage';
 
 const WARNING_ICON = require('../../../assets/images/profile/warning_yellow_3d.png');
 
@@ -53,6 +55,7 @@ export const DeleteAccountScreen: React.FC = () => {
   const handleConfirmDeleteAccount = useSingleFlight(async () => {
     if (isDeleting) return;
     setIsDeleting(true);
+    let didCompleteDelete = false;
     try {
       const token = await getAuthToken('business');
       if (token) {
@@ -62,13 +65,29 @@ export const DeleteAccountScreen: React.FC = () => {
           return;
         }
       }
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        (window as any).__trendIsLoggingOut = true;
+      }
       await clearAuthToken('business');
-      await clearProfile();
-      safeRouter.resetRoot('/login-business-owner');
+      resetProviderBookingsHydration();
+      await Promise.all([
+        clearProfile(),
+        removeFromStorage(STORAGE_KEYS.SERVICES_LIST),
+        removeFromStorage(STORAGE_KEYS.STAFF_LIST),
+        removeFromStorage(STORAGE_KEYS.PROVIDER_CONVERSATIONS),
+        removeFromStorage(STORAGE_KEYS.WORK_PHOTOS),
+      ]);
+      didCompleteDelete = true;
+      safeRouter.logoutReset('/login-business-owner');
     } catch (e) {
       console.warn('Error during provider account deletion:', e);
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        (window as any).__trendIsLoggingOut = false;
+      }
     } finally {
-      setIsDeleting(false);
+      if (!didCompleteDelete) {
+        setIsDeleting(false);
+      }
     }
   });
 

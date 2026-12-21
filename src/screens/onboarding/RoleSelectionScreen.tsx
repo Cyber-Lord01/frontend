@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import {
   BackHandler,
   Image,
@@ -30,15 +31,17 @@ export const RoleSelectionScreen: React.FC = () => {
   const { height: windowHeight } = useWindowDimensions();
   const screenHeight = windowHeight > 0 ? windowHeight : 844;
 
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const onBackPress = () => {
-      BackHandler.exitApp();
-      return true;
-    };
-    const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-    return () => sub.remove();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') return undefined;
+      const onBackPress = () => {
+        BackHandler.exitApp();
+        return true;
+      };
+      const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+      return () => sub.remove();
+    }, [])
+  );
 
   // Exact Figma 390x844 video frame height: 520 / 844 = 61.6%
   const heroHeight = Math.min(screenHeight * 0.616, 520);
