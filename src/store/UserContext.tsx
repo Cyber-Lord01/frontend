@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { trendApi, getAuthToken, clearAuthToken } from '../api/trendApi';
+import { normalizeImageUrl } from '../utils/imageUrl';
 
 const USER_STORAGE_KEY = '@trend_user_profile';
 
@@ -77,6 +78,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
           initialProfile = {
             ...DEFAULT_PROFILE,
             ...parsed,
+            avatarUri: normalizeImageUrl(parsed.avatarUri, { rejectBlob: true }),
             notificationSettings: {
               ...DEFAULT_PROFILE.notificationSettings,
               ...(parsed.notificationSettings || {}),
@@ -102,7 +104,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
               username: user.username ?? user.name ?? initialProfile.username,
               phone: user.phone ?? initialProfile.phone,
               email: user.email ?? initialProfile.email,
-              avatarUri: user.image ?? initialProfile.avatarUri,
+              avatarUri:
+                normalizeImageUrl(user.image, { rejectBlob: true }) ??
+                normalizeImageUrl(initialProfile.avatarUri, { rejectBlob: true }),
               isLoggedIn: true,
               notificationSettings: {
                 ...initialProfile.notificationSettings,
@@ -172,10 +176,27 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
       if (updates.avatarUri) {
-        const uploadRes = await trendApi.uploads.uploadMedia(updates.avatarUri, 'avatar.jpg');
-        const uploadedUrl = uploadRes.data?.url || uploadRes.data?.secure_url;
-        if (uploadRes.ok && uploadedUrl) {
-          payload.image = uploadedUrl;
+        const isAlreadyRemote = /^https?:\/\//i.test(updates.avatarUri.trim());
+        let canonicalUrl: string | null = isAlreadyRemote
+          ? normalizeImageUrl(updates.avatarUri, { rejectBlob: true })
+          : null;
+        if (!canonicalUrl) {
+          const uploadRes = await trendApi.uploads.uploadMedia(updates.avatarUri, 'avatar.jpg');
+          const uploadedUrl = uploadRes.data?.url || uploadRes.data?.secure_url;
+          if (uploadRes.ok && uploadedUrl) {
+            canonicalUrl = normalizeImageUrl(uploadedUrl, { rejectBlob: true });
+          }
+        }
+        if (canonicalUrl) {
+          payload.image = canonicalUrl;
+          // Persist canonical Cloudinary HTTPS URL back into state & AsyncStorage
+          // so browser refreshes never see a dead ephemeral blob: URL.
+          const finalUrl = canonicalUrl;
+          setProfileData((prev) => {
+            const synced = { ...prev, avatarUri: finalUrl };
+            AsyncStorage.setItem(USER_STORAGE_KEY, JSON.stringify(synced)).catch(() => {});
+            return synced;
+          });
         }
       }
       if (updates.notificationSettings) {

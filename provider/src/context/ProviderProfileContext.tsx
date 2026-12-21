@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { trendApi, getAuthToken } from '../api/trendApi';
+import { normalizeImageUrl } from '../../../src/utils/imageUrl';
 
 export const PROFILE_STORAGE_KEY = '@trend_provider_profile_data';
 
@@ -129,7 +130,9 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
           if (parsed.ownerEmail) setOwnerEmail(parsed.ownerEmail);
           if (parsed.ownerPhone) setOwnerPhone(parsed.ownerPhone);
           if (parsed.ownerRole) setOwnerRole(parsed.ownerRole);
-          if (parsed.ownerPhoto !== undefined) setOwnerPhoto(parsed.ownerPhoto);
+          if (parsed.ownerPhoto !== undefined) {
+            setOwnerPhoto(normalizeImageUrl(parsed.ownerPhoto, { rejectBlob: true }));
+          }
           if (typeof parsed.unreadNotificationsCount === 'number') setUnreadNotificationsCount(parsed.unreadNotificationsCount);
           if (typeof parsed.pushNotificationsEnabled === 'boolean') setPushNotificationsEnabled(parsed.pushNotificationsEnabled);
           if (typeof parsed.emailNotificationsEnabled === 'boolean') setEmailNotificationsEnabled(parsed.emailNotificationsEnabled);

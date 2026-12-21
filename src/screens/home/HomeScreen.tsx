@@ -24,6 +24,7 @@ import { MapPin, Search, BellRing, LayoutGrid, Check, User } from 'lucide-react-
 import { theme } from '../../constants/theme';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import { useUserContext } from '../../store/UserContext';
+import { SmartImage } from '../../components/ui/SmartImage';
 import { bookingStore } from '../../utils/bookingStore';
 import { parsePrice } from '../../utils/parsePrice';
 import { useNativeDock } from '../../utils/useNativeDock';
@@ -621,13 +622,13 @@ export const HomeScreen = () => {
               <View style={styles.avatarWrapper}>
                 {profileData.isLoggedIn ? (
                   <>
-                    <Image 
-                      source={
-                        typeof profileData.avatarUri === 'string'
-                          ? { uri: profileData.avatarUri }
-                          : profileData.avatarUri || require('../../../assets/images/profile/05fc2d4379598a2d970225e7fdac24e129516033.jpg')
-                      } 
-                      style={styles.avatar} 
+                    <SmartImage
+                      source={profileData.avatarUri}
+                      fallbackInitials={profileData.username || profileData.fullName || 'U'}
+                      rejectBlob
+                      category="avatar"
+                      screen="HomeScreen"
+                      style={styles.avatar}
                     />
                     {/* Verification badge hidden for now (kept intact for later) */}
                     {false && (
