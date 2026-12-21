@@ -8,10 +8,12 @@ import {
   Image,
   ImageBackground,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -96,6 +98,9 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
 }) => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const screenHeight = windowHeight > 0 ? windowHeight : 844;
+  const businessHeroHeight = Math.min(screenHeight * 0.46, 407);
   const [activeTab, setActiveTab] = useState<'login' | 'create_account'>(initialTab);
   const [pressedRole, setPressedRole] = useState<'business_owner' | 'staff' | null>(null);
   const [activePressCard, setActivePressCard] = useState<'business_owner' | 'staff' | null>(null);
@@ -172,80 +177,87 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
         >
           <StatusBar style="dark" />
 
-          {/* Top-left circular TREND logo + Trend Business */}
-          <View style={styles.businessHeaderRow}>
-            <Image
-              source={require('../../../../assets/images/trend-beauty-logo.jpg')}
-              style={styles.businessLogoImage}
-              resizeMode="cover"
-            />
-            <Text style={styles.businessBrandTitle}>Trend Business</Text>
-          </View>
-
-          {/* Centered Hero Illustration */}
-          <View style={styles.businessIllustrationWrap}>
-            <Image
-              source={require('../../../assets/images/trend_business_hero.png')}
-              style={styles.businessIllustration}
-              resizeMode="contain"
-            />
-          </View>
-
-          {/* Bottom Actions: Sign in, Create business account (40px above Terms of service) */}
-          <View style={styles.businessActionsSection}>
-            <View style={styles.businessButtonsGroup}>
-              <TactilePressable
-                pressScale={0.97}
-                style={[
-                  styles.businessPrimaryButton,
-                  loadingAction === 'login' && { opacity: 0.9 },
-                ]}
-                disabled={loadingAction !== null}
-                onPress={() => handleBusinessAction('login')}
-                accessibilityRole="button"
-                accessibilityLabel="Sign in"
-              >
-                {loadingAction === 'login' ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.businessPrimaryButtonText}>Sign in</Text>
-                )}
-              </TactilePressable>
-
-              <TactilePressable
-                pressScale={0.97}
-                style={[
-                  styles.businessSecondaryButton,
-                  loadingAction === 'create_account' && { opacity: 0.85 },
-                ]}
-                disabled={loadingAction !== null}
-                onPress={() => handleBusinessAction('create_account')}
-                accessibilityRole="button"
-                accessibilityLabel="Create business account"
-              >
-                {loadingAction === 'create_account' ? (
-                  <ActivityIndicator size="small" color="rgba(0, 8, 20, 0.96)" />
-                ) : (
-                  <Text style={styles.businessSecondaryButtonText}>
-                    Create business account
-                  </Text>
-                )}
-              </TactilePressable>
+          <ScrollView
+            style={styles.businessScroll}
+            contentContainerStyle={styles.businessScrollContent}
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Top-left circular TREND logo + Trend Business */}
+            <View style={styles.businessHeaderRow}>
+              <Image
+                source={require('../../../../assets/images/trend-beauty-logo.jpg')}
+                style={styles.businessLogoImage}
+                resizeMode="cover"
+              />
+              <Text style={styles.businessBrandTitle}>Trend Business</Text>
             </View>
 
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={styles.businessTermsButton}
-              onPress={() => {
-                triggerLightHaptic();
-                router.push('/terms-policy' as any);
-              }}
-              accessibilityRole="link"
-              accessibilityLabel="Terms of service"
-            >
-              <Text style={styles.businessTermsText}>Terms of service</Text>
-            </TouchableOpacity>
-          </View>
+            {/* Centered Hero Illustration (Figma: 345x406.76px) */}
+            <View style={styles.businessIllustrationWrap}>
+              <Image
+                source={require('../../../assets/images/trend_business_hero.png')}
+                style={[styles.businessIllustration, { height: businessHeroHeight }]}
+                resizeMode="contain"
+              />
+            </View>
+
+            {/* Bottom Actions: Sign in, Create business account (48px gap, 51px above Terms) */}
+            <View style={styles.businessActionsSection}>
+              <View style={styles.businessButtonsGroup}>
+                <TactilePressable
+                  pressScale={0.97}
+                  style={[
+                    styles.businessPrimaryButton,
+                    loadingAction === 'login' && { opacity: 0.9 },
+                  ]}
+                  disabled={loadingAction !== null}
+                  onPress={() => handleBusinessAction('login')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Sign in"
+                >
+                  {loadingAction === 'login' ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.businessPrimaryButtonText}>Sign in</Text>
+                  )}
+                </TactilePressable>
+
+                <TactilePressable
+                  pressScale={0.97}
+                  style={[
+                    styles.businessSecondaryButton,
+                    loadingAction === 'create_account' && { opacity: 0.85 },
+                  ]}
+                  disabled={loadingAction !== null}
+                  onPress={() => handleBusinessAction('create_account')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Create business account"
+                >
+                  {loadingAction === 'create_account' ? (
+                    <ActivityIndicator size="small" color="rgba(0, 8, 20, 0.96)" />
+                  ) : (
+                    <Text style={styles.businessSecondaryButtonText}>
+                      Create business account
+                    </Text>
+                  )}
+                </TactilePressable>
+              </View>
+
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={styles.businessTermsButton}
+                onPress={() => {
+                  triggerLightHaptic();
+                  router.push('/terms-policy' as any);
+                }}
+                accessibilityRole="link"
+                accessibilityLabel="Terms of service"
+              >
+                <Text style={styles.businessTermsText}>Terms of service</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
 
           <NativeDockSpacer backgroundColor="#FFFFFF" />
         </View>
@@ -435,6 +447,12 @@ const styles = StyleSheet.create({
     maxWidth: Platform.OS === 'web' ? 420 : undefined,
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
+  },
+  businessScroll: {
+    flex: 1,
+  },
+  businessScrollContent: {
+    flexGrow: 1,
     justifyContent: 'space-between',
   },
   businessHeaderRow: {
@@ -443,40 +461,39 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   businessLogoImage: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
   },
   businessBrandTitle: {
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
     fontWeight: '500',
     fontSize: 18,
-    lineHeight: 24,
-    letterSpacing: 0.2,
-    color: 'rgba(0, 8, 20, 0.96)',
+    lineHeight: 25,
+    letterSpacing: 0.18,
+    color: '#000000',
     includeFontPadding: false,
   },
   businessIllustrationWrap: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 16,
+    paddingVertical: 12,
+    minHeight: 260,
   },
   businessIllustration: {
-    width: '72%',
-    maxWidth: 265,
-    height: 280,
+    width: '92%',
+    maxWidth: 345,
   },
   businessActionsSection: {
     width: '100%',
     alignItems: 'center',
-    paddingTop: 8,
+    paddingTop: 24,
   },
   businessButtonsGroup: {
     width: '100%',
     alignItems: 'center',
-    gap: 16,
-    marginBottom: 40,
+    marginBottom: 51,
   },
   businessPrimaryButton: {
     width: '100%',
@@ -486,6 +503,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 8, 20, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: 'rgba(133, 139, 148, 1)',
+    shadowOffset: { width: 4, height: 10 },
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    elevation: 4,
   },
   businessPrimaryButtonText: {
     fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
@@ -500,6 +522,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 358,
     height: 48,
+    marginTop: 48,
     borderRadius: 24,
     backgroundColor: 'rgba(247, 247, 247, 0.96)',
     borderWidth: 1,
@@ -525,7 +548,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontSize: 14,
     lineHeight: 20,
-    letterSpacing: 0.2,
+    letterSpacing: 0.4,
     color: 'rgba(0, 8, 20, 0.96)',
     textDecorationLine: 'underline',
     includeFontPadding: false,

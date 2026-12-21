@@ -40,9 +40,8 @@ export const RoleSelectionScreen: React.FC = () => {
     return () => sub.remove();
   }, []);
 
-  // Expanded hero video height (~67% of viewport) so the video is crisp and full,
-  // and action buttons sit cleanly lower near the green line.
-  const heroHeight = Math.min(screenHeight * 0.67, 580);
+  // Exact Figma 390x844 video frame height: 520 / 844 = 61.6%
+  const heroHeight = Math.min(screenHeight * 0.616, 520);
 
   return (
     <WebMobileViewport>
@@ -55,12 +54,16 @@ export const RoleSelectionScreen: React.FC = () => {
           bounces={false}
           showsVerticalScrollIndicator={false}
         >
-          {/* Looping muted hero video without heavy bottom blur */}
-          <OnboardingHeroVideo height={heroHeight} showBottomGradient={false}>
+          {/* Looping muted hero video with soft bottom fade into #FFFFFF */}
+          <OnboardingHeroVideo
+            height={heroHeight}
+            showBottomGradient={true}
+            bottomGradientHeight={80}
+          >
             <View
               style={[
                 styles.brandPill,
-                { top: Platform.OS === 'web' ? 54 : Math.max(insets.top + 12, 54) },
+                { top: Platform.OS === 'web' ? 48 : Math.max(insets.top + 18, 54) },
               ]}
             >
               <Image
@@ -143,11 +146,11 @@ const styles = StyleSheet.create({
   },
   brandPill: {
     position: 'absolute',
-    left: 16,
+    left: 8,
     height: 39,
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     borderRadius: 55,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -178,14 +181,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 35,
     alignItems: 'center',
-    justifyContent: 'space-between',
   },
   actionsStack: {
     width: '100%',
     maxWidth: 358,
-    gap: 20,
     alignItems: 'center',
   },
   primaryButton: {
@@ -212,11 +213,11 @@ const styles = StyleSheet.create({
   },
   secondaryRow: {
     width: '100%',
-    marginTop: 20,
+    marginTop: 48,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 20,
+    gap: 24,
   },
   secondaryButton: {
     flex: 1,
@@ -239,8 +240,8 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   termsButton: {
-    marginTop: 24,
-    paddingVertical: 6,
+    marginTop: 61,
+    paddingVertical: 4,
     paddingHorizontal: 12,
   },
   termsText: {
