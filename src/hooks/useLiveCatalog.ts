@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { trendApi, extractArray } from '../api/trendApi';
 import type { SalonItem } from '../screens/home/mockSalons';
 import { useUserGeo, haversineKm, formatDistanceKm, GeoCoords } from './useUserGeo';
+import { useSilentSync } from './useSilentSync';
 import { formatDisplayLocation } from '../utils/locationFormatter';
 
 export interface LiveBackendService {
@@ -383,6 +384,34 @@ export function useLiveCatalog(query?: { category?: string; business_id?: string
   useEffect(() => {
     fetchCatalog();
   }, [fetchCatalog]);
+
+  // Silent background sync (Stale-While-Revalidate): refreshes services & salons every 30s
+  // and immediately on tab return with ZERO skeleton flash.
+  const silentSyncCatalog = useCallback(async () => {
+    try {
+      const [svcRes, bizRes] = await Promise.all([
+        trendApi.services.list(query),
+        trendApi.businesses.list(query?.q ? { q: query.q } : undefined).catch(() => ({ ok: false, data: null } as any)),
+      ]);
+      if (svcRes.ok && svcRes.data) {
+        const rows = extractArray<any>(svcRes.data, ['services']).map(normalizeServiceRow);
+        if (!hasFilter) {
+          cachedServices = rows;
+          cachedAt = Date.now();
+        }
+        setServices(rows);
+      }
+      if (bizRes?.ok && bizRes?.data) {
+        const bizRows = extractArray<any>(bizRes.data, ['businesses', 'salons']);
+        if (!hasFilter) {
+          cachedBusinesses = bizRows;
+        }
+        setBusinesses(bizRows);
+      }
+    } catch {}
+  }, [hasFilter, query?.category, query?.business_id, query?.q]);
+
+  useSilentSync(silentSyncCatalog, 30_000);
 
   const feedCards = useMemo(() => mapServicesToFeedCards(services), [services]);
   const salons = useMemo(() => {

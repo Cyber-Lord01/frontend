@@ -4,6 +4,7 @@ import { generateSampleAppointments } from '../constants/staffAppointments.confi
 import { loadFromStorage, saveToStorage, STORAGE_KEYS } from '../utils/providerStorage';
 import { trendApi, getAuthToken, extractArray } from '../api/trendApi';
 import { useStaffLoginStore } from './StaffLoginContext';
+import { useSilentSync } from '../../../src/hooks/useSilentSync';
 
 const DEFAULT_SERVICE_IMAGE: any = null;
 
@@ -103,8 +104,8 @@ export const StaffAppointmentsProvider: React.FC<{ children: React.ReactNode }> 
   const [appointments, setAppointments] = useState<StaffAppointment[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const hydrateFromBackendOrLocal = useCallback(async () => {
-    setIsRefreshing(true);
+  const hydrateFromBackendOrLocal = useCallback(async (silent = false) => {
+    if (!silent) setIsRefreshing(true);
     try {
       const token = await getAuthToken('staff');
       if (token) {
@@ -137,6 +138,12 @@ export const StaffAppointmentsProvider: React.FC<{ children: React.ReactNode }> 
   useEffect(() => {
     hydrateFromBackendOrLocal();
   }, [hydrateFromBackendOrLocal, verifiedCode]);
+
+  // Silent background sync every 25s + on tab return (zero skeleton loader)
+  useSilentSync(
+    useCallback(() => hydrateFromBackendOrLocal(true), [hydrateFromBackendOrLocal]),
+    25_000
+  );
 
   const refreshAppointments = useCallback(async () => {
     await hydrateFromBackendOrLocal();

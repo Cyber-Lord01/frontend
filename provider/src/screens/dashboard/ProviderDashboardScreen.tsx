@@ -27,6 +27,7 @@ import { LoadingOverlay } from '../../components/LoadingOverlay';
 import { PayoutTermsNotice } from '../../components/payout/PayoutTermsNotice';
 import { ProviderDashboardSkeleton } from '../../components/ProviderDashboardSkeleton';
 import { ConnectAccountModal } from '../../components/tutorial/ConnectAccountModal';
+import { useSilentSync } from '../../../../src/hooks/useSilentSync';
 import { SpotlightOverlay } from '../../components/tutorial/SpotlightOverlay';
 import { TrialNoticeModal } from '../../components/tutorial/TrialNoticeModal';
 import { TutorialTarget } from '../../components/tutorial/TutorialTarget';
@@ -512,42 +513,52 @@ export const ProviderDashboardScreen: React.FC = () => {
   const [isPayoutTermsOpen, setIsPayoutTermsOpen] = useState(false);
   const [hasBackendPayout, setHasBackendPayout] = useState(false);
 
-  // Hydrate saved payout wallet from backend so re-login never loses payout status
+  const syncBusinessPayoutFromBackend = useCallback(async () => {
+    try {
+      const res = await trendApi.business.getMe();
+      if (!res.ok || !res.data) return;
+      const bz: any = res.data;
+      const acctNum = String(
+        bz.payout_account_number || bz.bank_account_number || bz.account_number || bz.payout?.account_number || ''
+      ).trim();
+      const bankName = String(
+        bz.payout_bank_name || bz.bank_name || bz.payout?.bank_name || ''
+      ).trim();
+      const acctName = String(
+        bz.payout_account_name || bz.bank_account_name || bz.account_name || bz.payout?.account_name || ''
+      ).trim();
+      if (acctNum && bankName) {
+        setHasBackendPayout(true);
+        if (!payoutMethod) {
+          setPayoutMethod({
+            bankName,
+            bankId: bankName.toLowerCase().replace(/\s+/g, '-'),
+            accountNumber: acctNum,
+            accountName: acctName || bz.name || 'Account Holder',
+            verified: true,
+          });
+        }
+      }
+    } catch {}
+  }, [payoutMethod, setPayoutMethod]);
+
+  // Hydrate saved payout wallet from backend on focus
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-      (async () => {
-        try {
-          const res = await trendApi.business.getMe();
-          if (!active || !res.ok || !res.data) return;
-          const bz: any = res.data;
-          const acctNum = String(
-            bz.payout_account_number || bz.bank_account_number || bz.account_number || bz.payout?.account_number || ''
-          ).trim();
-          const bankName = String(
-            bz.payout_bank_name || bz.bank_name || bz.payout?.bank_name || ''
-          ).trim();
-          const acctName = String(
-            bz.payout_account_name || bz.bank_account_name || bz.account_name || bz.payout?.account_name || ''
-          ).trim();
-          if (acctNum && bankName) {
-            setHasBackendPayout(true);
-            if (!payoutMethod) {
-              setPayoutMethod({
-                bankName,
-                bankId: bankName.toLowerCase().replace(/\s+/g, '-'),
-                accountNumber: acctNum,
-                accountName: acctName || bz.name || 'Account Holder',
-                verified: true,
-              });
-            }
-          }
-        } catch {}
-      })();
-      return () => {
-        active = false;
-      };
-    }, [payoutMethod, setPayoutMethod])
+      syncBusinessPayoutFromBackend();
+    }, [syncBusinessPayoutFromBackend])
+  );
+
+  // Silent background sync every 25s + on tab return (zero skeleton loader)
+  useSilentSync(
+    useCallback(async () => {
+      await Promise.all([
+        syncBusinessPayoutFromBackend(),
+        Promise.resolve(refreshStaff()),
+        Promise.resolve(reloadServices()),
+      ]);
+    }, [syncBusinessPayoutFromBackend, refreshStaff, reloadServices]),
+    25_000
   );
 
   const resolvedOwnerName =
