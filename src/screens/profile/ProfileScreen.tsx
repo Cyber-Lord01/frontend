@@ -172,20 +172,17 @@ export const ProfileScreen = () => {
         <View style={styles.userProfileCard}>
           {/* Top Row: Avatar + Details */}
           <View style={styles.userDetailsRow}>
-            {/* Avatar Frame 80x80 with verified badge */}
+            {/* Avatar Frame 80x80 */}
             <TouchableOpacity activeOpacity={0.8} style={styles.avatarWrapper} onPress={() => safeRouter.push('/change-profile-photo')}>
               <SafeImage
-                source={
-                  profileData.avatarUri
-                    ? { uri: profileData.avatarUri }
-                    : require('../../../assets/images/profile/05fc2d4379598a2d970225e7fdac24e129516033.jpg')
-                }
+                source={profileData.avatarUri}
+                fallbackInitials={username || 'U'}
+                rejectBlob
+                category="avatar"
+                screen="ProfileScreen"
                 style={styles.avatarImage}
                 resizeMode="cover"
               />
-              <View style={styles.verifiedBadgeAnchor}>
-                <VerifiedCheckmarkBadge size={24} />
-              </View>
             </TouchableOpacity>
 
             {/* User Info Column */}
@@ -243,14 +240,9 @@ export const ProfileScreen = () => {
         </View>
 
         {/* ══════════════════════════════════════════════════════════
-            2. PREMIUM BANNER (Figma: height 88px, blue gradient)
+            2. SECTION: Account Settings (40px below Profile Card: 24px gap + 16px marginTop)
         ══════════════════════════════════════════════════════════ */}
-        <ProfilePromoBanner />
-
-        {/* ══════════════════════════════════════════════════════════
-            3. SECTION: Account Settings
-        ══════════════════════════════════════════════════════════ */}
-        <View style={styles.sectionBlock}>
+        <View style={[styles.sectionBlock, { marginTop: 16 }]}>
           <Text style={styles.sectionTitle}>Account Settings</Text>
 
           <View style={styles.menuCardContainer}>

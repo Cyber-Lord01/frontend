@@ -272,34 +272,7 @@ export const PaymentScreen = ({ navigation }: { navigation?: any }) => {
 
             <View style={styles.methodDivider} />
 
-            {/* 2. Card Payment */}
-            <TouchableOpacity
-              style={styles.paymentMethodRow}
-              activeOpacity={0.7}
-              onPress={handleCardPaymentPress}
-            >
-              <View style={styles.paymentMethodLeft}>
-                <CreditCardIcon />
-                <Text style={styles.paymentMethodLabel}>Card Payment</Text>
-              </View>
-
-              <View style={styles.paymentMethodRight}>
-                <View
-                  style={[
-                    styles.radioCircle,
-                    selectedPaymentType === 'card' && styles.radioCircleSelected,
-                  ]}
-                >
-                  {selectedPaymentType === 'card' && (
-                    <Check size={14} color="#FFFFFF" strokeWidth={3} />
-                  )}
-                </View>
-              </View>
-            </TouchableOpacity>
-
-            <View style={styles.methodDivider} />
-
-            {/* 3. Cash */}
+            {/* 2. Cash */}
             <TouchableOpacity
               style={styles.paymentMethodRow}
               activeOpacity={0.7}
