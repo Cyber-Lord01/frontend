@@ -451,6 +451,9 @@ export const trendApi = {
   },
 
   businesses: {
+    list: (query?: { q?: string; city?: string; category?: string }) =>
+      apiRequest<any>('/api/businesses', { method: 'GET', auth: false, query }),
+
     getById: (id: string) =>
       apiRequest<any>(`/api/businesses/${encodeURIComponent(id)}`, { method: 'GET', auth: false }),
   },

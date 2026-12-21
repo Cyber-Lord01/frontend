@@ -59,8 +59,9 @@ export interface LiveFeedCard {
 }
 
 let cachedServices: LiveBackendService[] = [];
+let cachedBusinesses: any[] = [];
 let cachedAt = 0;
-const CACHE_TTL_MS = 30_000;
+const CACHE_TTL_MS = 5_000;
 
 export function formatNaira(n: number): string {
   return `₦${Math.round(Number(n || 0)).toLocaleString()}`;
@@ -329,6 +330,7 @@ export function mapServicesToSalons(
 
 export function invalidateLiveCatalogCache() {
   cachedServices = [];
+  cachedBusinesses = [];
   cachedAt = 0;
 }
 
@@ -338,24 +340,38 @@ export function useLiveCatalog(query?: { category?: string; business_id?: string
   const [services, setServices] = useState<LiveBackendService[]>(() =>
     !hasFilter && cachedServices.length > 0 ? cachedServices : []
   );
+  const [businesses, setBusinesses] = useState<any[]>(() =>
+    !hasFilter && cachedBusinesses.length > 0 ? cachedBusinesses : []
+  );
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchCatalog = useCallback(async () => {
     if (!hasFilter && cachedServices.length > 0 && Date.now() - cachedAt < CACHE_TTL_MS) {
       setServices(cachedServices);
+      setBusinesses(cachedBusinesses);
       setIsLoading(false);
       return;
     }
     setIsLoading(true);
     try {
-      const res = await trendApi.services.list(query);
-      if (res.ok && res.data) {
-        const rows = extractArray<any>(res.data, ['services']).map(normalizeServiceRow);
+      const [svcRes, bizRes] = await Promise.all([
+        trendApi.services.list(query),
+        trendApi.businesses.list(query?.q ? { q: query.q } : undefined).catch(() => ({ ok: false, data: null } as any)),
+      ]);
+      if (svcRes.ok && svcRes.data) {
+        const rows = extractArray<any>(svcRes.data, ['services']).map(normalizeServiceRow);
         if (!hasFilter) {
           cachedServices = rows;
           cachedAt = Date.now();
         }
         setServices(rows);
+      }
+      if (bizRes?.ok && bizRes?.data) {
+        const bizRows = extractArray<any>(bizRes.data, ['businesses', 'salons']);
+        if (!hasFilter) {
+          cachedBusinesses = bizRows;
+        }
+        setBusinesses(bizRows);
       }
     } catch {
       // Keep graceful empty state
@@ -369,7 +385,51 @@ export function useLiveCatalog(query?: { category?: string; business_id?: string
   }, [fetchCatalog]);
 
   const feedCards = useMemo(() => mapServicesToFeedCards(services), [services]);
-  const salons = useMemo(() => mapServicesToSalons(services, userCoords), [services, userCoords]);
+  const salons = useMemo(() => {
+    const fromServices = mapServicesToSalons(services, userCoords);
+    if (!businesses || businesses.length === 0) return fromServices;
+    const existingIds = new Set(fromServices.map((s) => s.id));
+    const extras: typeof fromServices = [];
+    for (const b of businesses) {
+      const id = String(b.id || '');
+      if (!id || existingIds.has(id)) continue;
+      const loc = [b.address, b.city].filter(Boolean).join(', ') || 'Nigeria';
+      const photos: string[] = Array.isArray(b.photos)
+        ? b.photos.filter((u: any) => typeof u === 'string' && u.trim().length > 0)
+        : [];
+      if (photos.length === 0 && typeof b.logo === 'string' && b.logo.trim()) {
+        photos.push(b.logo.trim());
+      }
+      const coords =
+        b.lat != null && b.lng != null && Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng))
+          ? { lat: Number(b.lat), lng: Number(b.lng) }
+          : null;
+      const distKm =
+        coords && userCoords ? haversineKm(userCoords.lat, userCoords.lng, coords.lat, coords.lng) : null;
+      extras.push({
+        id,
+        name: b.name || 'TREND Salon',
+        location: loc,
+        rating: Number(b.rating || 0),
+        reviews: Number(b.reviews_count || 0),
+        startingPrice: Number(b.min_price || 0),
+        images: photos,
+        isVerified: Boolean(b.verified_badge),
+        isOpen: b.is_open !== false && b.is_open !== 0,
+        hoursLabel: 'Open',
+        gender: String(b.gender || 'unisex').toLowerCase() as any,
+        amenities: Array.isArray(b.amenities) ? b.amenities : [],
+        categories: b.category ? [String(b.category)] : [],
+        services: [],
+        promoLabel: null,
+        lat: coords?.lat ?? null,
+        lng: coords?.lng ?? null,
+        distanceKm: distKm,
+        distanceLabel: distKm !== null ? `${distKm < 10 ? distKm.toFixed(1) : Math.round(distKm)} km` : undefined,
+      } as any);
+    }
+    return [...fromServices, ...extras];
+  }, [services, businesses, userCoords]);
 
   return {
     services,
