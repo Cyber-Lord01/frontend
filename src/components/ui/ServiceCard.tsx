@@ -68,25 +68,22 @@ export const ServiceCard = ({
         </View>
 
         <View style={styles.priceRow}>
-          <Text style={styles.price}>{typeof price === 'number' ? `₦${price.toLocaleString()}` : price}</Text>
+          <Text style={styles.price} numberOfLines={1}>
+            {typeof price === 'number' ? `₦${price.toLocaleString()}` : price}
+            {audience ? `  •  ${audience}` : ''}
+          </Text>
         </View>
 
-        <View style={styles.metadataRow}>
-          {providerLocation && (
-            <View style={styles.metadataItem}>
+        {providerLocation && (
+          <View style={styles.metadataRow}>
+            <View style={[styles.metadataItem, { flex: 1 }]}>
               <MapPin size={12} color={theme.colors.barberPrimarySupport} />
-              <Text style={styles.metadataText} numberOfLines={1}>
+              <Text style={[styles.metadataText, { flex: 1 }]} numberOfLines={1} ellipsizeMode="tail">
                 {providerName ? `${providerName}, ` : ''}{providerLocation}
               </Text>
             </View>
-          )}
-          {audience && (
-            <View style={styles.metadataItem}>
-              <User size={12} color={theme.colors.barberPrimarySupport} />
-              <Text style={styles.metadataText}>{audience}</Text>
-            </View>
-          )}
-        </View>
+          </View>
+        )}
       </View>
     </TouchableOpacity>
   );
