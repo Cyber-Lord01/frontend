@@ -286,6 +286,9 @@ export const PayoutsFormScreen: React.FC = () => {
     };
   }, [accountNumber, selectedBank]);
 
+  // Confirmation popup before saving payout wallet
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+
   // Resolved account holder name (live Paystack lookup when configured, otherwise owner's real profile name)
   const dummyAccountName =
     resolvedAccountName ||
@@ -432,6 +435,13 @@ export const PayoutsFormScreen: React.FC = () => {
       return;
     }
 
+    // Show confirmation popup with locked NIBSS Full Name + Bank + Account Number before saving
+    setIsConfirmModalOpen(true);
+  };
+
+  const handleConfirmSavePayout = async () => {
+    if (!selectedBank) return;
+    setIsConfirmModalOpen(false);
     setIsVerifying(true);
 
     try {
@@ -765,6 +775,105 @@ export const PayoutsFormScreen: React.FC = () => {
         onSelectBank={handleSelectBank}
         onClose={() => setIsBankSheetOpen(false)}
       />
+
+      {/* ── Bank Account Confirmation Popup (Locked NIBSS Full Name + Bank + Account Number) ── */}
+      <Modal
+        visible={isConfirmModalOpen}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setIsConfirmModalOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.failedPopupCard}>
+            <View
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 5,
+                borderRadius: 16,
+                backgroundColor: resolvedAccountName ? '#E8F7EE' : '#FFF4E5',
+                marginBottom: 14,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '600',
+                  color: resolvedAccountName ? '#0C790C' : '#B25E09',
+                }}
+              >
+                {resolvedAccountName ? 'Bank Verified (NIBSS)' : 'Unverified — Manual Admin Check'}
+              </Text>
+            </View>
+
+            <Text style={styles.popupTitle}>Confirm Payout Account</Text>
+            <Text style={[styles.popupSubtitle, { marginBottom: 16 }]}>
+              Please confirm these bank details are correct before saving.
+            </Text>
+
+            <View
+              style={{
+                width: '100%',
+                backgroundColor: '#F7F8FA',
+                borderRadius: 16,
+                padding: 14,
+                gap: 10,
+                marginBottom: 20,
+              }}
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <Text style={{ fontSize: 13, color: 'rgba(96, 96, 102, 0.96)' }}>Full Name</Text>
+                <Text
+                  style={{ fontSize: 14, fontWeight: '600', color: '#000814', flexShrink: 1, textAlign: 'right' }}
+                  numberOfLines={2}
+                >
+                  {dummyAccountName}
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <Text style={{ fontSize: 13, color: 'rgba(96, 96, 102, 0.96)' }}>Bank</Text>
+                <Text
+                  style={{ fontSize: 14, fontWeight: '500', color: '#000814', flexShrink: 1, textAlign: 'right' }}
+                  numberOfLines={1}
+                >
+                  {selectedBank?.name || ''}
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <Text style={{ fontSize: 13, color: 'rgba(96, 96, 102, 0.96)' }}>Account Number</Text>
+                <Text style={{ fontSize: 14, fontWeight: '500', color: '#000814' }}>
+                  {accountNumber.trim()}
+                </Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={styles.tryAgainButton}
+              activeOpacity={0.85}
+              onPress={handleConfirmSavePayout}
+            >
+              <Text style={styles.tryAgainButtonText}>Yes, Correct — Save</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={{
+                width: '100%',
+                height: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginTop: 10,
+              }}
+              activeOpacity={0.75}
+              onPress={() => setIsConfirmModalOpen(false)}
+            >
+              <Text style={{ fontSize: 14, fontWeight: '500', color: 'rgba(96, 96, 102, 0.96)' }}>
+                Edit Details
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       {/* ── Verifying / Failed Modal Overlay (Figma 1:1) ── */}
       <Modal
