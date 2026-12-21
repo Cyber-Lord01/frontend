@@ -528,14 +528,21 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
     appointment?.clientStatus ||
     'TREND Client';
 
-  const clientGender =
+  const clientGenderRaw =
+    liveBooking?.client_gender ||
     params.gender ||
     appointment?.gender ||
     '';
+  const clientGender = clientGenderRaw
+    ? clientGenderRaw.charAt(0).toUpperCase() + clientGenderRaw.slice(1)
+    : 'Not set';
 
-  const clientMembership =
-    params.membership ||
-    appointment?.membership ||
+  const clientVisits = Math.max(1, Number(liveBooking?.client_visits || 1));
+  const clientAvatarUri =
+    (typeof liveBooking?.client_image === 'string' && liveBooking.client_image.trim()) ||
+    '';
+  const specialistAvatarUri =
+    (typeof liveBooking?.staff_image === 'string' && liveBooking.staff_image.trim()) ||
     '';
 
   const liveFormattedPrice =
@@ -646,19 +653,24 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
     appointmentPrice;
 
   const liveAddons: any[] = Array.isArray(liveBooking?.addons)
-    ? liveBooking.addons.filter((a: any) => a && (typeof a === 'object' ? a.name : Boolean(a)))
+    ? liveBooking.addons.filter(
+        (a: any) =>
+          a &&
+          typeof a === 'object' &&
+          typeof a.name === 'string' &&
+          a.name.trim().length > 0
+      )
     : [];
 
-  const clientNote = String(liveBooking?.notes || params.note || '').trim();
+  const rawNote = String(liveBooking?.client_note ?? liveBooking?.notes ?? params.note ?? '');
+  const clientNote = rawNote
+    .replace(/\s*\[cancelled_by:[^\]]*\]/gi, '')
+    .replace(/\s*\[cancelled:[^\]]*\]/gi, '')
+    .trim();
   const hasBookedPackage = Boolean(packagePrice && packagePrice !== '₦0' && DEFAULT_APPOINTMENT_DATA.package.items.length > 0);
 
   const isCompleted = appointmentStatus === 'completed';
-  const isReturningClient =
-    !isRequest && (
-      clientStatus?.toLowerCase().includes('returning') ||
-      (params as any).isReturning === 'true' ||
-      (appointment?.clientStatus?.toLowerCase().includes('returning') ?? false)
-    );
+  const isReturningClient = clientVisits > 1;
 
   const [isLoading, setIsLoading] = useState(false);
   const [isAccepted, setIsAccepted] = useState(false);
@@ -949,28 +961,35 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
           >
             {/* Top Row: User Details (326x64px, gap: 24px) */}
             <View style={styles.userDetailsRow}>
-              {/* Image frame (64x64px, radius 56px, border 1px solid #FFFFFF) with badge */}
+              {/* Image frame (64x64px, radius 56px, border 1px solid #FFFFFF) */}
               <View style={styles.avatarContainer}>
                 <View style={styles.avatarFrame}>
-                  <Image
-                    source={
-                      typeof DEFAULT_APPOINTMENT_DATA.client.avatar === 'string'
-                        ? { uri: DEFAULT_APPOINTMENT_DATA.client.avatar }
-                        : DEFAULT_APPOINTMENT_DATA.client.avatar
-                    }
-                    style={styles.avatarImage}
-                    resizeMode="cover"
-                  />
+                  {clientAvatarUri ? (
+                    <Image
+                      source={{ uri: clientAvatarUri }}
+                      style={styles.avatarImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View
+                      style={[
+                        styles.avatarImage,
+                        {
+                          backgroundColor: '#000814',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        },
+                      ]}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '600' }}>
+                        {(clientName || 'C').trim().charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                  )}
                 </View>
-                {/* checkmark-badge-02: 24x24 at bottom-right (Only visible for Returning Client) */}
-                {isReturningClient && (
-                  <View style={styles.avatarBadgePosition}>
-                    <CheckmarkBadgeBlueIcon size={24} />
-                  </View>
-                )}
               </View>
 
-              {/* Staff name and profession (238x60px, gap: 8px) */}
+              {/* Client name and status */}
               <View style={styles.clientInfoBlock}>
                 <Text style={styles.clientNameText}>{clientName}</Text>
                 <View style={styles.clientBadgeRow}>
@@ -978,14 +997,14 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
                     <>
                       <HeartHandshakeIcon size={20} color="rgba(97, 21, 132, 0.96)" />
                       <Text style={[styles.clientBadgeText, { color: 'rgba(97, 21, 132, 0.96)' }]}>
-                        {clientStatus && clientStatus.toLowerCase().includes('returning') ? clientStatus : 'Returning Client'}
+                        Returning Client
                       </Text>
                     </>
                   ) : (
                     <>
                       <AddMaleIcon size={20} color="rgba(10, 95, 10, 0.8)" />
                       <Text style={[styles.clientBadgeText, { color: 'rgba(10, 95, 10, 0.8)' }]}>
-                        {clientStatus && !clientStatus.toLowerCase().includes('returning') ? clientStatus : 'New Client'}
+                        New Client
                       </Text>
                     </>
                   )}
@@ -993,9 +1012,9 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
               </View>
             </View>
 
-            {/* Bottom Activities Row (326x104px, 3 stat columns, gap: 5px) */}
+            {/* Bottom Activities Row (3 real stat columns: Gender | Visits | Client Type) */}
             <View style={styles.activitiesRow}>
-              {/* Col 1: Gender (sign up duration: 80x104px, padding: 8px 10px, gap: 8px) */}
+              {/* Col 1: Gender */}
               <View style={styles.activityColumnCol1}>
                 <View style={styles.activityIconCircle}>
                   <VenusAndMarsIcon size={20} color="#141B34" />
@@ -1006,33 +1025,35 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
                 </View>
               </View>
 
-              {/* Vertical Divider: Line 183 (56px) */}
+              {/* Vertical Divider */}
               <View style={styles.verticalDivider} />
 
-              {/* Col 2: Badge (Total points: 58x104px, padding: 8px 10px, gap: 8px) */}
+              {/* Col 2: Visits */}
               <View style={styles.activityColumnCol2}>
                 <View style={styles.activityIconCircle}>
-                  <CheckmarkBadgeBlueIcon size={20} />
+                  <Calendar03Icon size={20} color="#141B34" />
                 </View>
                 <View style={styles.activityTextGroupCol2}>
-                  <Text style={styles.activityLabel}>Badge</Text>
+                  <Text style={styles.activityLabel}>Visits</Text>
                   <Text style={styles.activityValueBadge}>
-                    {(params as any).badgeStatus || (isReturningClient ? 'Subscriber' : 'Men')}
+                    {`${clientVisits} ${clientVisits === 1 ? 'Booking' : 'Bookings'}`}
                   </Text>
                 </View>
               </View>
 
-              {/* Vertical Divider: Line 182 (56px) */}
+              {/* Vertical Divider */}
               <View style={styles.verticalDivider} />
 
-              {/* Col 3: Membership (Total appointments: 97x104px, padding: 8px 10px, gap: 8px) */}
+              {/* Col 3: Client Type */}
               <View style={styles.activityColumnCol3}>
                 <View style={styles.activityIconCircle}>
                   <User03Icon size={20} color="#141B34" />
                 </View>
                 <View style={styles.activityTextGroupCol3}>
-                  <Text style={styles.activityLabel}>Membership</Text>
-                  <Text style={styles.activityValueMembership}>{clientMembership}</Text>
+                  <Text style={styles.activityLabel}>Client Type</Text>
+                  <Text style={styles.activityValueMembership}>
+                    {isReturningClient ? 'Returning' : 'New Client'}
+                  </Text>
                 </View>
               </View>
             </View>
@@ -1090,11 +1111,28 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
 
                 {/* Specialist Row */}
                 <View style={styles.specialistRow}>
-                  <Image
-                    source={{ uri: DEFAULT_APPOINTMENT_DATA.service.specialist.avatar }}
-                    style={styles.specialistAvatar}
-                    resizeMode="cover"
-                  />
+                  {specialistAvatarUri ? (
+                    <Image
+                      source={{ uri: specialistAvatarUri }}
+                      style={styles.specialistAvatar}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View
+                      style={[
+                        styles.specialistAvatar,
+                        {
+                          backgroundColor: '#000814',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        },
+                      ]}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '600' }}>
+                        {(specialistName || 'S').trim().charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                  )}
                   <View style={styles.specialistInfoGroup}>
                     <Text style={styles.specialistNameText}>
                       {specialistName}

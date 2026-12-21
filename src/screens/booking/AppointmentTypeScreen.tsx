@@ -124,17 +124,13 @@ export function AppointmentTypeScreen() {
   const isInPersonActive = supportsBoth || !normalizedAllowed.includes('home');
   const isHomeServiceActive = supportsBoth || normalizedAllowed.includes('home');
 
-  // Additive live pricing (Main Service + Location Fee + Selected Add-Ons + Selected Package)
-  const numericBasePrice =
-    bookingStore.getBasePrice() || parsePrice(String(params.servicePrice || ''), 0);
-  const addOnsTotal = bookingStore.getAddOnsTotal();
-  const packageTotal = bookingStore.getPackageTotal();
+  // Appointment type fees (added on top of base service price + add-ons + package)
   const inPersonFee = bookingStore.getInPersonFee();
   const homeServiceFee = bookingStore.getHomeServiceFee();
-  const inPersonTotal = numericBasePrice + inPersonFee + addOnsTotal + packageTotal;
-  const homeServiceTotal = numericBasePrice + homeServiceFee + addOnsTotal + packageTotal;
-  const displayInPersonPrice = `₦${inPersonTotal.toLocaleString()}`;
-  const displayHomeServicePrice = `₦${homeServiceTotal.toLocaleString()}`;
+  const displayInPersonPrice =
+    inPersonFee > 0 ? `+₦${inPersonFee.toLocaleString()}` : 'Included';
+  const displayHomeServicePrice =
+    homeServiceFee > 0 ? `+₦${homeServiceFee.toLocaleString()}` : 'Included';
 
   // 1:1 Figma dommy loader: 4 Dots (Ellipse 223, 224, 225, 226)
   // width: 16px, height: 16px, gap: 20px, total width: 124px

@@ -46,24 +46,25 @@ export const StaffManagementScreen: React.FC = () => {
   // Shared app-level stores
   const { staff, ownerIsProvider, setOwnerIsProvider, refreshStaff } = useStaffStore();
   const { ownerProfile } = useProviderOnboarding();
-  const { ownerName, ownerPhoto } = useProviderProfile();
+  const { ownerName, ownerPhoto, refreshProfile } = useProviderProfile();
   const { resetDraft } = useServiceDraft();
   const isBackendLoading = useStaffLoading();
 
-  // Refresh live staff list from backend whenever Staff Management gains focus
+  // Refresh live staff list & owner profile from backend whenever Staff Management gains focus
   useFocusEffect(
     useCallback(() => {
       refreshStaff();
-    }, [refreshStaff])
+      refreshProfile();
+    }, [refreshStaff, refreshProfile])
   );
 
   const resolvedOwnerName =
-    ownerProfile?.fullName && ownerProfile.fullName.trim().length > 0
-      ? ownerProfile.fullName.trim()
-      : ownerName && ownerName.trim().length > 0
-        ? ownerName.trim()
-        : 'James Kalba';
-  const resolvedOwnerPhoto = ownerProfile?.photoUri || ownerPhoto || null;
+    ownerName && ownerName.trim().length > 0
+      ? ownerName.trim()
+      : ownerProfile?.fullName && ownerProfile.fullName.trim().length > 0
+        ? ownerProfile.fullName.trim()
+        : 'Business Owner';
+  const resolvedOwnerPhoto = ownerPhoto || ownerProfile?.photoUri || null;
 
   // Skeleton display state (initial load delay to eliminate real-content flash)
   const [isSkeletonVisible, setIsSkeletonVisible] = useState<boolean>(true);

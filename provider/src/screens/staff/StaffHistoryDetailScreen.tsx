@@ -321,8 +321,8 @@ export function StaffHistoryDetailScreen() {
           </View>
         )}
 
-        {/* ── 3. Client Card (Returning Client Variant with Purple Gradient) ── */}
-        <AppointmentClientCard client={appointment.client} variant="returning" />
+        {/* ── 3. Client Card (real returning/new client variant) ── */}
+        <AppointmentClientCard client={appointment.client} />
 
         {/* ── 4. Service Section (Service item + Specialist) ── */}
         <View style={styles.sectionWrapper}>

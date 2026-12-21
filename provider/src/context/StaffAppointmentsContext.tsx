@@ -29,14 +29,33 @@ function mapBackendStaffBooking(row: any): StaffAppointment {
       ? { uri: row.service_image }
       : DEFAULT_SERVICE_IMAGE;
 
+  const visits = Math.max(1, Number(row.client_visits || 1));
+  const rawGender = String(row.client_gender || '').trim();
+  const formattedGender = rawGender
+    ? rawGender.charAt(0).toUpperCase() + rawGender.slice(1)
+    : 'Not set';
+  const clientPhoto =
+    typeof row.client_image === 'string' && row.client_image.trim().length > 0
+      ? { uri: row.client_image.trim() }
+      : undefined;
+  const staffPhoto =
+    typeof row.staff_image === 'string' && row.staff_image.trim().length > 0
+      ? { uri: row.staff_image.trim() }
+      : undefined;
+  const cleanNote = String(row.client_note ?? row.notes ?? '')
+    .replace(/\s*\[cancelled_by:[^\]]*\]/gi, '')
+    .replace(/\s*\[cancelled:[^\]]*\]/gi, '')
+    .trim();
+
   return {
     id: String(row.id),
     client: {
       name: row.client_name || 'Client',
-      isNew: false,
-      gender: 'Female',
-      badge: 'Verified',
-      membershipAgeText: 'TREND Client',
+      photo: clientPhoto,
+      isNew: visits <= 1,
+      gender: formattedGender as any,
+      badge: `${visits} ${visits === 1 ? 'Booking' : 'Bookings'}`,
+      membershipAgeText: visits > 1 ? 'Returning' : 'New Client',
     },
     service: {
       category: row.service_name || row.category || 'Service',
@@ -49,12 +68,13 @@ function mapBackendStaffBooking(row: any): StaffAppointment {
     specialist: {
       name: row.staff_name || 'Specialist',
       role: row.staff_title || 'Specialist',
+      photo: staffPhoto,
       rating: 5.0,
     },
     date: row.date || 'Today',
     time: row.start_time || row.start || '9:00am',
     type: row.appointment_type === 'home_service' ? 'Home Service' : 'In-Person',
-    note: row.notes || '',
+    note: cleanNote,
     status,
     startTime: Date.now() + 30 * 60 * 1000,
     startedAt: status === 'in-progress' ? Date.now() : undefined,

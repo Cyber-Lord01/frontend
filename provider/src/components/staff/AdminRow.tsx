@@ -63,7 +63,7 @@ export const AdminRow: React.FC<AdminRowProps> = ({
   }
 
   const displayName =
-    fullName && fullName.trim().length > 0 ? fullName.trim() : 'James Kalba';
+    fullName && fullName.trim().length > 0 ? fullName.trim() : 'Business Owner';
 
   return (
     <View

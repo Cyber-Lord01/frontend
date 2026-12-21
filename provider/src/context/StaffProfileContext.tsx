@@ -145,7 +145,7 @@ export const StaffProfileProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setBioState(defaultEmptyBio);
   }, []);
 
-  const fullName = remoteName?.trim() || sessionName?.trim() || 'James Kalba';
+  const fullName = remoteName?.trim() || sessionName?.trim() || 'Staff Member';
   const loginCode = remoteCode?.trim() || sessionCode?.trim() || '1234';
 
   const value = useMemo(

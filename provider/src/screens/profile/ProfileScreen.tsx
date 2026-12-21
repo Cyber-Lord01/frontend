@@ -328,7 +328,7 @@ export function ProviderProfileScreen() {
   const insets = useSafeAreaInsets();
   const safeRouter = useSafeRouter();
   const params = useLocalSearchParams<{ toast?: string }>();
-  const { ownerName, ownerPhone, ownerPhoto } = useProviderProfile();
+  const { ownerName, ownerPhone, ownerPhoto, refreshProfile } = useProviderProfile();
   const unreadNotificationsCount = useUnreadNotificationCount();
   const unreadMessagesCount = useUnreadMessagesCount();
   const { isLoading } = useProfileSkeleton(1100);
@@ -356,11 +356,12 @@ export function ProviderProfileScreen() {
         }
         setIsAuthorized(true);
         setAuthChecked(true);
+        refreshProfile();
       })();
       return () => {
         active = false;
       };
-    }, [safeRouter])
+    }, [safeRouter, refreshProfile])
   );
 
   React.useEffect(() => {
@@ -454,9 +455,9 @@ export function ProviderProfileScreen() {
               )}
             </View>
 
-            {/* James Kalba (16px Med, line height 24px, letterSpacing 0.5px) */}
+            {/* Business Owner Name */}
             <Text style={styles.ownerNameText} numberOfLines={1}>
-              {ownerName}
+              {ownerName || 'Business Owner'}
             </Text>
 
             {/* Frame 1: Business Owner Pill + Divider + Phone */}
@@ -467,13 +468,14 @@ export function ProviderProfileScreen() {
                 <Text style={styles.ownerPillText}>Business Owner</Text>
               </View>
 
-              {/* Line 1: Vertical Divider */}
-              <View style={styles.verticalDivider} />
-
-              {/* +234 90 786 850 68 */}
-              <Text style={styles.phoneText} numberOfLines={1}>
-                {ownerPhone}
-              </Text>
+              {!!ownerPhone && (
+                <>
+                  <View style={styles.verticalDivider} />
+                  <Text style={styles.phoneText} numberOfLines={1}>
+                    {ownerPhone}
+                  </Text>
+                </>
+              )}
             </View>
           </View>
 

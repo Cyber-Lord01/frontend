@@ -21,6 +21,7 @@ export interface ProviderProfileState {
   updateOwnerPhone: (newPhone: string) => Promise<void>;
   updateOwnerEmail: (newEmail: string) => Promise<void>;
   updateNotificationSettings: (push: boolean, email: boolean) => Promise<void>;
+  refreshProfile: () => Promise<void>;
   clearProfile: () => Promise<void>;
 }
 
@@ -48,6 +49,7 @@ const ProviderProfileContext = createContext<ProviderProfileState>({
   updateOwnerPhone: async () => {},
   updateOwnerEmail: async () => {},
   updateNotificationSettings: async () => {},
+  refreshProfile: async () => {},
   clearProfile: async () => {},
 });
 
@@ -61,6 +63,60 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
   const [pushNotificationsEnabled, setPushNotificationsEnabled] = useState<boolean>(defaultProfile.pushNotificationsEnabled);
   const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState<boolean>(defaultProfile.emailNotificationsEnabled);
   const [nameChangedAt, setNameChangedAt] = useState<number | null>(defaultProfile.nameChangedAt);
+
+  const refreshProfile = useCallback(async () => {
+    try {
+      const token = await getAuthToken('business');
+      if (!token) return;
+      const [meRes, bizRes] = await Promise.all([
+        trendApi.auth.me('business').catch(() => ({ ok: false, data: null } as any)),
+        trendApi.business.getMe().catch(() => ({ ok: false, data: null } as any)),
+      ]);
+      const u = (meRes?.ok && meRes?.data) ? meRes.data : {};
+      const bz = (bizRes?.ok && bizRes?.data) ? bizRes.data : {};
+      const resolvedName = String(u.name || u.full_name || bz.owner_name || bz.name || '').trim();
+      const resolvedEmail = String(u.email || bz.email || '').trim();
+      const resolvedPhone = String(u.phone || bz.phone || '').trim();
+      const resolvedPhoto =
+        String(u.image || u.avatar || u.photo || bz.owner_image || '').trim() ||
+        (Array.isArray(bz.images) && bz.images[0] ? String(bz.images[0]) : '');
+
+      const updates: Record<string, any> = {};
+      if (resolvedName) {
+        setOwnerName(resolvedName);
+        updates.ownerName = resolvedName;
+      }
+      if (resolvedEmail) {
+        setOwnerEmail(resolvedEmail);
+        updates.ownerEmail = resolvedEmail;
+      }
+      if (resolvedPhone) {
+        setOwnerPhone(resolvedPhone);
+        updates.ownerPhone = resolvedPhone;
+      }
+      if (resolvedPhoto) {
+        setOwnerPhoto(resolvedPhoto);
+        updates.ownerPhoto = resolvedPhoto;
+      }
+      if (u.settings && typeof u.settings === 'object') {
+        if (typeof u.settings.push === 'boolean') {
+          setPushNotificationsEnabled(u.settings.push);
+          updates.pushNotificationsEnabled = u.settings.push;
+        }
+        if (typeof u.settings.email === 'boolean') {
+          setEmailNotificationsEnabled(u.settings.email);
+          updates.emailNotificationsEnabled = u.settings.email;
+        }
+      }
+      if (Object.keys(updates).length > 0) {
+        const existing = await AsyncStorage.getItem(PROFILE_STORAGE_KEY);
+        const current = existing ? JSON.parse(existing) : {};
+        await AsyncStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ ...current, ...updates }));
+      }
+    } catch {
+      // Non-fatal offline fallback
+    }
+  }, []);
 
   // Load persisted profile & hydrate live from backend /api/auth/me on mount
   useEffect(() => {
@@ -82,51 +138,9 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
       } catch {
         // Fallback to defaults
       }
-
-      try {
-        const token = await getAuthToken('business');
-        if (!token) return;
-        const meRes = await trendApi.auth.me('business');
-        if (meRes.ok && meRes.data) {
-          const u = meRes.data;
-          const updates: Record<string, any> = {};
-          if (u.name) {
-            setOwnerName(u.name);
-            updates.ownerName = u.name;
-          }
-          if (u.email) {
-            setOwnerEmail(u.email);
-            updates.ownerEmail = u.email;
-          }
-          if (u.phone) {
-            setOwnerPhone(u.phone);
-            updates.ownerPhone = u.phone;
-          }
-          if (u.image) {
-            setOwnerPhoto(u.image);
-            updates.ownerPhoto = u.image;
-          }
-          if (u.settings && typeof u.settings === 'object') {
-            if (typeof u.settings.push === 'boolean') {
-              setPushNotificationsEnabled(u.settings.push);
-              updates.pushNotificationsEnabled = u.settings.push;
-            }
-            if (typeof u.settings.email === 'boolean') {
-              setEmailNotificationsEnabled(u.settings.email);
-              updates.emailNotificationsEnabled = u.settings.email;
-            }
-          }
-          if (Object.keys(updates).length > 0) {
-            const existing = await AsyncStorage.getItem(PROFILE_STORAGE_KEY);
-            const current = existing ? JSON.parse(existing) : {};
-            await AsyncStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ ...current, ...updates }));
-          }
-        }
-      } catch {
-        // Non-fatal offline fallback
-      }
+      await refreshProfile();
     })();
-  }, []);
+  }, [refreshProfile]);
 
   const persistState = useCallback(async (updated: Record<string, any>) => {
     try {
@@ -291,6 +305,7 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
         updateOwnerPhone,
         updateOwnerEmail,
         updateNotificationSettings,
+        refreshProfile,
         clearProfile,
       }}
     >

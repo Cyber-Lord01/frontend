@@ -125,31 +125,29 @@ export const AppointmentClientCard: React.FC<AppointmentClientCardProps> = ({
       locations={[-0.5, 0.82]}
       style={[styles.clientCard, { borderColor: cardBorderColor }]}
     >
-      {/* Top Row: Avatar with badge, Name, Pill */}
+      {/* Top Row: Avatar, Name, Pill */}
       <View style={styles.clientHeaderRow}>
         <View style={styles.avatarWrapper}>
-          <Image
-            source={client.photo || require('../../../assets/images/profile/cont1.jpg')}
-            style={styles.clientAvatarImage}
-            resizeMode="cover"
-          />
-          {showVerifiedCheck && (
-            <View style={styles.avatarCheckBadge}>
-              <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
-                <Path
-                  d="M12 2l2.4 2.4 3.4-.4 1.4 3.1 3.2 1.2-.4 3.4 2 2.8-2 2.8.4 3.4-3.2 1.2-1.4 3.1-3.4-.4L12 22l-2.4-2.4-3.4.4-1.4-3.1-3.2-1.2.4-3.4-2-2.8 2-2.8-.4-3.4 3.2-1.2 1.4-3.1 3.4.4L12 2z"
-                  fill="#1A82FF"
-                  stroke="#1A82FF"
-                  strokeWidth="1.25"
-                />
-                <Path
-                  d="M9 12l2 2 4-4"
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </Svg>
+          {client.photo ? (
+            <Image
+              source={typeof client.photo === 'string' ? { uri: client.photo } : client.photo}
+              style={styles.clientAvatarImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <View
+              style={[
+                styles.clientAvatarImage,
+                {
+                  backgroundColor: '#000814',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                },
+              ]}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '600' }}>
+                {(client.name || 'C').trim().charAt(0).toUpperCase()}
+              </Text>
             </View>
           )}
         </View>
@@ -172,7 +170,7 @@ export const AppointmentClientCard: React.FC<AppointmentClientCardProps> = ({
         </View>
       </View>
 
-      {/* Bottom 3 Columns: Gender | Badge | Membership */}
+      {/* Bottom 3 Columns: Gender | Visits | Client Type */}
       <View style={styles.clientStatsRow}>
         {/* Gender */}
         <View style={styles.statCol}>
@@ -180,29 +178,37 @@ export const AppointmentClientCard: React.FC<AppointmentClientCardProps> = ({
             <GenderSymbolIcon size={20} />
           </View>
           <Text style={styles.statLabelText}>Gender</Text>
-          <Text style={styles.statValueText}>{client.gender}</Text>
+          <Text style={styles.statValueText}>{client.gender || 'Not set'}</Text>
         </View>
 
         <View style={styles.verticalDivider} />
 
-        {/* Badge */}
+        {/* Visits */}
         <View style={styles.statCol}>
           <View style={styles.statIconBox}>
-            <VerifiedCheckBadgeIcon size={20} />
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+              <Path
+                d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z"
+                stroke="#141B34"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
           </View>
-          <Text style={styles.statLabelText}>Badge</Text>
-          <Text style={styles.statValueText}>{client.badge}</Text>
+          <Text style={styles.statLabelText}>Visits</Text>
+          <Text style={styles.statValueText}>{client.badge || '1 Booking'}</Text>
         </View>
 
         <View style={styles.verticalDivider} />
 
-        {/* Membership */}
+        {/* Client Type */}
         <View style={styles.statCol}>
           <View style={styles.statIconBox}>
             <UserIcon size={20} />
           </View>
-          <Text style={styles.statLabelText}>Membership</Text>
-          <Text style={styles.statValueText}>{client.membershipAgeText}</Text>
+          <Text style={styles.statLabelText}>Client Type</Text>
+          <Text style={styles.statValueText}>{isReturning ? 'Returning' : 'New Client'}</Text>
         </View>
       </View>
     </LinearGradient>
