@@ -138,9 +138,6 @@ export const PaymentScreen = ({ navigation }: { navigation?: any }) => {
       bookingStore.setPaymentDetails({
         method: 'card',
         methodTitle: 'Card Payment',
-        cardBrand: 'Mastercard',
-        cardLast4: '0938',
-        transactionRef: `TRX-${Math.floor(10000 + Math.random() * 90000)}`,
       });
     }
     if (paymentError) {

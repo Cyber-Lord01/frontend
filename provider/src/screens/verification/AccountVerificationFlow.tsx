@@ -19,6 +19,7 @@ import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { OtpInput, OtpStatus } from '../../components/OtpInput';
 import { LoadingOverlay } from '../../components/LoadingOverlay';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
+import { trendApi } from '../../api/trendApi';
 import {
   DEV_SAMPLE_EMAIL,
   DEV_HIDE_PHONE,
@@ -292,10 +293,25 @@ export const AccountVerificationFlow: React.FC<AccountVerificationProps> = ({
     setSelectedMethod('phone');
   };
 
+  const resolveOtpTarget = useCallback((): string => {
+    if (directTargetContact?.value) {
+      return directTargetContact.type === 'email'
+        ? directTargetContact.value.trim()
+        : directTargetContact.value.replace(/\s+/g, '');
+    }
+    if (selectedMethod === 'email') return (activeEmail || '').trim();
+    if (selectedMethod === 'phone') return (activePhone || '').replace(/\s+/g, '');
+    return '';
+  }, [directTargetContact, selectedMethod, activeEmail, activePhone]);
+
   const handleConfirmMethod = () => {
     if (!selectedMethod) {
       // "Confirm" without a selection does nothing and shows no error (per spec)
       return;
+    }
+    const target = resolveOtpTarget();
+    if (target) {
+      trendApi.auth.otpSend({ target }).catch(() => {});
     }
     // Advance to OTP step and start timer
     endTimeRef.current = Date.now() + VERIFICATION_OTP_RESEND_COUNTDOWN * 1000;
@@ -316,37 +332,49 @@ export const AccountVerificationFlow: React.FC<AccountVerificationProps> = ({
   const handleVerifyOtp = async () => {
     if (otpCode.length !== 4 || isVerifying || isSuccess) return;
 
-    setIsVerifying(true);
-    setOtpStatus('default');
-
-    // Short simulated network delay (marked mock)
-    await new Promise((resolve) => setTimeout(resolve, 450));
-
-    // TODO (Backend): Mock verification call accepts any 4 digits unless DEV_OTP_ALWAYS_FAIL is active
-    if (devOtpAlwaysFail) {
+    const target = resolveOtpTarget();
+    if (!target || devOtpAlwaysFail) {
       setOtpStatus('error');
-      setIsVerifying(false);
       return;
     }
 
-    // Success State: boxes turn green, show loading dots overlay
-    setOtpStatus('success');
-    setIsSuccess(true);
-    setIsVerifying(false);
+    setIsVerifying(true);
+    setOtpStatus('default');
 
-    // Call callback after success (per spec: caller finishes at success + dots state)
-    if (onVerified) {
-      try {
-        await onVerified();
-      } catch (err) {
-        // Safe callback handling
+    try {
+      const res = await trendApi.auth.otpVerify({ target, code: otpCode, role: 'business' });
+      if (!res.ok) {
+        setOtpStatus('error');
+        return;
       }
+
+      // Success State: boxes turn green, show loading dots overlay
+      setOtpStatus('success');
+      setIsSuccess(true);
+
+      if (onVerified) {
+        try {
+          await onVerified();
+        } catch {
+          // Safe callback handling
+        }
+      }
+    } catch {
+      setOtpStatus('error');
+    } finally {
+      setIsVerifying(false);
     }
   };
 
   const handleResendOtp = async () => {
     // Only enabled when timer reaches 0:00 (mirroring onboarding OTP behavior)
     if (secondsLeft > 0 || isResending) return;
+
+    const target = resolveOtpTarget();
+    if (!target) {
+      setOtpStatus('error');
+      return;
+    }
 
     triggerLightHaptic();
     setIsResending(true);
@@ -355,7 +383,11 @@ export const AccountVerificationFlow: React.FC<AccountVerificationProps> = ({
     setOtpStatus('default');
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 350));
+      const res = await trendApi.auth.otpSend({ target });
+      if (!res.ok) {
+        setOtpStatus('error');
+        return;
+      }
       // Reset countdown to 1:05
       endTimeRef.current = Date.now() + VERIFICATION_OTP_RESEND_COUNTDOWN * 1000;
       setSecondsLeft(VERIFICATION_OTP_RESEND_COUNTDOWN);
@@ -364,6 +396,8 @@ export const AccountVerificationFlow: React.FC<AccountVerificationProps> = ({
       justResentTimerRef.current = setTimeout(() => {
         setJustResent(false);
       }, 3500);
+    } catch {
+      setOtpStatus('error');
     } finally {
       setIsResending(false);
     }

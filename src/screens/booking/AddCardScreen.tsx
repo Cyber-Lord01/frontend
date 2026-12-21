@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Animated,
   Keyboard,
+  Alert,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeRouter } from '../../utils/safeNavigation';
@@ -263,7 +264,7 @@ export const AddCardScreen = ({ navigation }: { navigation?: any }) => {
   const insets = useSafeAreaInsets();
   const bottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, 56) : Math.max(insets.bottom, 16);
 
-  const [cardNumber, setCardNumber] = useState<string>('109 480 910 567 034 0938');
+  const [cardNumber, setCardNumber] = useState<string>('');
   const [expiryDate, setExpiryDate] = useState<string>('02 / 2026');
   const [cvv, setCvv] = useState<string>('123');
   const [pin, setPin] = useState<string>('2002');
@@ -394,26 +395,18 @@ export const AddCardScreen = ({ navigation }: { navigation?: any }) => {
     const isValid = validateForm();
     if (!isValid) return;
 
-    setIsVerifying(true);
-    setTimeout(async () => {
-      const digits = cardNumber.replace(/\s+/g, '');
-      const last4 = digits.slice(-4) || '0938';
-      const detected = detectCardOperator(cardNumber);
-      const brandName = detected ? detected.charAt(0).toUpperCase() + detected.slice(1) : 'Mastercard';
-      const cardDetails = {
-        method: 'card' as const,
-        methodTitle: 'Card Payment',
-        cardBrand: brandName,
-        cardLast4: last4,
-        transactionRef: `TRX-${Math.floor(10000 + Math.random() * 90000)}`,
-      };
-      const newAppt = await confirmBooking(cardDetails);
-      setIsVerifying(false);
-      safeRouter.replace({
-        pathname: '/booking-success',
-        params: { appointmentId: newAppt?.id },
-      } as any);
-    }, 1500);
+    // Financial security rule: never simulate a successful card transaction without a live payment gateway.
+    Alert.alert(
+      'Card Payments Pending Gateway Activation',
+      'Live online card processing (Paystack/Flutterwave) is currently being finalized. Please go back and complete your booking securely via Inter-Bank Transfer or Cash.',
+      [
+        {
+          text: 'Choose Another Method',
+          onPress: () => safeRouter.back(),
+        },
+        { text: 'OK', style: 'cancel' },
+      ]
+    );
   };
 
   return (

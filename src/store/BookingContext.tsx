@@ -371,7 +371,7 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         ? finalTotal
         : calculatedTotal > 0
         ? calculatedTotal
-        : bookingStore.getBasePrice() || 12000;
+        : bookingStore.getBasePrice() || 0;
 
     const effectivePaymentDetails: BookingPaymentDetails =
       paymentDetailsOverride ||
@@ -382,9 +382,6 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return {
             method: 'card',
             methodTitle: 'Card Payment',
-            cardBrand: 'Mastercard',
-            cardLast4: '0938',
-            transactionRef: `TRX-${randomTicketNum}`,
           };
         }
         if (type === 'cash') {

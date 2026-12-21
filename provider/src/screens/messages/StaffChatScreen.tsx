@@ -128,7 +128,7 @@ export function StaffChatScreen() {
     (params.participantRole || '').toLowerCase().includes('support');
   const participantName = isSupportChat
     ? 'TREND Support'
-    : params.participantName || 'Etibong Samuel';
+    : params.participantName || 'Colleague';
   const participantRole = params.participantRole || 'Staff';
   const roleLabel = isSupportChat
     ? 'Official Support'

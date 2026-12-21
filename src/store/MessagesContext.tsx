@@ -395,68 +395,8 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
       }
 
-      // Only simulate salon reply for unauthenticated preview/guest sessions
-      if (message.sender !== 'salon' && !sentToBackend && !profileData?.isLoggedIn) {
-        setTimeout(() => {
-          const userLower = (message.text || '').toLowerCase();
-          let salonReply =
-            'Thanks for reaching out! One of our specialists will be with you right away.';
-
-          if (message.image) {
-            salonReply = 'That reference looks fantastic! We have specialists skilled in this exact style.';
-          } else if (
-            userLower.includes('price') ||
-            userLower.includes('cost') ||
-            userLower.includes('how much')
-          ) {
-            salonReply =
-              'Our packages start from ₦8,500 depending on your hair or treatment package. Would you like to see available options?';
-          } else if (
-            userLower.includes('time') ||
-            userLower.includes('open') ||
-            userLower.includes('today') ||
-            userLower.includes('available')
-          ) {
-            salonReply =
-              'We are open today until 10:00 PM! You can tap any service card to book your preferred time slot.';
-          } else if (userLower.includes('book') || userLower.includes('appointment')) {
-            salonReply =
-              'Awesome! You can view and book appointments directly through our service catalog here.';
-          }
-
-          const salonTime = formatCurrentTime();
-          const salonMsg: MessageItem = {
-            id: `sal_${Date.now()}`,
-            type: 'text',
-            text: salonReply,
-            sender: 'salon',
-            time: salonTime,
-          };
-
-          setMessagesMap((prevMap) => {
-            const currentMessagesNow = prevMap[actualConvId] || [];
-            const nextMap = {
-              ...prevMap,
-              [actualConvId]: [...currentMessagesNow, salonMsg],
-            };
-            AsyncStorage.setItem(MESSAGES_STORAGE_KEY, JSON.stringify(nextMap)).catch(() => {});
-            return nextMap;
-          });
-
-          setConversations((prevConvs) => {
-            const convNow = prevConvs.find((c) => c.id === actualConvId);
-            if (!convNow) return prevConvs;
-            const rest = prevConvs.filter((c) => c.id !== convNow.id);
-            const nextConvs = [
-              { ...convNow, lastMessage: salonReply, time: salonTime },
-              ...rest,
-            ];
-            AsyncStorage.setItem(CONVERSATIONS_STORAGE_KEY, JSON.stringify(nextConvs)).catch(
-              () => {}
-            );
-            return nextConvs;
-          });
-        }, 1200);
+      if (!sentToBackend) {
+        // Do not fabricate fake salon auto-replies; offline messages stay local until synced.
       }
     },
     [conversations, getConversation, messagesMap, saveState]

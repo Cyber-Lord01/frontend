@@ -427,7 +427,7 @@ export const BookedAppointmentReceiptScreen = () => {
   const cardBrand = (params.cardBrand || appointmentPaymentDetails?.cardBrand || storePaymentDetails?.cardBrand || 'Card') as string;
   const cardLast4 = (params.cardLast4 || appointmentPaymentDetails?.cardLast4 || storePaymentDetails?.cardLast4 || '') as string;
   const cardDisplay = cardLast4 ? `${cardBrand} (•••• ${cardLast4})` : cardBrand;
-  const cardTransactionRef = (params.transactionRef || appointmentPaymentDetails?.transactionRef || storePaymentDetails?.transactionRef || (currentAppointment?.ticketNumber ? `TRX-${currentAppointment.ticketNumber.replace('TR-', '')}` : '')) as string;
+  const cardTransactionRef = (params.transactionRef || appointmentPaymentDetails?.transactionRef || storePaymentDetails?.transactionRef || '') as string;
 
   const cashStatus = (params.paymentStatus || appointmentPaymentDetails?.status || storePaymentDetails?.status || 'Pay at Salon') as string;
   const cashReceiver = (params.receiverName || appointmentPaymentDetails?.receiver || storePaymentDetails?.receiver || currentAppointment?.salonName || bookingStore.getSalonName() || 'Salon Front Desk') as string;

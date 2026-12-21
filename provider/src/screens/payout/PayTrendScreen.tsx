@@ -281,31 +281,29 @@ export const PayTrendScreen: React.FC = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleConfirmTransfer = () => {
+  const handleConfirmTransfer = async () => {
     if (txState === 'verifying' || txState === 'success') return;
     setTxState('verifying');
 
-    if (params.simulateFail !== '1') {
-      const numericAmount = Number(displayAmount.replace(/[^0-9.]/g, '')) || 0;
-      getAuthToken('business')
-        .then((token) =>
-          token
-            ? trendApi.payments.reportBusinessPayment({
-                amount: numericAmount,
-                reference: `TRF-${Date.now()}`,
-              })
-            : null
-        )
-        .catch(() => {});
-    }
-
-    timerRef.current = setTimeout(() => {
-      if (params.simulateFail === '1') {
+    try {
+      const token = await getAuthToken('business');
+      if (!token) {
         setTxState('failed');
-      } else {
-        setTxState('success');
+        return;
       }
-    }, 2200);
+      const numericAmount = Number(displayAmount.replace(/[^0-9.]/g, '')) || 0;
+      const res = await trendApi.payments.reportBusinessPayment({
+        amount: numericAmount,
+        reference: `TRF-${Date.now()}`,
+      });
+      if (res.ok) {
+        setTxState('success');
+      } else {
+        setTxState('failed');
+      }
+    } catch {
+      setTxState('failed');
+    }
   };
 
   const handleTryAgain = () => {

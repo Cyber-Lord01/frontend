@@ -23,7 +23,6 @@ import {
   ACCOUNT_NUMBER_LENGTH,
   BankOption,
 } from '../../constants/payout.constants';
-import { verifyPayout } from '../../constants/payout.mock';
 import { useProviderOnboarding } from '../../context/ProviderOnboardingContext';
 import { BankSelectionSheet } from '../../components/payout/BankSelectionSheet';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
@@ -420,63 +419,76 @@ export const PayoutsFormScreen: React.FC = () => {
   const handleVerifyPress = async () => {
     if (!isVerifyEnabled) return;
 
+    if (accountNumber.trim().length !== ACCOUNT_NUMBER_LENGTH || accountNumber.trim() === '0000000000') {
+      setErrors({ accountNumber: 'Please enter a valid 10-digit bank account number.' });
+      setHasErrorsBeenReceived(true);
+      setIsFailedModalOpen(true);
+      return;
+    }
+
+    if (!selectedBank) {
+      setErrors({ bankId: 'Please select your bank.' } as any);
+      setHasErrorsBeenReceived(true);
+      return;
+    }
+
     setIsVerifying(true);
 
     try {
-      const result = await verifyPayout({
-        selfieUri,
-        bvn,
-        accountNumber,
-        bankId: selectedBank?.id || '',
-        ownerName: ownerProfile.fullName,
-      });
-
-      setIsVerifying(false);
-
-      if (result.success) {
-        // Clear sensitive credentials immediately
-        setBvn('');
-        setSelfieUri(null);
-
-        // Keep ONLY what Payout Method screen needs: bank, account number, account name
-        const bankNameVal = selectedBank?.name || 'Zenith Bank';
-        const accountNameVal = result.accountName || ownerProfile.fullName || 'Emmanuel Obinna';
-        setPayoutMethod({
-          bankName: bankNameVal,
-          bankId: selectedBank?.id || 'zenith',
-          accountNumber,
-          accountName: accountNameVal,
-          bankLogo: selectedBank?.logo,
-          verified: true,
-        });
-
-        try {
-          const token = await getAuthToken('business');
-          if (token) {
-            await trendApi.business.updatePayout({
-              bank_name: bankNameVal,
-              account_number: accountNumber,
-              account_name: accountNameVal,
-            });
-          }
-        } catch {
-          // Non-fatal backend sync fallback
-        }
-
-        // Navigate cleanly to success screen
-        safeRouter.replace('/payout-success' as any);
-      } else {
-        setErrors(result.errors || {});
+      const token = await getAuthToken('business');
+      if (!token) {
+        setErrors({ accountNumber: 'Please sign in to save your payout wallet.' });
         setHasErrorsBeenReceived(true);
         setIsFailedModalOpen(true);
+        return;
       }
+
+      const bankNameVal = selectedBank.name;
+      const accountNameVal =
+        resolvedAccountName ||
+        (ownerProfile?.fullName && ownerProfile.fullName.trim().length > 0
+          ? ownerProfile.fullName.trim()
+          : 'Account Holder');
+
+      const res = await trendApi.business.updatePayout({
+        bank_name: bankNameVal,
+        account_number: accountNumber.trim(),
+        account_name: accountNameVal,
+      });
+
+      if (!res.ok) {
+        setErrors({
+          accountNumber: res.error || 'Could not save payout wallet. Please verify your details and try again.',
+        });
+        setHasErrorsBeenReceived(true);
+        setIsFailedModalOpen(true);
+        return;
+      }
+
+      // Clear sensitive credentials immediately
+      setBvn('');
+      setSelfieUri(null);
+
+      // Keep ONLY what Payout Method screen needs: bank, account number, account name
+      setPayoutMethod({
+        bankName: bankNameVal,
+        bankId: selectedBank.id,
+        accountNumber: accountNumber.trim(),
+        accountName: accountNameVal,
+        bankLogo: selectedBank.logo,
+        verified: Boolean(resolvedAccountName),
+      });
+
+      // Navigate cleanly to success screen
+      safeRouter.replace('/payout-success' as any);
     } catch {
-      setIsVerifying(false);
       setErrors({
         accountNumber: 'Verification failed, please try again.',
       });
       setHasErrorsBeenReceived(true);
       setIsFailedModalOpen(true);
+    } finally {
+      setIsVerifying(false);
     }
   };
 

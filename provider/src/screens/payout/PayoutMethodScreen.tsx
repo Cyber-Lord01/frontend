@@ -71,15 +71,7 @@ function ShieldCheckBadge({ size = 40 }: { size?: number }) {
   );
 }
 
-// Default fallback mock method if none exists yet during development/testing
-const DEFAULT_MOCK_METHOD: SavedPayoutMethod = {
-  bankName: 'Zenith Bank',
-  bankId: 'zenith',
-  accountNumber: '1234567899',
-  accountName: 'Emmanuel Obinna',
-  bankLogo: ZENITH_LOGO,
-  verified: true,
-};
+// Saved payout methods are hydrated exclusively from backend/context (no mock bank accounts).
 
 function ThreeDotsLoader() {
   const dot1 = useRef(new Animated.Value(0.3)).current;
@@ -168,8 +160,8 @@ export const PayoutMethodScreen: React.FC = () => {
     }
   }, [isPayoutDeleted, payoutMethod, isDeleting, params.fromOption, safeRouter]);
 
-  // Use saved payout method from state, or fallback during testing
-  const activeMethod = payoutMethod || DEFAULT_MOCK_METHOD;
+  // Real saved payout method only (never display fabricated mock bank accounts)
+  const activeMethod = payoutMethod;
 
   const handleBackPress = () => {
     if (isDeleting) return;
@@ -236,40 +228,61 @@ export const PayoutMethodScreen: React.FC = () => {
         <Text style={styles.sectionTitle}>Payout Wallet</Text>
 
         {/* ── Saved Method Card (358x87, radius 24) ── */}
-        <View style={styles.payoutCard}>
-          <View style={styles.payoutCardLeft}>
-            {/* Top row: Bank Logo + Bank Name */}
-            <View style={styles.bankNameRow}>
-              <Image
-                source={activeMethod.bankLogo || ZENITH_LOGO}
-                style={styles.bankLogo}
-                resizeMode="contain"
-              />
-              <Text style={styles.bankNameText}>{activeMethod.bankName}</Text>
+        {activeMethod ? (
+          <View style={styles.payoutCard}>
+            <View style={styles.payoutCardLeft}>
+              {/* Top row: Bank Logo + Bank Name */}
+              <View style={styles.bankNameRow}>
+                {activeMethod.bankLogo ? (
+                  <Image
+                    source={activeMethod.bankLogo}
+                    style={styles.bankLogo}
+                    resizeMode="contain"
+                  />
+                ) : null}
+                <Text style={styles.bankNameText}>{activeMethod.bankName}</Text>
+              </View>
+
+              {/* Bottom row: Account Number | Account Name */}
+              <View style={styles.accountInfoRow}>
+                <Text style={styles.accountNumberText}>{activeMethod.accountNumber}</Text>
+                <View style={styles.dividerLine} />
+                <Text style={styles.accountNameText} numberOfLines={1}>
+                  {activeMethod.accountName}
+                </Text>
+              </View>
             </View>
 
-            {/* Bottom row: Account Number | Account Name */}
-            <View style={styles.accountInfoRow}>
-              <Text style={styles.accountNumberText}>{activeMethod.accountNumber}</Text>
-              <View style={styles.dividerLine} />
-              <Text style={styles.accountNameText} numberOfLines={1}>
-                {activeMethod.accountName}
-              </Text>
-            </View>
+            {/* Right: Green Shield Checkmark Badge (40x40, radius 24) */}
+            <ShieldCheckBadge size={40} />
           </View>
-
-          {/* Right: Green Shield Checkmark Badge (40x40, radius 24) */}
-          <ShieldCheckBadge size={40} />
-        </View>
+        ) : (
+          <View style={[styles.payoutCard, { justifyContent: 'center' }]}>
+            <Text style={styles.accountNameText}>
+              No payout wallet saved yet. Add your bank account to receive payouts.
+            </Text>
+          </View>
+        )}
 
         {/* ── "Create new payout wallet" Pill Action Button ── */}
         <View style={styles.buttonWrapper}>
           <TouchableOpacity
             style={styles.createButton}
             activeOpacity={0.8}
-            onPress={handleOpenReplaceDialog}
+            onPress={() => {
+              if (activeMethod) {
+                handleOpenReplaceDialog();
+              } else {
+                safeRouter.replace({
+                  pathname: '/payout-form',
+                  params: params.fromOption ? { fromOption: params.fromOption } : {},
+                } as any);
+              }
+            }}
           >
-            <Text style={styles.createButtonText}>Create new payout wallet</Text>
+            <Text style={styles.createButtonText}>
+              {activeMethod ? 'Create new payout wallet' : 'Add payout wallet'}
+            </Text>
           </TouchableOpacity>
         </View>
       </View>

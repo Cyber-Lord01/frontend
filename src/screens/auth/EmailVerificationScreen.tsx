@@ -27,6 +27,7 @@ import {
 import { colors, typography, radius, spacing } from '../../constants/theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { useSafeRouter } from '../../utils/safeNavigation';
+import { trendApi } from '../../api/trendApi';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CONSTANTS
@@ -56,20 +57,14 @@ const RESEND_COUNTDOWN_SECONDS = 65;
  * @param _code - The 4-digit OTP code entered by the user
  * @returns true if verification succeeds, false otherwise
  */
-const verifyCode = async (_code: string): Promise<boolean> => {
-  return true; // Mock: always succeeds
+const verifyCode = async (targetEmail: string, code: string): Promise<{ ok: boolean; error?: string }> => {
+  const res = await trendApi.auth.otpVerify({ target: targetEmail, code, role: 'client' });
+  return { ok: res.ok, error: res.error || undefined };
 };
 
-/**
- * Resends the verification code to the user's email.
- * 
- * TODO (Backend):
- * 1. POST request to `/api/auth/resend-otp`
- *    Payload: { "email": _email }
- * 2. Ensure backend has rate-limiting to prevent abuse.
- * 3. Returns void on success. Throw or alert on failure.
- */
-const resendCode = async (_email: string): Promise<void> => {
+const resendCode = async (targetEmail: string): Promise<{ ok: boolean; error?: string }> => {
+  const res = await trendApi.auth.otpSend({ target: targetEmail });
+  return { ok: res.ok, error: res.error || undefined };
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -94,8 +89,10 @@ export const EmailVerificationScreen = ({
   route?: any;
 }) => {
   // ── Route Params ────────────────────────────────────────────────────────
-  // Email passed from ForgotPasswordScreen (stub fallback for development)
-  const email = route?.params?.email ?? 'user@example.com';
+  // Email passed from ForgotPasswordScreen
+  const email = String(route?.params?.email || '').trim();
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [isVerifying, setIsVerifying] = useState(false);
 
   // ── OTP State ───────────────────────────────────────────────────────────
   // Each digit is stored as a separate string in the array
@@ -180,38 +177,44 @@ export const EmailVerificationScreen = ({
   const safeRouter = useSafeRouter();
 
   const handleVerify = useCallback(async () => {
-    if (!allDigitsEntered) return;
-
-    const code = otp.join('');
-    const success = await verifyCode(code);
-
-    if (success) {
-      if (navigation?.navigate) {
-        navigation.navigate('PasswordResetSuccess');
-      } else {
-        safeRouter.replace('/password-reset-success' as any);
-      }
-    } else {
-      // TODO: Show an error to the user (e.g. "Invalid code, please try again")
+    if (!allDigitsEntered || isVerifying) return;
+    if (!email) {
+      setVerifyError('Missing email address. Please go back and enter your email.');
+      return;
     }
-  }, [allDigitsEntered, otp, navigation, safeRouter]);
 
-  /**
-   * Handles the "Resend" button press.
-   * Resets the countdown timer and calls the stubbed resendCode function.
-   */
+    setIsVerifying(true);
+    setVerifyError(null);
+    try {
+      const code = otp.join('');
+      const result = await verifyCode(email, code);
+
+      if (result.ok) {
+        if (navigation?.navigate) {
+          navigation.navigate('PasswordResetSuccess');
+        } else {
+          safeRouter.replace('/password-reset-success' as any);
+        }
+      } else {
+        setVerifyError(result.error || 'Invalid or expired verification code. Please try again.');
+      }
+    } finally {
+      setIsVerifying(false);
+    }
+  }, [allDigitsEntered, isVerifying, email, otp, navigation, safeRouter]);
+
   const handleResend = useCallback(async () => {
-    if (isTimerRunning) return; // Can't resend while timer is running
+    if (isTimerRunning || !email) return;
 
-    // Reset timer
     setCountdown(RESEND_COUNTDOWN_SECONDS);
     setIsTimerRunning(true);
-
-    // Clear OTP boxes
     setOtp(Array(OTP_LENGTH).fill(''));
+    setVerifyError(null);
 
-    // Stub API call
-    await resendCode(email);
+    const res = await resendCode(email);
+    if (!res.ok) {
+      setVerifyError(res.error || 'Unable to resend verification code right now.');
+    }
   }, [isTimerRunning, email]);
 
   /**
@@ -295,11 +298,18 @@ export const EmailVerificationScreen = ({
             )}
           </View>
 
+          {/* ─── Verification Error ────────────────────────────────────── */}
+          {verifyError ? (
+            <Text style={{ color: '#CC2929', fontSize: 13, textAlign: 'center', marginBottom: 12 }}>
+              {verifyError}
+            </Text>
+          ) : null}
+
           {/* ─── Verify Button ─────────────────────────────────────────── */}
           <PrimaryButton
-            title="Verify"
+            title={isVerifying ? 'Verifying...' : 'Verify'}
             onPress={handleVerify}
-            disabled={!allDigitsEntered}
+            disabled={!allDigitsEntered || isVerifying}
           />
         </View>
       </ScrollView>

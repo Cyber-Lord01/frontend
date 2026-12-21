@@ -20,7 +20,6 @@ import Svg, { Path } from 'react-native-svg';
 import { useProviderOnboarding } from '../../context/ProviderOnboardingContext';
 import { OtpInput, OtpStatus, OTP_LENGTH } from '../../components/OtpInput';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
-import { verifyOtp, requestOtp } from '../../constants/otp.mock';
 import { OTP_RESEND_COUNTDOWN_SECONDS } from '../../constants/onboarding.config';
 import { trendApi } from '../../api/trendApi';
 
@@ -77,8 +76,8 @@ export const BusinessOtpScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { ownerProfile } = useProviderOnboarding();
 
-  // Phone number from onboarding state (fallback to experimentation demo phone)
-  const rawPhone = ownerProfile.phone || '813 656 7398';
+  // Phone number from onboarding state
+  const rawPhone = ownerProfile.phone || '';
   const countryCode = ownerProfile.countryCode || '+234';
   const fullPhone = `${countryCode} ${rawPhone}`.trim();
 
@@ -173,11 +172,13 @@ export const BusinessOtpScreen: React.FC = () => {
     setErrorMessage('');
 
     try {
-      // Call live OTP send endpoint
+      // Call live OTP send endpoint (no mock fallback)
       const target = fullPhone.replace(/\s+/g, '');
       const apiRes = await trendApi.auth.otpSend({ target });
       if (!apiRes.ok) {
-        await requestOtp(fullPhone);
+        setStatus('error');
+        setErrorMessage(apiRes.error || 'Could not resend verification code. Please try again.');
+        return;
       }
 
       // Restart timer from 1:05 and show unmistakable confirmation state
