@@ -1,5 +1,5 @@
 // TREND lightweight PWA Service Worker (network-first + Web Push)
-const CACHE_NAME = 'trend-pwa-v4';
+const CACHE_NAME = 'trend-pwa-v5';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -59,6 +59,6 @@ self.addEventListener('fetch', (event) => {
 
   // Network-first so users always get the latest deployment immediately
   event.respondWith(
-    fetch(req).catch(() => caches.match(req))
+    fetch(req, req.mode === 'navigate' ? { cache: 'no-cache' } : undefined).catch(() => caches.match(req))
   );
 });
