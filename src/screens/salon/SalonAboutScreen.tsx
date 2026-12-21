@@ -236,7 +236,6 @@ export const SalonAboutScreen = () => {
         : [];
     return list.map((label) => ({
       label,
-      width: Math.max(145, Math.min(200, label.length * 10 + 64)),
       icon: getAmenityIcon(label),
     }));
   }, [liveBusiness?.amenities]);
@@ -497,8 +496,8 @@ export const SalonAboutScreen = () => {
             contentContainerStyle={styles.amenitiesScroll}
           >
             {AMENITIES.map((am, idx) => (
-              <View key={idx} style={[styles.amenityCard, { width: am.width }]}>
-                <Text style={styles.amenityText}>{am.label}</Text>
+              <View key={idx} style={styles.amenityCard}>
+                <Text style={styles.amenityText} numberOfLines={1}>{am.label}</Text>
                 {am.icon}
               </View>
             ))}
@@ -863,10 +862,9 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   profileCardTop: {
-    height: 146,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 16,
   },
   profileFrame: {
     width: 104,
@@ -909,9 +907,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(235, 235, 245, 0.96)',
   },
   contentInformation: {
-    width: 166,
-    height: 146,
-    gap: 8,
+    flex: 1,
+    gap: 6,
     justifyContent: 'center',
   },
   salonNameText: {
@@ -960,12 +957,12 @@ const styles = StyleSheet.create({
     color: 'rgba(0, 8, 20, 0.96)',
   },
 
-  // ── 2. Amenities Scroll (Figma: height 72px, radius 24px, gap 16px) ──
+  // ── 2. Amenities Scroll (clean single-line chips) ──
   amenitiesScroll: {
-    gap: 16,
+    gap: 12,
   },
   amenityCard: {
-    height: 72,
+    height: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -980,23 +977,24 @@ const styles = StyleSheet.create({
   amenityText: {
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
     fontWeight: '400',
-    fontSize: 16,
-    lineHeight: 24,
-    letterSpacing: 0.4,
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.3,
     color: 'rgba(0, 8, 20, 0.96)',
   },
 
-  // ── 3. Trust Stats List (Figma: Frame 1000006340, width 278px, gap 8px, each row 40px) ──
+  // ── 3. Trust Stats List (flush left with card & Portfolio) ──
   trustStatsSection: {
-    width: 278,
+    width: '100%',
     gap: 8,
   },
   statRow: {
-    height: 40,
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
-    padding: 8,
+    gap: 12,
+    paddingVertical: 6,
+    paddingHorizontal: 0,
   },
   statText: {
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',

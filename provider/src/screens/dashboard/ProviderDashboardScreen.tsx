@@ -499,6 +499,7 @@ export const ProviderDashboardScreen: React.FC = () => {
   const {
     ownerProfile,
     payoutMethod,
+    setPayoutMethod,
     showDashboardOverlayAfterPayout,
     setShowDashboardOverlayAfterPayout,
     showDashboardOverlayAfterReport,
@@ -509,6 +510,45 @@ export const ProviderDashboardScreen: React.FC = () => {
   const { ownerName: profileOwnerName } = useProviderProfile();
   const unreadMessagesCount = useUnreadMessagesCount();
   const [isPayoutTermsOpen, setIsPayoutTermsOpen] = useState(false);
+  const [hasBackendPayout, setHasBackendPayout] = useState(false);
+
+  // Hydrate saved payout wallet from backend so re-login never loses payout status
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        try {
+          const res = await trendApi.business.getMe();
+          if (!active || !res.ok || !res.data) return;
+          const bz: any = res.data;
+          const acctNum = String(
+            bz.payout_account_number || bz.bank_account_number || bz.account_number || bz.payout?.account_number || ''
+          ).trim();
+          const bankName = String(
+            bz.payout_bank_name || bz.bank_name || bz.payout?.bank_name || ''
+          ).trim();
+          const acctName = String(
+            bz.payout_account_name || bz.bank_account_name || bz.account_name || bz.payout?.account_name || ''
+          ).trim();
+          if (acctNum && bankName) {
+            setHasBackendPayout(true);
+            if (!payoutMethod) {
+              setPayoutMethod({
+                bankName,
+                bankId: bankName.toLowerCase().replace(/\s+/g, '-'),
+                accountNumber: acctNum,
+                accountName: acctName || bz.name || 'Account Holder',
+                verified: true,
+              });
+            }
+          }
+        } catch {}
+      })();
+      return () => {
+        active = false;
+      };
+    }, [payoutMethod, setPayoutMethod])
+  );
 
   const resolvedOwnerName =
     (ownerProfile?.fullName && ownerProfile.fullName.trim().length > 0)
@@ -647,7 +687,7 @@ export const ProviderDashboardScreen: React.FC = () => {
 
   const handleAddServicePress = () => {
     if (isNavigatingRef.current) return;
-    if (!payoutMethod) {
+    if (!payoutMethod && !hasBackendPayout && services.length === 0) {
       triggerConnectPrompt();
       return;
     }
