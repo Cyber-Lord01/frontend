@@ -14,7 +14,7 @@ export function buildLiveMapHtml(channel: string): string {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<link rel="preconnect" href="https://tile.openstreetmap.org" />
+<link rel="preconnect" href="https://a.basemaps.cartocdn.com" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" />
 <style>
@@ -58,11 +58,12 @@ export function buildLiveMapHtml(channel: string): string {
   if (!window.L) { post({ type: 'error', reason: 'leaflet' }); return; }
 
   var DEFAULT_CENTER = [9.0765, 7.3986]; // Abuja
-  var map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25, tap: true }).setView(DEFAULT_CENTER, 12);
+  var map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25, tap: true }).setView(DEFAULT_CENTER, 13.5);
   map.attributionControl.setPrefix(false);
-  var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, crossOrigin: true,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+  var tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd',
+    maxZoom: 20, crossOrigin: true,
+    attribution: '&copy; OpenStreetMap &copy; CARTO'
   }).addTo(map);
   var tileOk = false, tileErrors = 0;
   tiles.on('tileload', function () { tileOk = true; });
@@ -89,11 +90,36 @@ export function buildLiveMapHtml(channel: string): string {
     var pts = [];
     state.pins.forEach(function (p) { if (valid(p)) pts.push([p.lat, p.lng]); });
     if (valid(state.user)) pts.push([state.user.lat, state.user.lng]);
-    if (routeBounds) { pts.push(routeBounds.getNorthEast()); pts.push(routeBounds.getSouthWest()); }
-    if (pts.length === 0) return;
-    if (pts.length === 1) { map.setView(visibleCenter(L.latLng(pts[0]), 15), 15, { animate: !!animate }); return; }
+    if (routeBounds) {
+      pts.push(routeBounds.getNorthEast());
+      pts.push(routeBounds.getSouthWest());
+      var rOpts = pad(); rOpts.animate = !!animate;
+      map.fitBounds(L.latLngBounds(pts), rOpts);
+      return;
+    }
+    if (pts.length === 0) {
+      map.setView(visibleCenter(L.latLng(DEFAULT_CENTER), 13.5), 13.5, { animate: !!animate });
+      return;
+    }
+    if (pts.length === 1) {
+      map.setView(visibleCenter(L.latLng(pts[0]), 14), 14, { animate: !!animate });
+      return;
+    }
+    var bounds = L.latLngBounds(pts);
+    var latSpan = Math.abs(bounds.getNorth() - bounds.getSouth());
+    var lngSpan = Math.abs(bounds.getEast() - bounds.getWest());
+    // Never zoom out to country/continent level when salons span multiple cities;
+    // stay zoomed into the user's neighborhood (or first salon's neighborhood) like Airbnb.
+    if (latSpan > 0.25 || lngSpan > 0.25) {
+      var focus = valid(state.user) ? L.latLng(state.user.lat, state.user.lng) : L.latLng(pts[0]);
+      map.setView(visibleCenter(focus, 13.5), 13.5, { animate: !!animate });
+      return;
+    }
     var opts = pad(); opts.animate = !!animate;
-    map.fitBounds(L.latLngBounds(pts), opts);
+    map.fitBounds(bounds, opts);
+    if (map.getZoom() < 13) {
+      map.setView(visibleCenter(bounds.getCenter(), 13.5), 13.5, { animate: !!animate });
+    }
   }
 
   var pinClickedAt = 0;

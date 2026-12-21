@@ -782,21 +782,17 @@ export default function ExploreScreen() {
         }}
       />
 
-      {/* ─── Map Search Bar & Filter Header (Search + Filter slide up on scroll, leaving Suggested Filters pinned) ─── */}
-      <Animated.View
+      {/* ─── Map Search Bar & Filter Header (Always visible: Search + Filter + Suggested Filters) ─── */}
+      <View
         style={[
           styles.headerContainer,
           {
             paddingTop: Math.max(insets.top, 14) + 6,
-            transform: [{ translateY: headerTranslateY }],
           },
         ]}
       >
         {/* Search Bar & Independent Filter Button Row */}
-        <Animated.View
-          pointerEvents={isHeaderCollapsed ? 'none' : 'auto'}
-          style={[styles.searchRow, { opacity: searchRowOpacity }]}
-        >
+        <View style={styles.searchRow}>
           {/* Search Bar (flex-expanded) */}
           <TouchableOpacity
             style={styles.searchBar}
@@ -830,7 +826,7 @@ export default function ExploreScreen() {
               </View>
             )}
           </TouchableOpacity>
-        </Animated.View>
+        </View>
 
         {/* Filter Option Horizontal Scroll (height: 40px) */}
         <ScrollView
@@ -906,7 +902,7 @@ export default function ExploreScreen() {
             onPress={() => handleAmenityFilter('Wheel Chair Accessible')}
           />
         </ScrollView>
-      </Animated.View>
+      </View>
 
       {/* ─── Bottom Sheet / Hover Cards (GPU-accelerated translateY for smooth 60fps drag) ── */}
       <Animated.View
