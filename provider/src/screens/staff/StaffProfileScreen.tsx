@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { DefaultAvatarPlaceholder } from '../../components/ui/DefaultAvatarPlaceholder';
 import {
   View,
   Text,
@@ -283,11 +284,7 @@ export function StaffProfileScreen() {
                     resizeMode="cover"
                   />
                 ) : (
-                  <View style={styles.avatarPlaceholder}>
-                    <Text style={styles.avatarPlaceholderText}>
-                      {fullName ? fullName.charAt(0).toUpperCase() : 'S'}
-                    </Text>
-                  </View>
+                  <DefaultAvatarPlaceholder style={styles.avatarImage} />
                 )}
               </View>
 

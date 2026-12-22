@@ -14,7 +14,7 @@ export function buildLiveMapHtml(channel: string): string {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<link rel="preconnect" href="https://a.basemaps.cartocdn.com" />
+<link rel="preconnect" href="https://tile.openstreetmap.org" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" />
 <style>
@@ -60,10 +60,10 @@ export function buildLiveMapHtml(channel: string): string {
   var DEFAULT_CENTER = [9.0765, 7.3986]; // Abuja
   var map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25, tap: true }).setView(DEFAULT_CENTER, 13.5);
   map.attributionControl.setPrefix(false);
-  var tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd',
-    maxZoom: 20, crossOrigin: true,
-    attribution: '&copy; OpenStreetMap &copy; CARTO'
+  var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    crossOrigin: true,
+    attribution: '&copy; OpenStreetMap contributors'
   }).addTo(map);
   var tileOk = false, tileErrors = 0;
   tiles.on('tileload', function () { tileOk = true; });

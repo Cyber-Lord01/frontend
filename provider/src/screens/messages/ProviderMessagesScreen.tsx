@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { DefaultAvatarPlaceholder } from '../../components/ui/DefaultAvatarPlaceholder';
 import {
   View,
   Text,
@@ -395,11 +396,7 @@ export function ProviderMessagesScreen() {
                     {avatarSource ? (
                       <Image source={avatarSource} style={styles.avatarImage} />
                     ) : (
-                      <View style={[styles.avatarImage, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '600' }}>
-                          {(displayName || 'C').trim().charAt(0).toUpperCase()}
-                        </Text>
-                      </View>
+                      <DefaultAvatarPlaceholder style={styles.avatarImage} />
                     )}
 
                     {/* Content and Meta */}

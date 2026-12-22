@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { DefaultAvatarPlaceholder } from '../../components/ui/DefaultAvatarPlaceholder';
 import {
   View,
   Text,
@@ -412,12 +413,7 @@ export const StaffDetailScreen: React.FC = () => {
                       resizeMode="cover"
                     />
                   ) : (
-                    // TODO (Asset): Replace with exported staff headshot asset
-                    <View style={styles.avatarPlaceholder}>
-                      <Text style={styles.avatarPlaceholderInitial}>
-                        {staffMember.name.charAt(0).toUpperCase()}
-                      </Text>
-                    </View>
+                    <DefaultAvatarPlaceholder style={styles.avatarPlaceholder} />
                   )}
                 </View>
 

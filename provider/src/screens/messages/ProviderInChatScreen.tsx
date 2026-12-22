@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
+import { DefaultAvatarPlaceholder } from '../../components/ui/DefaultAvatarPlaceholder';
 import { useSafeRouter, useSingleFlight } from '../../utils/safeNavigation';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
@@ -363,11 +364,7 @@ export function ProviderInChatScreen() {
                 resizeMode="cover"
               />
             ) : (
-              <View style={[styles.avatarImage, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
-                <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '600' }}>
-                  {(conversation.name || 'C').trim().charAt(0).toUpperCase()}
-                </Text>
-              </View>
+              <DefaultAvatarPlaceholder style={styles.avatarImage} />
             )}
 
             {/* Name & Role/Status Text Block */}

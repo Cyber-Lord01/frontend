@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { DefaultAvatarPlaceholder } from '../../components/ui/DefaultAvatarPlaceholder';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import { StatusBar } from 'expo-status-bar';
@@ -982,20 +983,7 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
                       resizeMode="cover"
                     />
                   ) : (
-                    <View
-                      style={[
-                        styles.avatarImage,
-                        {
-                          backgroundColor: '#000814',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        },
-                      ]}
-                    >
-                      <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '600' }}>
-                        {(clientName || 'C').trim().charAt(0).toUpperCase()}
-                      </Text>
-                    </View>
+                    <DefaultAvatarPlaceholder style={styles.avatarImage} />
                   )}
                 </View>
               </View>
