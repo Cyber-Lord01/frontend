@@ -493,6 +493,9 @@ export const BusinessPhotosScreen: React.FC = () => {
               );
             }
           } else {
+            if (up.error) {
+              setErrors((prev) => ({ ...prev, photos: up.error }));
+            }
             setSlotStatuses((prev) => {
               const next = [...prev];
               next[slotIdx] = 'idle';
@@ -522,6 +525,18 @@ export const BusinessPhotosScreen: React.FC = () => {
   };
 
   const applyPickedPhoto = (slotIdx: number, selectedUri: string) => {
+    const isDuplicate = photosRef.current.some(
+      (existing, idx) => idx !== slotIdx && existing === selectedUri
+    );
+    if (isDuplicate) {
+      triggerLightHaptic();
+      setErrors((prev) => ({
+        ...prev,
+        photos: 'Please upload different photos of your salon (duplicate photos are not allowed).',
+      }));
+      return;
+    }
+
     const updated = [...photosRef.current];
     updated[slotIdx] = selectedUri;
     photosRef.current = updated;
@@ -752,6 +767,7 @@ export const BusinessPhotosScreen: React.FC = () => {
 
         // Any photo already uploaded to Cloudinary skips re-uploading; retry any still-local photo
         const uploadedSalonPhotos: string[] = [];
+        let lastUploadError: string | undefined;
         for (let i = 0; i < filledPhotos.length; i++) {
           const uri = filledPhotos[i];
           if (/^https?:\/\//i.test(uri)) {
@@ -759,8 +775,24 @@ export const BusinessPhotosScreen: React.FC = () => {
           } else {
             const up = await uploadMediaWithRetry(uri, `salon_${i + 1}.jpg`, 'salon_photo');
             const url = up.data?.url || up.data?.secure_url;
-            if (up.ok && url) uploadedSalonPhotos.push(url);
+            if (up.ok && url) {
+              uploadedSalonPhotos.push(url);
+            } else if (up.error) {
+              lastUploadError = up.error;
+            }
           }
+        }
+
+        if (uploadedSalonPhotos.length < MIN_SALON_PHOTOS) {
+          triggerLightHaptic();
+          setErrors((prev) => ({
+            ...prev,
+            photos:
+              lastUploadError ||
+              `At least ${MIN_SALON_PHOTOS} salon photos must finish uploading before continuing (${uploadedSalonPhotos.length} uploaded). Please retry.`,
+          }));
+          scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+          return;
         }
 
         const bizPayload = {
@@ -847,7 +879,7 @@ export const BusinessPhotosScreen: React.FC = () => {
           <View style={styles.titleSection}>
             <Text style={styles.screenTitle}>Upload photos of Salon</Text>
             <Text style={styles.screenSubtitle}>
-              Upload photos of your salon’s interior and exterior. You can add more photos anytime after creating your account.
+              Upload at least 3 real photos of your salon’s interior or storefront (no memes or personal selfies). You’ll add your services and style photos next.
             </Text>
           </View>
 
@@ -871,7 +903,7 @@ export const BusinessPhotosScreen: React.FC = () => {
                   ]}
                   numberOfLines={1}
                 >
-                  Minimum 3 Photos
+                  Minimum 3 Salon Photos
                 </Text>
               </View>
               <View
@@ -902,7 +934,7 @@ export const BusinessPhotosScreen: React.FC = () => {
                 errors.photos ? styles.warningBodyError : null,
               ]}
             >
-              Upload at least 3 photos of your salon’s interior and exterior to continue. Adding photos helps clients discover your salon on trend.
+              Upload at least 3 real photos of your salon space to continue. After signup, add at least 1 service so customers can discover and book your salon on TREND.
             </Text>
           </View>
 
