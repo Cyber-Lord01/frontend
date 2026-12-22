@@ -177,11 +177,14 @@ export async function hydrateProviderBookingsFromApi(force = false): Promise<voi
       };
 
       if (status === 'in_progress' || status === 'ongoing') {
+        const rawStarted = b.started_at || b.updated_at || b.created_at;
+        const parsedStarted = rawStarted ? new Date(rawStarted).getTime() : NaN;
         ongoing.push({
           ...baseFields,
           status: 'in-progress',
           statusText: 'Appointment In-Progress',
-          elapsedTime: formatElapsedFromTimestamp(b.started_at || b.updated_at || b.created_at),
+          elapsedTime: formatElapsedFromTimestamp(rawStarted),
+          startedAt: Number.isFinite(parsedStarted) ? parsedStarted : undefined,
           appointmentDate: displayDate,
           appointmentTime: displayTime,
           note: b.notes || '',
@@ -468,6 +471,7 @@ export interface OngoingAppointmentItem {
   appointmentType: 'in-person' | 'home-service';
   bookedPackage: 'basic' | 'premium' | 'exclusive';
   elapsedTime: string;
+  startedAt?: number;
   appointmentDate?: string;
   appointmentTime?: string;
   note?: string;
@@ -512,29 +516,31 @@ export const ongoingAppointmentStore = {
   },
 
   addOngoingAppointment: (item: Partial<OngoingAppointmentItem>) => {
+    const startedMs = item.startedAt || Date.now();
     const newItem: OngoingAppointmentItem = {
       id: item.id || `ongoing-${Date.now()}`,
-      title: item.title || 'Men Brade',
+      title: item.title || 'Service',
       duration: item.duration || '1hr',
-      rating: String(item.rating || '3.6'),
-      price: item.price || '₦14,200',
-      numericPrice: item.numericPrice || 14200,
+      rating: String(item.rating || 'New'),
+      price: item.price || '₦0',
+      numericPrice: item.numericPrice ?? 0,
       image: item.image || null,
       status: 'in-progress',
       statusText: 'Appointment In-Progress',
       clientName: item.clientName || 'Client',
-      clientStatus: item.clientStatus || 'Returning Client',
-      gender: item.gender || 'Male',
-      membership: item.membership || 'Joined 5 days ago',
+      clientStatus: item.clientStatus || 'TREND Client',
+      gender: item.gender || 'Client',
+      membership: item.membership || 'TREND Client',
       staffId: item.staffId,
       specialist: item.specialist || 'Specialist',
-      specialistRole: item.specialistRole || 'Hair Stylist',
+      specialistRole: item.specialistRole || 'Specialist',
       staff: item.staff || 'Specialist',
       customerType: item.customerType || 'verified',
       paymentMethod: item.paymentMethod || 'transfer',
       appointmentType: item.appointmentType || 'in-person',
       bookedPackage: item.bookedPackage || 'basic',
       elapsedTime: item.elapsedTime || '0:00:00',
+      startedAt: startedMs,
       appointmentDate: item.appointmentDate || 'Today',
       appointmentTime: item.appointmentTime || 'Now',
       note: item.note || '',
@@ -544,6 +550,52 @@ export const ongoingAppointmentStore = {
     getAuthToken('business')
       .then((token) => (token ? trendApi.bookings.start(newItem.id, 'business') : null))
       .catch(() => {});
+  },
+
+  completeOngoingAppointment: async (id: string): Promise<boolean> => {
+    const target = ongoingAppointmentsState.find((item) => item.id === id);
+    ongoingAppointmentsState = ongoingAppointmentsState.filter((item) => item.id !== id);
+    notifyOngoing();
+    if (target) {
+      const completedItem: CompletedAppointmentItem = {
+        id: target.id,
+        title: target.title,
+        serviceTitle: target.title,
+        duration: target.duration,
+        rating: target.rating,
+        price: target.price,
+        image: target.image,
+        completedDate: formatBookingFullDate(new Date().toISOString()),
+        time: target.appointmentTime || 'Now',
+        clientName: target.clientName || 'Client',
+        clientStatus: target.clientStatus || 'TREND Client',
+        gender: target.gender || 'Client',
+        membership: target.membership || 'TREND Client',
+        specialist: target.specialist || target.staff || 'Specialist',
+        specialistRole: target.specialistRole || 'Specialist',
+        type: target.appointmentType === 'home-service' ? 'Home Service' : 'In-Person',
+        paymentType: target.paymentMethod === 'cash' ? 'Cash Payment' : 'Inter - Bank Transfer',
+        appointmentCost: target.price,
+        ticketNumber: `#${target.id.slice(-6).toUpperCase()}`,
+        packagePrice: '₦0',
+        total: target.price,
+      };
+      completedAppointmentsState = [
+        completedItem,
+        ...completedAppointmentsState.filter((c) => c.id !== completedItem.id),
+      ];
+      notifyCompleted();
+    }
+    try {
+      const token = await getAuthToken('business');
+      if (token) {
+        const res = await trendApi.bookings.complete(id, 'business');
+        return res.ok;
+      }
+    } catch {
+      // Offline fallback
+    }
+    return true;
   },
 };
 

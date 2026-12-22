@@ -1,12 +1,47 @@
 import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
 import { StaffAppointment, StaffAppointmentStatus } from '../types/staffAppointments';
-import { generateSampleAppointments } from '../constants/staffAppointments.config';
 import { loadFromStorage, saveToStorage, STORAGE_KEYS } from '../utils/providerStorage';
 import { trendApi, getAuthToken, extractArray } from '../api/trendApi';
 import { useStaffLoginStore } from './StaffLoginContext';
 import { useSilentSync } from '../../../src/hooks/useSilentSync';
 
 const DEFAULT_SERVICE_IMAGE: any = null;
+
+function parseScheduledStartMs(dateStr?: string, timeStr?: string): number {
+  if (dateStr && timeStr) {
+    const combined = Date.parse(`${dateStr} ${timeStr}`);
+    if (Number.isFinite(combined)) return combined;
+    const isoMatch = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const timeMatch = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})\s*(am|pm)?$/i);
+    if (isoMatch && timeMatch) {
+      let hr = parseInt(timeMatch[1], 10);
+      const min = parseInt(timeMatch[2], 10);
+      const mer = timeMatch[3]?.toLowerCase();
+      if (mer === 'pm' && hr < 12) hr += 12;
+      if (mer === 'am' && hr === 12) hr = 0;
+      const dt = new Date(
+        parseInt(isoMatch[1], 10),
+        parseInt(isoMatch[2], 10) - 1,
+        parseInt(isoMatch[3], 10),
+        hr,
+        min,
+        0
+      );
+      if (Number.isFinite(dt.getTime())) return dt.getTime();
+    }
+  }
+  const fallbackDate = dateStr ? Date.parse(dateStr) : NaN;
+  return Number.isFinite(fallbackDate) ? fallbackDate : Date.now();
+}
+
+function parseTimestampMs(raw?: string | number | null): number | undefined {
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+  if (typeof raw === 'string' && raw.trim().length > 0) {
+    const parsed = Date.parse(raw);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
+}
 
 function mapBackendStatus(raw: string): StaffAppointmentStatus {
   const s = String(raw || '').toLowerCase();
@@ -48,6 +83,12 @@ function mapBackendStaffBooking(row: any): StaffAppointment {
     .replace(/\s*\[cancelled:[^\]]*\]/gi, '')
     .trim();
 
+  const rawDate = row.date || 'Today';
+  const rawTime = row.start_time || row.start || '9:00am';
+  const parsedStartedAt = parseTimestampMs(row.started_at || row.updated_at || row.created_at);
+  const parsedCompletedAt = parseTimestampMs(row.completed_at || row.updated_at);
+  const parsedCancelledAt = parseTimestampMs(row.cancelled_at || row.updated_at);
+
   return {
     id: String(row.id),
     client: {
@@ -64,23 +105,23 @@ function mapBackendStaffBooking(row: any): StaffAppointment {
       image: serviceImg,
       price: Number(row.price || 0),
       duration: durationLabel,
-      rating: 5.0,
+      rating: Number(row.rating || row.service_rating || 0),
     },
     specialist: {
       name: row.staff_name || 'Specialist',
       role: row.staff_title || 'Specialist',
       photo: staffPhoto,
-      rating: 5.0,
+      rating: Number(row.staff_rating || row.rating || 0),
     },
-    date: row.date || 'Today',
-    time: row.start_time || row.start || '9:00am',
+    date: rawDate,
+    time: rawTime,
     type: row.appointment_type === 'home_service' ? 'Home Service' : 'In-Person',
     note: cleanNote,
     status,
-    startTime: Date.now() + 30 * 60 * 1000,
-    startedAt: status === 'in-progress' ? Date.now() : undefined,
-    completionTime: status === 'completed' ? Date.now() : undefined,
-    cancellationTime: status === 'cancelled' ? Date.now() : undefined,
+    startTime: parseScheduledStartMs(row.date, row.start_time || row.start),
+    startedAt: status === 'in-progress' ? parsedStartedAt : undefined,
+    completionTime: status === 'completed' ? parsedCompletedAt : undefined,
+    cancellationTime: status === 'cancelled' ? parsedCancelledAt : undefined,
   };
 }
 
@@ -118,14 +159,8 @@ export const StaffAppointmentsProvider: React.FC<{ children: React.ReactNode }> 
           return;
         }
       }
-      // Unauthenticated preview fallback
       const saved = await loadFromStorage<StaffAppointment[] | null>(STORAGE_KEYS.STAFF_APPOINTMENTS, null);
-      if (saved && saved.length > 0) {
-        setAppointments(saved);
-      } else {
-        const sample = generateSampleAppointments();
-        setAppointments(sample);
-      }
+      setAppointments(saved && saved.length > 0 ? saved : []);
     } catch {
       const saved = await loadFromStorage<StaffAppointment[] | null>(STORAGE_KEYS.STAFF_APPOINTMENTS, null);
       if (saved) setAppointments(saved);

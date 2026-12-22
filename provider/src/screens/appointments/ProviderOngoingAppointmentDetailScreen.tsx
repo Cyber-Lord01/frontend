@@ -19,7 +19,7 @@ import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { OngoingServiceIndicator } from '../../components/OngoingServiceIndicator';
-import { ongoingAppointmentStore } from '../../store/appointmentStore';
+import { ongoingAppointmentStore, formatElapsedFromTimestamp } from '../../store/appointmentStore';
 import { trendApi } from '../../api/trendApi';
 
 // ── Master Typography Constants ──────────────────────────────────────────────
@@ -520,9 +520,12 @@ export function ProviderOngoingAppointmentDetailScreen() {
     DEFAULT_ONGOING_DETAIL.appointmentInfo.type;
 
   const initialElapsedTime =
+    (liveBooking?.started_at || appointment?.startedAt
+      ? formatElapsedFromTimestamp(liveBooking?.started_at || appointment?.startedAt)
+      : undefined) ||
     params.elapsedTime ||
     appointment?.elapsedTime ||
-    '1:25:30';
+    '0:00:00';
 
   const [noteText, setNoteText] = useState(
     params.note || appointment?.note || DEFAULT_ONGOING_DETAIL.note.text

@@ -215,8 +215,8 @@ export function StaffOngoingDetailScreen() {
     );
   }
 
-  // Calculate elapsed time from startedAt (counting upward)
-  const startedAt = appointment.startedAt || appointment.startTime || (now - 5130000);
+  // Calculate elapsed time from real startedAt (counting upward from 0:00:00 if not yet set)
+  const startedAt = appointment.startedAt || now;
   const elapsedSeconds = Math.max(0, Math.floor((now - startedAt) / 1000));
   const timerText = formatElapsedTime(elapsedSeconds);
 

@@ -95,6 +95,10 @@ function mapRemoteBooking(row: any): Appointment {
     serviceId: row.service_id ? String(row.service_id) : undefined,
     salonId: row.business_id ? String(row.business_id) : undefined,
     createdAt: row.created_at ? Date.parse(row.created_at) || Date.now() : Date.now(),
+    startedAt:
+      mappedStatus === 'ongoing'
+        ? Date.parse(row.started_at || row.updated_at || '') || Date.now()
+        : undefined,
     completedAt:
       mappedStatus === 'completed'
         ? !Number.isNaN(parsedCompletedAt)
@@ -161,6 +165,7 @@ export interface Appointment {
   paymentOption?: string;
   paymentDetails?: BookingPaymentDetails;
   createdAt: number;
+  startedAt?: number;
   completedAt?: number;
   cancelledAt?: number;
   cancelReason?: string;
@@ -536,13 +541,18 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return {
             ...apt,
             status,
+            startedAt: status === 'ongoing' ? apt.startedAt || Date.now() : apt.startedAt,
             completedAt: status === 'completed' ? Date.now() : apt.completedAt,
           };
         }
         return apt;
       });
       await persistAppointments(updated);
-      if (status === 'completed') {
+      if (status === 'ongoing') {
+        getAuthToken()
+          .then((token) => (token ? trendApi.bookings.start(id) : null))
+          .catch(() => {});
+      } else if (status === 'completed') {
         getAuthToken()
           .then((token) => (token ? trendApi.bookings.approve(id) : null))
           .catch(() => {});

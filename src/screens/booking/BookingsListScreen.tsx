@@ -122,8 +122,8 @@ export const BookingsListScreen = () => {
         category: a.serviceName || 'Hair Styling',
         name: a.styleName || a.serviceName,
         price: `₦${a.totalPrice.toLocaleString()}`,
-        duration: '30min',
-        rating: '5.0',
+        duration: a.duration || '30min',
+        rating: a.rating || 'New',
         status: 'Completed' as const,
         image: a.serviceImage || (a.salonImage ? { uri: a.salonImage } : null),
       }));
