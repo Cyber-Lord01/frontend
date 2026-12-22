@@ -1,4 +1,5 @@
 import React, { useCallback } from 'react';
+import { DefaultAvatarPlaceholder } from '../../components/ui/DefaultAvatarPlaceholder';
 import {
   View,
   Text,
@@ -438,20 +439,7 @@ export function ProviderProfileScreen() {
                   resizeMode="cover"
                 />
               ) : (
-                <View
-                  style={[
-                    styles.avatarImage,
-                    {
-                      backgroundColor: '#000814',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    },
-                  ]}
-                >
-                  <Text style={{ color: '#FFFFFF', fontSize: 36, fontWeight: '600' }}>
-                    {(ownerName || 'B').trim().charAt(0).toUpperCase()}
-                  </Text>
-                </View>
+                <DefaultAvatarPlaceholder style={styles.avatarImage} />
               )}
             </View>
 

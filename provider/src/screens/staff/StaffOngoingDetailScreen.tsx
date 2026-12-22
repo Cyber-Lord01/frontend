@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { DefaultAvatarPlaceholder } from '../../components/ui/DefaultAvatarPlaceholder';
 import {
   View,
   Text,
@@ -318,11 +319,7 @@ export function StaffOngoingDetailScreen() {
                   resizeMode="cover"
                 />
               ) : (
-                <View style={[styles.clientAvatarImage, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '600' }}>
-                    {(appointment.client.name || 'C').trim().charAt(0).toUpperCase()}
-                  </Text>
-                </View>
+                <DefaultAvatarPlaceholder style={styles.clientAvatarImage} />
               )}
             </View>
 
@@ -427,11 +424,7 @@ export function StaffOngoingDetailScreen() {
                     resizeMode="cover"
                   />
                 ) : (
-                  <View style={[styles.specialistAvatarImage, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
-                      {(appointment.specialist.name || 'S').trim().charAt(0).toUpperCase()}
-                    </Text>
-                  </View>
+                  <DefaultAvatarPlaceholder style={styles.specialistAvatarImage} />
                 )}
 
                 <View style={styles.specialistInfoCol}>

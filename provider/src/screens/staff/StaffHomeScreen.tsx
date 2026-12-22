@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { DefaultAvatarPlaceholder } from '../../components/ui/DefaultAvatarPlaceholder';
 import {
   View,
   Text,
@@ -298,20 +299,7 @@ function StaffHomeScreenContent() {
                 resizeMode="cover"
               />
             ) : (
-              <View
-                style={[
-                  styles.avatarImage,
-                  {
-                    backgroundColor: '#000814',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  },
-                ]}
-              >
-                <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
-                  {(data.businessName || 'S').trim().charAt(0).toUpperCase()}
-                </Text>
-              </View>
+              <DefaultAvatarPlaceholder style={styles.avatarImage} />
             )}
           </View>
         </View>

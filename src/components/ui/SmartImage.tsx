@@ -15,11 +15,12 @@ import {
   reportImageError,
   withRetryParam,
 } from '../../utils/imageUrl';
+import { DefaultAvatarPlaceholder } from './DefaultAvatarPlaceholder';
 
 export interface SmartImageProps extends Omit<ImageProps, 'source'> {
   source: any;
   fallbackSource?: ImageSourcePropType;
-  /** Optional initials (e.g. "A" or "JD") rendered cleanly when an avatar has no photo or fails. */
+  /** Optional initials (retained for backwards compatibility; unified silhouette is used by default). */
   fallbackInitials?: string;
   /** Optional custom fallback element when no valid image is available. */
   fallback?: React.ReactNode;
@@ -38,13 +39,12 @@ export interface SmartImageProps extends Omit<ImageProps, 'source'> {
 export const SmartImage: React.FC<SmartImageProps> = ({
   source,
   fallbackSource,
-  fallbackInitials,
   fallback,
   category = 'general',
   screen,
   maxRetries = 2,
   rejectBlob = false,
-  placeholderColor = '#F2F3F7',
+  placeholderColor = '#E4E6EB',
   style,
   onError,
   onLoad,
@@ -82,24 +82,12 @@ export const SmartImage: React.FC<SmartImageProps> = ({
     if (fallback) {
       return <>{fallback}</>;
     }
-    if (fallbackInitials) {
-      const flat = StyleSheet.flatten(style) as ViewStyle | undefined;
-      const dim = typeof flat?.width === 'number' ? flat.width : 40;
-      const fontSize = Math.max(12, Math.round(dim * 0.36));
-      return (
-        <View
-          style={[
-            styles.initialsFallback,
-            style as StyleProp<ViewStyle>,
-          ]}
-        >
-          <Text style={[styles.initialsText, { fontSize }]} numberOfLines={1}>
-            {fallbackInitials.trim().slice(0, 2).toUpperCase()}
-          </Text>
-        </View>
-      );
-    }
-    return <View style={[{ backgroundColor: placeholderColor }, style as StyleProp<ViewStyle>]} />;
+    return (
+      <DefaultAvatarPlaceholder
+        style={style as StyleProp<ViewStyle>}
+        backgroundColor={placeholderColor}
+      />
+    );
   }
 
   return (

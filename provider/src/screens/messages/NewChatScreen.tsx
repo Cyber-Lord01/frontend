@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
+import { DefaultAvatarPlaceholder } from '../../components/ui/DefaultAvatarPlaceholder';
 import {
   View,
   Text,
@@ -192,11 +193,7 @@ export function NewChatScreen() {
                   {avatarSource ? (
                     <Image source={avatarSource} style={styles.staffAvatar} />
                   ) : (
-                    <View style={[styles.staffAvatar, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
-                        {(member.name || 'S').trim().charAt(0).toUpperCase()}
-                      </Text>
-                    </View>
+                    <DefaultAvatarPlaceholder style={styles.staffAvatar} />
                   )}
 
                   <View style={styles.staffInfo}>
