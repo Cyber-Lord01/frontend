@@ -18,19 +18,20 @@ export function buildLiveMapHtml(channel: string): string {
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" />
 <style>
-  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #F2EFE9; }
+  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #F7F6F2; }
   body { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-  .leaflet-container { background: #F2EFE9; font-family: inherit; }
-  .leaflet-tile-pane { filter: saturate(0.82) contrast(0.96) brightness(1.03); }
+  .leaflet-container { background: #F7F6F2; font-family: inherit; }
+  .leaflet-tile-pane { filter: saturate(0.45) brightness(1.07) contrast(0.9); }
   .leaflet-control-attribution { font-size: 9px; line-height: 12px; background: rgba(255,255,255,0.75) !important; border-radius: 6px 0 0 0; }
   .tp { background: transparent; border: 0; }
-  .pin { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; cursor: pointer; white-space: nowrap; }
-  .pin .bub { padding: 3px 8px; background: rgba(255,255,255,0.96); border: 1px solid rgba(192,192,204,0.96); border-radius: 16px; box-shadow: 0 4px 10px rgba(133,139,148,0.18); font-size: 12px; line-height: 16px; letter-spacing: 0.4px; color: rgba(0,8,20,0.96); font-weight: 400; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
-  .pin .tri { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 5px solid rgba(255,255,255,0.96); margin-top: -1px; }
-  .pin.sel .bub, .pin.salon .bub { background: rgba(0,8,20,0.96); border-color: rgba(0,8,20,0.96); color: #FFFFFF; font-weight: 600; }
-  .pin.sel .tri, .pin.salon .tri { border-top-color: rgba(0,8,20,0.96); }
+  .pin { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; cursor: pointer; white-space: nowrap; }
+  .pin .bub { padding: 6px 12px; background: #FFFFFF; border: 1px solid rgba(0,8,20,0.08); border-radius: 999px; box-shadow: 0 3px 10px rgba(0,8,20,0.16), 0 1px 2px rgba(0,8,20,0.08); font-size: 13px; line-height: 16px; letter-spacing: 0.1px; color: rgba(0,8,20,0.96); font-weight: 600; max-width: 160px; overflow: hidden; text-overflow: ellipsis; transition: transform 0.12s ease; }
+  .pin .tri { display: none; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 5px solid rgba(255,255,255,0.96); margin-top: -1px; }
+  .pin.sel .bub, .pin.salon .bub { background: rgba(0,8,20,0.96); border-color: rgba(0,8,20,0.96); color: #FFFFFF; font-weight: 600; transform: scale(1.06); }
   .pin.sel { z-index: 10; }
-  .pin.salon .bub { font-weight: 500; padding: 5px 10px; }
+  .pin.salon { transform: translate(-50%, -100%); }
+  .pin.salon .tri { display: block; border-top-color: rgba(0,8,20,0.96); }
+  .pin.salon .bub { font-weight: 600; padding: 6px 12px; }
   .pin.salon .dot { width: 14px; height: 14px; border-radius: 7px; background: rgba(0,8,20,0.96); border: 3px solid #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,0.3); margin-top: 3px; }
   .you { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
   .you .lbl { width: 40px; height: 25px; border-radius: 8px; background: rgba(26,130,255,0.9); color: #FFFFFF; font-size: 11px; line-height: 25px; text-align: center; font-weight: 500; }
@@ -58,7 +59,7 @@ export function buildLiveMapHtml(channel: string): string {
   if (!window.L) { post({ type: 'error', reason: 'leaflet' }); return; }
 
   var DEFAULT_CENTER = [9.0765, 7.3986]; // Abuja
-  var map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25, tap: true }).setView(DEFAULT_CENTER, 13.5);
+  var map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25, minZoom: 11, maxZoom: 19, tap: true }).setView(DEFAULT_CENTER, 13.5);
   map.attributionControl.setPrefix(false);
   var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
