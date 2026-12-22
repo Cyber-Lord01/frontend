@@ -87,6 +87,16 @@ export const MOCK_SERVICES_MEN: Record<string, { id: string, name: string, image
 };
 
 export const MOCK_SERVICES_WOMEN: Record<string, { id: string, name: string, image: any }[]> = {
+  '1': [
+    { id: 'w1_0', name: 'Braids', image: require('../../../assets/images/services/women_braids.jpg') },
+    { id: 'w1_1', name: 'Twist & locs', image: require('../../../assets/images/services/women_twist_locs.jpg') },
+    { id: 'w1_2', name: 'Weaves, Wigs,\n& installation', image: require('../../../assets/images/services/women_weaves_wigs.jpg') },
+    { id: 'w1_3', name: 'Natural Hair\nStyle', image: require('../../../assets/images/services/women_natural_hair.jpg') },
+    { id: 'w1_4', name: 'Cut & Style', image: require('../../../assets/images/services/women_cut_style.jpg') },
+    { id: 'w1_5', name: 'Event &\nBridals', image: require('../../../assets/images/services/women_event_bridals.jpg') },
+    { id: 'w1_6', name: 'Hair\nTreatment', image: require('../../../assets/images/services/women_hair_treatment.jpg') },
+    { id: 'w1_7', name: 'Hair Colour', image: require('../../../assets/images/services/women_hair_colour.jpg') },
+  ],
   '2': [
     { id: 'w2_0', name: 'Hydra Facial', image: { uri: 'https://loremflickr.com/320/320/facial,woman?lock=0' } },
     { id: 'w2_1', name: 'MicroCurrent', image: { uri: 'https://loremflickr.com/320/320/facial,woman?lock=1' } },
