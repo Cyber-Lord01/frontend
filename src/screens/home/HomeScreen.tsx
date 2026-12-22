@@ -257,6 +257,7 @@ export const HomeScreen = () => {
   const isProgrammaticScrollRef = useRef(false);
   const [bannerWidth, setBannerWidth] = useState(screenWidth);
   const effectiveBannerWidth = bannerWidth > 0 ? bannerWidth : screenWidth;
+  const heroHeight = 385 + (topInset > 16 ? topInset - 16 : 0);
   const activeSlide = DEAL_SLIDES[currentDealImageIndex] || HERO_DEAL;
 
   const statusBarOpacity = scrollY.interpolate({
@@ -540,9 +541,9 @@ export const HomeScreen = () => {
         bounces={true}
       >
         
-        {/* FULL TOP BACKGROUND AREA (450px tall as per Figma) */}
+        {/* FULL TOP BACKGROUND AREA */}
         <View
-          style={styles.topBackground}
+          style={[styles.topBackground, { height: heroHeight }]}
           onLayout={(e) => {
             const w = Math.round(e.nativeEvent.layout.width);
             if (w > 0 && Math.abs(w - bannerWidth) > 1) {
@@ -569,10 +570,18 @@ export const HomeScreen = () => {
             style={StyleSheet.absoluteFill}
           >
             {DEAL_SLIDES.map((slide, index) => (
-              <View key={slide.id || index} style={{ width: effectiveBannerWidth, height: 450, position: 'relative' }}>
+              <View
+                key={slide.id || index}
+                style={{
+                  width: effectiveBannerWidth,
+                  height: heroHeight,
+                  position: 'relative',
+                  overflow: 'hidden',
+                }}
+              >
                 <Image 
                   source={typeof slide.image === 'string' ? { uri: slide.image } : slide.image} 
-                  style={StyleSheet.absoluteFill}
+                  style={{ width: effectiveBannerWidth, height: heroHeight }}
                   resizeMode="cover"
                 />
               </View>
@@ -584,7 +593,7 @@ export const HomeScreen = () => {
 
           {/* STATIC DEAL CARD OVERLAY - Remains completely static in place while background images move */}
           <View 
-            style={[styles.weekendDealWrapper, { top: topInset + 144 }]} 
+            style={[styles.weekendDealWrapper, { top: topInset + 130 }]} 
             pointerEvents="box-none"
           >
             {/* Text Content aligned to the right */}
@@ -891,7 +900,7 @@ const styles = StyleSheet.create({
   // --- TOP BACKGROUND SECTION ---
   topBackground: {
     width: '100%',
-    height: 450,
+    height: 385,
     position: 'relative',
     overflow: 'hidden',
     backgroundColor: '#1E1E1E',
@@ -1024,7 +1033,7 @@ const styles = StyleSheet.create({
   weekendDealWrapper: {
     position: 'absolute',
     right: 16,
-    height: 190,
+    height: 176,
     zIndex: 2,
     flexDirection: 'row',
     alignItems: 'center',
