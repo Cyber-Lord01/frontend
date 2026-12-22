@@ -31,6 +31,7 @@ export const DefaultAvatarPlaceholder: React.FC<DefaultAvatarPlaceholderProps> =
         height="100%"
         viewBox="0 0 100 100"
         preserveAspectRatio="xMidYMax meet"
+        style={StyleSheet.absoluteFill}
       >
         <Circle cx="50" cy="36" r="18" fill={silhouetteColor} />
         <Path
@@ -44,6 +45,7 @@ export const DefaultAvatarPlaceholder: React.FC<DefaultAvatarPlaceholderProps> =
 
 const styles = StyleSheet.create({
   container: {
+    position: 'relative',
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'flex-end',
