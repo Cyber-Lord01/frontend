@@ -182,6 +182,15 @@ export function normalizeImageUrl(
     return `${origin}${raw.replace(/\s+/g, '%20')}`;
   }
 
+  // Same-origin bundled web assets (Expo Web Metro / static PNG/SVG/JPG icons)
+  if (
+    /^\/?(assets|_expo|static|images)\//i.test(raw) ||
+    /^\.\/(assets|_expo|static|images)\//i.test(raw) ||
+    (/^\/[^/]/.test(raw) && /\.(png|jpe?g|webp|gif|svg|avif)(\?.*)?$/i.test(raw))
+  ) {
+    return raw.replace(/\s+/g, '%20');
+  }
+
   return null;
 }
 
