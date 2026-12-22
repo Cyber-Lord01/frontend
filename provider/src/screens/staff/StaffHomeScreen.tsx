@@ -34,6 +34,7 @@ import { useStaffLoginStore } from '../../context/StaffLoginContext';
 import { useStaffMessages } from '../../context/StaffMessagesContext';
 import { useBottomInset } from '../../utils/bottomInset';
 import { useNativeBackExitGuard } from '../../utils/exitAppGuard';
+import { getAlertPermissionState, registerWebPushSubscription } from '../../utils/providerAlerts';
 
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
@@ -167,6 +168,9 @@ function StaffHomeScreenContent() {
   useFocusEffect(
     React.useCallback(() => {
       setIsScreenFocused(true);
+      if (Platform.OS === 'web' && getAlertPermissionState() === 'granted') {
+        registerWebPushSubscription('staff').catch(() => {});
+      }
       return () => {
         setIsScreenFocused(false);
       };
