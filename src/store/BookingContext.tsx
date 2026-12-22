@@ -1,10 +1,19 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bookingStore, BookingPaymentDetails } from '../utils/bookingStore';
-import { pendingTimerStore } from '../utils/pendingTimerStore';
 import { getServiceByIdOrName } from '../constants/serviceCatalog';
 import { useUserContext } from './UserContext';
 import { trendApi, getAuthToken, extractArray } from '../api/trendApi';
+
+function formatAppointmentType(raw?: string | null): string {
+  const normalized = (raw || '').trim().toLowerCase();
+  if (!normalized) return 'In-Person';
+  if (normalized.includes('home')) return 'Home Service';
+  if (normalized.includes('shop') || normalized.includes('person') || normalized.includes('salon')) {
+    return 'In-Person';
+  }
+  return raw!.trim();
+}
 
 function toBackendBookingDate(displayDate: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(displayDate)) return displayDate;
@@ -82,6 +91,7 @@ function mapRemoteBooking(row: any): Appointment {
     servicePackage: null,
     totalPrice: Number(row.total_price ?? row.total ?? row.price ?? 0),
     note: row.notes || '',
+    appointmentType: formatAppointmentType(row.appointment_type || row.booking_type),
     serviceId: row.service_id ? String(row.service_id) : undefined,
     salonId: row.business_id ? String(row.business_id) : undefined,
     createdAt: row.created_at ? Date.parse(row.created_at) || Date.now() : Date.now(),
@@ -146,6 +156,7 @@ export interface Appointment {
   servicePackage: BookingPackage | null;
   totalPrice: number;
   note: string;
+  appointmentType?: string;
   paymentMethod?: 'bank_transfer' | 'card' | 'cash';
   paymentOption?: string;
   paymentDetails?: BookingPaymentDetails;
@@ -270,30 +281,41 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
 
-  // Background check for pending appointments: auto-transition to approved when 180s elapse
+  // Silent background sync from backend while user has active bookings so real provider acceptance updates status
   useEffect(() => {
-    if (appointments.length === 0) return;
-    const checkPendingTimeouts = () => {
-      const now = Date.now();
-      let hasUpdates = false;
-      const updated = appointments.map((apt) => {
-        if (apt.status === 'pending') {
-          const startTime = pendingTimerStore.getStartTime(apt.id) || apt.createdAt;
-          if (startTime && now - startTime >= 180 * 1000) {
-            hasUpdates = true;
-            return { ...apt, status: 'approved' as AppointmentStatus };
-          }
-        }
-        return apt;
-      });
-      if (hasUpdates) {
-        persistAppointments(updated);
+    if (!profileData?.isLoggedIn) return;
+    const hasActive = appointments.some(
+      (apt) => apt.status === 'pending' || apt.status === 'approved' || apt.status === 'ongoing'
+    );
+    if (!hasActive) return;
+
+    let cancelled = false;
+    const syncFromBackend = async () => {
+      try {
+        const token = await getAuthToken();
+        if (!token || cancelled) return;
+        const res = await trendApi.bookings.list();
+        if (!res.ok || !res.data || cancelled) return;
+        const remoteRows = extractArray<any>(res.data, ['bookings', 'appointments']);
+        if (remoteRows.length === 0) return;
+        const mapped = remoteRows.map(mapRemoteBooking);
+        const remoteIds = new Set(mapped.map((m) => m.id));
+        setAppointments((prev) => {
+          const merged = [...mapped, ...prev.filter((l) => !remoteIds.has(l.id))];
+          AsyncStorage.setItem(APPOINTMENTS_STORAGE_KEY, JSON.stringify(merged)).catch(() => {});
+          return merged;
+        });
+      } catch {
+        // Silent background sync: ignore transient network errors
       }
     };
 
-    const interval = setInterval(checkPendingTimeouts, 2000);
-    return () => clearInterval(interval);
-  }, [appointments, persistAppointments]);
+    const interval = setInterval(syncFromBackend, 20000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [profileData?.isLoggedIn, appointments.length]);
 
   const updateDraft = useCallback((updates: Partial<BookingDraft>) => {
     setDraft((prev) => ({ ...prev, ...updates }));
@@ -494,6 +516,7 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       servicePackage,
       totalPrice: finalPrice,
       note: bookingStore.getSpecialistNote() || draft.note,
+      appointmentType: formatAppointmentType(bookingStore.getAppointmentType()),
       paymentMethod: effectivePaymentDetails.method,
       paymentOption: effectivePaymentDetails.methodTitle,
       paymentDetails: effectivePaymentDetails,

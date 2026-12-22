@@ -75,7 +75,7 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
   const { profileData } = useUserContext();
   const isGuest = !profileData?.isLoggedIn;
   const [isAuthModalVisible, setIsAuthModalVisible] = React.useState(false);
-  const { pendingCount, ongoingCount, completedCount, cancelledCount, activeAppointment } = useBookingContext();
+  const { appointments, pendingCount, ongoingCount, completedCount, cancelledCount, activeAppointment } = useBookingContext();
   const { favoritesCount } = useFavoritesContext();
   const { services: liveServices } = useLiveCatalog();
 
@@ -98,10 +98,16 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
   );
 
   const handleNavigateAppointments = () => {
-    if (pendingCount === 0) {
+    const bookedList = appointments.filter((a) => a.status === 'pending' || a.status === 'approved');
+    if (bookedList.length === 0) {
       safeRouter.push('/empty-booked-item' as any);
+    } else if (bookedList.length === 1) {
+      safeRouter.push({
+        pathname: '/appointment',
+        params: { id: bookedList[0].id },
+      } as any);
     } else {
-      safeRouter.push('/appointment' as any);
+      safeRouter.push('/booked-appointments' as any);
     }
   };
 

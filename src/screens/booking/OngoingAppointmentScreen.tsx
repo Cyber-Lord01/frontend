@@ -232,7 +232,7 @@ export const OngoingAppointmentScreen = () => {
   const price = (params.price as string) || (targetAppointment ? `₦${targetAppointment.totalPrice.toLocaleString()}` : `₦${(bookingStore.getFinalTotal() || 0).toLocaleString()}`);
   const duration = (params.duration as string) || targetAppointment?.duration || bookingStore.getDuration() || '';
   const rating = (params.rating as string) || targetAppointment?.rating || bookingStore.getRating() || 'New';
-  const appointmentType = (params.appointmentType as string) || (targetAppointment ? 'In-Person' : bookingStore.getAppointmentType() || 'In-Person');
+  const appointmentType = (params.appointmentType as string) || targetAppointment?.appointmentType || bookingStore.getAppointmentType() || 'In-Person';
   const ticketNumber = (params.ticketNumber as string) || targetAppointment?.ticketNumber || '';
   const bookedDate = (params.date as string) || (params.bookedDay as string) || targetAppointment?.date || bookingStore.getAppointmentDate() || '';
   const bookedTime = (params.time as string) || (params.bookedTime as string) || targetAppointment?.time || bookingStore.getAppointmentTime() || '';
