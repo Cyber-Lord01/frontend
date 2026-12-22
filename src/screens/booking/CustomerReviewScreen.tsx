@@ -25,6 +25,7 @@ import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 import { ConfettiBurst } from '../../components/ui/ConfettiBurst';
 import { trendApi, getAuthToken } from '../../api/trendApi';
 import { UploadProgressBar } from '../../components/ui/MotionPrimitives';
+import { useBookingContext } from '../../store/BookingContext';
 
 // ── Exact Figma Vector Icons ──
 
@@ -121,10 +122,65 @@ export const CustomerReviewScreen = () => {
   const insets = useSafeAreaInsets();
   const bottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, 56) : Math.max(insets.bottom, 16);
   const params = useLocalSearchParams();
+  const { appointments } = useBookingContext();
 
-  const salonName = (params.salonName as string) || 'TREND Salon';
-  const specialistName = (params.specialistName as string) || 'Business Owner';
-  const specialistRole = (params.specialistRole as string) || 'Specialist';
+  const paramBookingId = String(params.bookingId || params.appointmentId || params.id || '');
+  const matchedBooking = React.useMemo(() => {
+    if (paramBookingId) {
+      const found = appointments.find((a) => a.id === paramBookingId);
+      if (found) return found;
+    }
+    return appointments.find((a) => a.status === 'completed' || a.status === 'ongoing') || null;
+  }, [appointments, paramBookingId]);
+
+  const [remoteBooking, setRemoteBooking] = useState<any>(null);
+
+  useEffect(() => {
+    let active = true;
+    const idToFetch = paramBookingId || matchedBooking?.id;
+    if (!idToFetch) return;
+    getAuthToken()
+      .then((token) => (token ? trendApi.bookings.getById(idToFetch) : null))
+      .then((res) => {
+        if (active && res?.ok && res.data) {
+          setRemoteBooking(res.data.booking || res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [paramBookingId, matchedBooking?.id]);
+
+  const salonName =
+    (params.salonName as string) ||
+    remoteBooking?.business_name ||
+    matchedBooking?.salonName ||
+    'TREND Salon';
+  const specialistName =
+    (params.specialistName as string) ||
+    remoteBooking?.staff_name ||
+    remoteBooking?.staff?.name ||
+    matchedBooking?.specialist?.name ||
+    'Business Owner';
+  const specialistRole =
+    (params.specialistRole as string) ||
+    remoteBooking?.staff_title ||
+    remoteBooking?.staff?.title ||
+    matchedBooking?.specialist?.role ||
+    'Specialist';
+
+  const resolvedSpecialistImage =
+    (typeof params.specialistImage === 'string' && params.specialistImage.trim()
+      ? { uri: params.specialistImage.trim() }
+      : params.specialistImage) ||
+    (remoteBooking?.staff_image ? { uri: String(remoteBooking.staff_image) } : null) ||
+    (remoteBooking?.staff?.image ? { uri: String(remoteBooking.staff.image) } : null) ||
+    (matchedBooking?.specialist?.avatarUri ? { uri: matchedBooking.specialist.avatarUri } : null) ||
+    (typeof matchedBooking?.specialist?.image === 'string' && matchedBooking.specialist.image
+      ? { uri: matchedBooking.specialist.image }
+      : matchedBooking?.specialist?.image) ||
+    null;
 
   // ── States (Clean Empty Initial State) ──
   // 1. General Experience Comment & Uploads
@@ -246,7 +302,7 @@ export const CustomerReviewScreen = () => {
 
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
 
-  const handleSubmitFeedback = () => {
+  const handleSubmitFeedback = async () => {
     if (isSubmittingReview) return;
     if (
       experienceRating === 0 &&
@@ -261,8 +317,12 @@ export const CustomerReviewScreen = () => {
       return;
     }
 
-    const serviceId = String(params.serviceId || '');
-    const bookingId = String(params.bookingId || params.appointmentId || '');
+    const serviceId = String(
+      params.serviceId || remoteBooking?.service_id || matchedBooking?.serviceId || ''
+    );
+    const bookingId = String(
+      paramBookingId || remoteBooking?.id || matchedBooking?.id || ''
+    );
     const ratingValue = Math.max(1, Math.min(5, experienceRating || specialistRating || 5));
     const combinedComment = [
       experienceComment.trim(),
@@ -272,38 +332,45 @@ export const CustomerReviewScreen = () => {
       .filter(Boolean)
       .join(' — ');
 
-    if (serviceId && bookingId) {
-      setIsSubmittingReview(true);
-      getAuthToken()
-        .then(async (token) => {
-          if (!token) return null;
-          let photoUrls: string[] = [];
-          if (uploadedPhotos.length > 0) {
-            const uploaded = await Promise.all(
-              uploadedPhotos.map((uri, i) =>
-                trendApi.uploads
-                  .uploadMedia(uri, `review_${i}.jpg`)
-                  .then((r) => (r.ok ? r.data?.url || r.data?.secure_url || '' : ''))
-                  .catch(() => '')
-              )
-            );
-            photoUrls = uploaded.filter(Boolean);
-          }
-          const finalComment =
-            photoUrls.length > 0
-              ? `${combinedComment || 'Great experience'} [Photos: ${photoUrls.join(', ')}]`
-              : combinedComment || 'Great experience';
-          return trendApi.services.createReview(serviceId, {
-            booking_id: bookingId,
-            rating: ratingValue,
-            comment: finalComment,
-          });
-        })
-        .catch(() => {})
-        .finally(() => setIsSubmittingReview(false));
+    setIsSubmittingReview(true);
+    try {
+      const token = await getAuthToken();
+      if (token && serviceId && bookingId) {
+        let photoUrls: string[] = [];
+        if (uploadedPhotos.length > 0) {
+          const uploaded = await Promise.all(
+            uploadedPhotos.map((uri, i) =>
+              trendApi.uploads
+                .uploadMedia(uri, `review_${i}.jpg`)
+                .then((r) => (r.ok ? r.data?.url || r.data?.secure_url || '' : ''))
+                .catch(() => '')
+            )
+          );
+          photoUrls = uploaded.filter(Boolean);
+        }
+        const finalComment =
+          photoUrls.length > 0
+            ? `${combinedComment || 'Great experience'} [Photos: ${photoUrls.join(', ')}]`
+            : combinedComment || 'Great experience';
+        const res = await trendApi.services.createReview(serviceId, {
+          booking_id: bookingId,
+          rating: ratingValue,
+          comment: finalComment,
+        });
+        if (!res.ok) {
+          Alert.alert(
+            'Could Not Submit Review',
+            res.error || 'Please try again in a moment.'
+          );
+          return;
+        }
+      }
+      setIsSuccessModalOpen(true);
+    } catch {
+      Alert.alert('Network Error', 'Unable to submit your review right now. Please try again.');
+    } finally {
+      setIsSubmittingReview(false);
     }
-
-    setIsSuccessModalOpen(true);
   };
 
   const handleDismissSuccess = () => {
@@ -426,7 +493,7 @@ export const CustomerReviewScreen = () => {
             {uploadedPhotos.map((photoUri, idx) => (
               <View key={`photo-${idx}`} style={styles.uploadedPhotoWrapper}>
                 <View style={styles.photoThumbnailContainer}>
-                  <Image
+                  <SafeImage
                     source={typeof photoUri === 'string' ? { uri: photoUri } : photoUri}
                     style={styles.photoThumbnail}
                     resizeMode="cover"
@@ -498,19 +565,11 @@ export const CustomerReviewScreen = () => {
           {/* Specialist Profile Card (Figma: 358x112, radius 24px) */}
           <View style={styles.specialistCard}>
             <View style={styles.specialistAvatarFrame}>
-              {params.specialistImage ? (
-                <SafeImage
-                  source={typeof params.specialistImage === 'string' ? { uri: params.specialistImage } : params.specialistImage}
-                  style={styles.specialistAvatar}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View style={[styles.specialistAvatar, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '600' }}>
-                    {(specialistName || 'S').trim().charAt(0).toUpperCase()}
-                  </Text>
-                </View>
-              )}
+              <SafeImage
+                source={resolvedSpecialistImage}
+                style={styles.specialistAvatar}
+                resizeMode="cover"
+              />
             </View>
 
             <View style={styles.specialistInfoCol}>

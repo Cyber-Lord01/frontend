@@ -21,11 +21,14 @@ import {
   MOCK_LOGIN_CHECK_DELAY_MS,
 } from '../../constants/staffLogin.config';
 import { trendApi, getAuthToken } from '../../api/trendApi';
+import { loadFromStorage, saveToStorage } from '../../utils/providerStorage';
+
+const STAFF_ONBOARDED_KEYS_STORAGE = '@trend_staff_onboarded_keys';
 
 export function StaffLoginFormScreen() {
   const insets = useSafeAreaInsets();
   const safeRouter = useSafeRouter();
-  const { setStaffDetails, clearStaffLogin } = useStaffLoginStore();
+  const { verifiedCode, setStaffDetails, clearStaffLogin } = useStaffLoginStore();
 
   const [fullName, setFullName] = useState('');
   const [businessName, setBusinessName] = useState('');
@@ -88,20 +91,31 @@ export function StaffLoginFormScreen() {
     setStaffDetails(trimmedName, trimmedBusiness);
     setIsLoading(true);
 
+    let returnedStaffId = '';
     try {
       const token = await getAuthToken('staff');
       if (token) {
-        await trendApi.staff.completeOnboarding({ name: trimmedName });
+        const res = await trendApi.staff.completeOnboarding({ name: trimmedName });
+        returnedStaffId = String(res.data?.staff?.id || res.data?.id || '');
       }
     } catch {
       // Non-fatal onboarding sync error
     }
 
+    try {
+      const existing = await loadFromStorage<string[]>(STAFF_ONBOARDED_KEYS_STORAGE, []);
+      const next = new Set(existing);
+      if (verifiedCode) next.add(verifiedCode.trim());
+      if (returnedStaffId) next.add(returnedStaffId);
+      await saveToStorage(STAFF_ONBOARDED_KEYS_STORAGE, Array.from(next));
+    } catch {}
+
     setTimeout(() => {
       setIsLoading(false);
+      isSubmittingRef.current = false;
       safeRouter.replace('/staff-login-success' as any);
     }, Math.max(MOCK_LOGIN_CHECK_DELAY_MS, 600));
-  }, [fullName, businessName, isLoading, setStaffDetails, safeRouter]);
+  }, [fullName, businessName, isLoading, verifiedCode, setStaffDetails, safeRouter]);
 
   const nameInputStyle = [
     styles.inputField,

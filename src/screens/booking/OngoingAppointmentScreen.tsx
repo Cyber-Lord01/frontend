@@ -301,7 +301,9 @@ export const OngoingAppointmentScreen = () => {
         specialistName: targetAppointment?.specialist?.name || (targetAppointment?.specialists && targetAppointment.specialists[0]?.name) || 'Business Owner',
         specialistRole: targetAppointment?.specialist?.role || (targetAppointment?.specialists && targetAppointment.specialists[0]?.role) || 'Specialist',
         specialistImage:
+          targetAppointment?.specialist?.avatarUri ||
           (typeof targetAppointment?.specialist?.image === 'string' ? targetAppointment.specialist.image : '') ||
+          targetAppointment?.specialists?.[0]?.avatarUri ||
           (targetAppointment?.specialists && typeof targetAppointment.specialists[0]?.image === 'string'
             ? targetAppointment.specialists[0].image
             : '') ||

@@ -23,16 +23,41 @@ import {
   MOCK_CODE_VERIFY_DELAY_MS,
   CODE_SUCCESS_PAUSE_MS,
 } from '../../constants/staffLogin.config';
-import { trendApi } from '../../api/trendApi';
+import { trendApi, getAuthToken } from '../../api/trendApi';
+import { loadFromStorage } from '../../utils/providerStorage';
 
+const STAFF_ONBOARDED_KEYS_STORAGE = '@trend_staff_onboarded_keys';
 const STAFF_WELCOME_ILLUSTRATION = require('../../../assets/images/staff/staff_welcome_illustration.png');
 
 export function StaffLoginCodeScreen() {
   const insets = useSafeAreaInsets();
   const safeRouter = useSafeRouter();
-  const { setVerifiedCode } = useStaffLoginStore();
+  const { setVerifiedCode, setStaffDetails } = useStaffLoginStore();
 
   const isWebLanding = Platform.OS === 'web' || isUnifiedPartnerRouting();
+
+  // If staff already has an active session (and did not explicitly log out), skip login screens
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        if (
+          Platform.OS === 'web' &&
+          typeof window !== 'undefined' &&
+          window.sessionStorage?.getItem('trend_logged_out_staff') === '1'
+        ) {
+          return;
+        }
+        const token = await getAuthToken('staff');
+        if (active && token) {
+          safeRouter.replace('/staff-home' as any);
+        }
+      } catch {}
+    })();
+    return () => {
+      active = false;
+    };
+  }, [safeRouter]);
 
   // Hardware back press returns to Role Selection on unified web landing, or Partner root on native
   useFocusEffect(
@@ -84,7 +109,8 @@ export function StaffLoginCodeScreen() {
       return;
     }
 
-    const res = await trendApi.auth.staffLogin({ code: code.trim() });
+    const trimmedCode = code.trim();
+    const res = await trendApi.auth.staffLogin({ code: trimmedCode });
     setIsVerifying(false);
 
     if (!res.ok) {
@@ -100,14 +126,41 @@ export function StaffLoginCodeScreen() {
       }
     } catch {}
 
+    const staffObj = res.data?.staff || res.data?.user || res.data;
+    const staffId = staffObj?.id ? String(staffObj.id) : '';
+    const staffName = String(staffObj?.name || staffObj?.full_name || '').trim();
+    const businessName = String(
+      staffObj?.business_name || res.data?.business?.name || ''
+    ).trim();
+
+    if (staffName || businessName) {
+      setStaffDetails(staffName, businessName);
+    }
+
+    const savedOnboarded = await loadFromStorage<string[]>(STAFF_ONBOARDED_KEYS_STORAGE, []);
+    const isLocallyOnboarded =
+      savedOnboarded.includes(trimmedCode) || (staffId ? savedOnboarded.includes(staffId) : false);
+    const isBackendOnboarded = Boolean(
+      staffObj?.onboarded ||
+        staffObj?.is_onboarded ||
+        staffObj?.onboarding_completed ||
+        res.data?.onboarded ||
+        res.data?.is_onboarded ||
+        staffObj?.last_login_at
+    );
+    const shouldSkipFirstLoginForm = isLocallyOnboarded || isBackendOnboarded;
+
     setStatus('success');
-    setVerifiedCode(code.trim());
-    // Short pause on green state (~500ms) per prompt spec before navigating
+    setVerifiedCode(trimmedCode);
     setTimeout(() => {
       isSubmittingRef.current = false;
-      safeRouter.push('/staff-login-form' as any);
+      if (shouldSkipFirstLoginForm) {
+        safeRouter.replace('/staff-home' as any);
+      } else {
+        safeRouter.push('/staff-login-form' as any);
+      }
     }, CODE_SUCCESS_PAUSE_MS);
-  }, [code, isVerifying, setVerifiedCode, safeRouter]);
+  }, [code, isVerifying, setVerifiedCode, setStaffDetails, safeRouter]);
 
   return (
     <KeyboardAvoidingView
