@@ -4,6 +4,7 @@ import { useSafeRouter } from '../../utils/safeNavigation';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Image,
   Keyboard,
   KeyboardAvoidingView,
@@ -795,16 +796,22 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
 
   const handleAccept = async () => {
     setIsLoading(true);
-    const targetId = (params.id as string) || 'awaiting-1';
-    await awaitingAppointmentStore.acceptPendingAppointment(targetId).catch(() => false);
-    setTimeout(() => {
+    const targetId = (params.id as string) || '';
+    if (!targetId) {
       setIsLoading(false);
-      setIsAccepted(true);
-      safeRouter.push({
-        pathname: '/appointment-success' as any,
-        params: { id: targetId },
-      });
-    }, 600);
+      return;
+    }
+    const ok = await awaitingAppointmentStore.acceptPendingAppointment(targetId).catch(() => false);
+    setIsLoading(false);
+    if (!ok) {
+      Alert.alert('Could Not Accept', 'Unable to accept this appointment right now. Please try again.');
+      return;
+    }
+    setIsAccepted(true);
+    safeRouter.push({
+      pathname: '/appointment-success' as any,
+      params: { id: targetId },
+    });
   };
 
   const handleBeginAppointment = () => {
@@ -815,21 +822,25 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
       typeof appointmentPrice === 'string'
         ? appointmentPrice.replace(/,/g, '').match(/\d+(?:\.\d+)?/)?.[0]
         : undefined;
-    const rawNumeric = cleanedPrice ? Math.round(parseFloat(cleanedPrice)) : 14200;
+    const rawNumeric = cleanedPrice ? Math.round(parseFloat(cleanedPrice)) : 0;
+    const resolvedType: 'in-person' | 'home-service' =
+      String(appointmentType || '').toLowerCase().includes('home') ? 'home-service' : 'in-person';
     ongoingAppointmentStore.addOngoingAppointment({
       id: (params.id as string) || `ongoing-${Date.now()}`,
-      title: serviceName || 'Men Brade',
-      price: appointmentPrice || '₦14,200',
+      title: serviceName || 'Service',
+      price: appointmentPrice || '₦0',
       numericPrice: rawNumeric,
       duration: appointmentDuration || '1hr',
-      rating: String(appointmentRating || '3.6'),
+      rating: String(appointmentRating || 'New'),
       image: serviceImage || null,
       clientName: clientName || 'Client',
-      clientStatus: clientStatus || 'Returning Client',
-      gender: clientGender || 'Male',
+      clientStatus: clientStatus || 'TREND Client',
+      gender: clientGender || 'Client',
       specialist: specialistName || 'Specialist',
-      specialistRole: specialistRole || 'Hair Stylist',
+      specialistRole: specialistRole || 'Specialist',
       staff: specialistName || 'Specialist',
+      appointmentType: resolvedType,
+      startedAt: Date.now(),
     });
     safeRouter.push('/ongoing-appointments');
   };

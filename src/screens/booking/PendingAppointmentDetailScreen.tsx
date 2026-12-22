@@ -18,7 +18,6 @@ import { bookingStore } from '../../utils/bookingStore';
 import { InAppShareModal } from '../../components/InAppShareModal';
 import { EmptyBookedItemScreen } from './EmptyBookedItemScreen';
 import { useBookingContext } from '../../store/BookingContext';
-import { pendingTimerStore } from '../../utils/pendingTimerStore';
 import { getServiceByIdOrName } from '../../constants/serviceCatalog';
 import { typography } from '../../constants/theme';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
@@ -299,39 +298,21 @@ export const PendingAppointmentDetailScreen = () => {
 
   const hasAppointment = Boolean(targetAppointment) || Boolean(params.name || params.serviceName || params.date);
 
-  // Unique key & state hooks declared before early return to satisfy Rules of Hooks
-  const aptKey = targetAppointment?.id || (params.id as string) || 'default_pending';
-  const initialStatus = (params.status as string) === 'approved' || targetAppointment?.status === 'approved' ? 'approved' : 'pending';
-  const [appointmentState, setAppointmentState] = useState<'pending' | 'approved'>(initialStatus);
+  const bookedAppointmentsCount = React.useMemo(
+    () => appointments.filter((a) => a.status === 'pending' || a.status === 'approved').length,
+    [appointments]
+  );
 
-  const [secondsLeft, setSecondsLeft] = useState<number>(() => {
-    if (initialStatus === 'approved') return 0;
-    return pendingTimerStore.getRemainingSeconds(aptKey, 180, targetAppointment?.createdAt);
-  });
+  // Derive appointment status directly from real backend/context state
+  const appointmentState: 'pending' | 'approved' =
+    targetAppointment?.status === 'approved' || (!targetAppointment && (params.status as string) === 'approved')
+      ? 'approved'
+      : 'pending';
+
   const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
   const [isOptionSheetOpen, setIsOptionSheetOpen] = useState<boolean>(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState<boolean>(false);
   const { salons: liveSalons } = useLiveCatalog();
-
-  useEffect(() => {
-    if (!hasAppointment || appointmentState === 'approved') return;
-
-    const syncTimer = () => {
-      const remaining = pendingTimerStore.getRemainingSeconds(aptKey, 180, targetAppointment?.createdAt);
-      setSecondsLeft(remaining);
-      if (remaining <= 0) {
-        setAppointmentState('approved');
-        if (targetAppointment && targetAppointment.status !== 'approved') {
-          updateAppointmentStatus(targetAppointment.id, 'approved');
-        }
-      }
-    };
-
-    syncTimer();
-
-    const interval = setInterval(syncTimer, 1000);
-    return () => clearInterval(interval);
-  }, [hasAppointment, aptKey, appointmentState, targetAppointment, updateAppointmentStatus]);
 
   if (!hasAppointment) {
     return (
@@ -348,7 +329,7 @@ export const PendingAppointmentDetailScreen = () => {
   const price = (params.price as string) || (targetAppointment ? `₦${targetAppointment.totalPrice.toLocaleString()}` : `₦${(bookingStore.getFinalTotal() || 0).toLocaleString()}`);
   const duration = (params.duration as string) || targetAppointment?.duration || bookingStore.getDuration() || '';
   const rating = (params.rating as string) || targetAppointment?.rating || bookingStore.getRating() || 'New';
-  const appointmentType = (params.appointmentType as string) || (targetAppointment ? 'In-Person' : bookingStore.getAppointmentType() || 'In-Person');
+  const appointmentType = (params.appointmentType as string) || targetAppointment?.appointmentType || bookingStore.getAppointmentType() || 'In-Person';
   const ticketNumber = (params.ticketNumber as string) || targetAppointment?.ticketNumber || '';
   const bookedDate = (params.date as string) || (params.bookedDay as string) || targetAppointment?.date || bookingStore.getAppointmentDate() || '';
   const bookedTime = (params.time as string) || (params.bookedTime as string) || targetAppointment?.time || bookingStore.getAppointmentTime() || '';
@@ -372,10 +353,12 @@ export const PendingAppointmentDetailScreen = () => {
     catalogService?.image ||
     null;
 
-  const formattedTimer = `${Math.floor(secondsLeft / 60)}:${(secondsLeft % 60).toString().padStart(2, '0')}`;
-
   const handleGoBack = () => {
-    safeRouter.replace('/home/bookings' as any);
+    if (params.from === 'list' && bookedAppointmentsCount > 1) {
+      safeRouter.replace('/booked-appointments' as any);
+    } else {
+      safeRouter.replace('/home/bookings' as any);
+    }
   };
 
   const handleContactSupport = () => {
@@ -404,6 +387,7 @@ export const PendingAppointmentDetailScreen = () => {
         price: price,
         duration: duration,
         rating: rating,
+        appointmentType: appointmentType,
         ticketNumber: ticketNumber,
         date: bookedDate,
         time: bookedTime,
@@ -414,7 +398,6 @@ export const PendingAppointmentDetailScreen = () => {
 
   const handleConfirmDiscard = async () => {
     setIsCancelModalOpen(false);
-    pendingTimerStore.resetTimer(aptKey);
     if (targetAppointment) {
       await cancelAppointment(targetAppointment.id, 'User cancelled');
     }
@@ -439,11 +422,12 @@ export const PendingAppointmentDetailScreen = () => {
     safeRouter.push({
       pathname: '/review-appointment',
       params: {
-        id: params.id,
+        id: targetAppointment?.id || (params.id as string),
         name: serviceName,
         price: price,
         duration: duration,
         rating: rating,
+        appointmentType: appointmentType,
         ticketNumber: ticketNumber,
         date: bookedDate,
         time: bookedTime,
@@ -458,25 +442,13 @@ export const PendingAppointmentDetailScreen = () => {
     safeRouter.push({
       pathname: '/salon/location',
       params: {
-        salonId: (params.salonId as string) || '',
-        name: (params.salonName as string) || 'TREND Salon',
+        salonId: salonId,
+        name: salonName,
         address: locationAddress,
         price: price,
         rating: rating,
       },
     } as any);
-  };
-
-  // Helper to instantly simulate timer reset / provider approval
-  const handleSimulateApproval = () => {
-    if (appointmentState === 'pending') {
-      pendingTimerStore.expireTimer(aptKey);
-      setSecondsLeft(0);
-      setAppointmentState('approved');
-      if (targetAppointment && targetAppointment.status !== 'approved') {
-        updateAppointmentStatus(targetAppointment.id, 'approved');
-      }
-    }
   };
 
   return (
@@ -529,10 +501,7 @@ export const PendingAppointmentDetailScreen = () => {
           {appointmentState === 'pending' ? (
             <View style={styles.pendingStatusGroup}>
               <GoldClockIcon size={24} />
-              <View style={styles.pendingStatusDetails}>
-                <Text style={styles.pendingStatusText}>Pending</Text>
-                <Text style={styles.pendingTimerText}>{formattedTimer}</Text>
-              </View>
+              <Text style={styles.pendingStatusText}>Pending</Text>
             </View>
           ) : (
             <View style={styles.approvedStatusGroup}>

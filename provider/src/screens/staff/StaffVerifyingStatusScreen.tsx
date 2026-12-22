@@ -13,13 +13,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { useSafeRouter } from '../../utils/safeNavigation';
 
 import { useStaffAppointments } from '../../context/StaffAppointmentsContext';
-import {
-  MOCK_CLIENT_VERIFY_DELAY_MS,
-  DEV_STAFF_CLIENT_NEVER_VERIFIES,
-} from '../../constants/staffAppointments.config';
 import { STAFF_ROUTES } from '../../constants/staffRoutes';
 import { AnimatedHourglassLoader } from '../../components/ui/AnimatedHourglassLoader';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
+import { trendApi, getAuthToken } from '../../api/trendApi';
 
 /**
  * 1:1 Figma Verifying Appointment Status Screen
@@ -45,24 +42,78 @@ export function StaffVerifyingStatusScreen() {
   const hourglassToTextGap = Math.max(32, Math.round((404 - (187 + 153)) * scaleY));
 
   useEffect(() => {
-    // 1. Android hardware back disabled (design has no back navigation)
     const backSub = BackHandler.addEventListener('hardwareBackPress', () => true);
 
-    // 2. Mock client verification delay (or real-time push when connected)
-    let timer: NodeJS.Timeout | null = null;
-    if (!DEV_STAFF_CLIENT_NEVER_VERIFIES && id) {
-      timer = setTimeout(() => {
-        completeAppointment(id);
-        safeRouter.replace({
-          pathname: STAFF_ROUTES.COMPLETION_SUCCESS as any,
-          params: { id },
-        });
-      }, MOCK_CLIENT_VERIFY_DELAY_MS);
-    }
+    let cancelled = false;
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+    const verifyWithBackend = async () => {
+      if (!id) return;
+      try {
+        const token = await getAuthToken('staff');
+        if (!token) {
+          completeAppointment(id);
+          if (!cancelled) {
+            safeRouter.replace({
+              pathname: STAFF_ROUTES.COMPLETION_SUCCESS as any,
+              params: { id },
+            });
+          }
+          return;
+        }
+
+        // Notify backend that staff marked service complete
+        const completeRes = await trendApi.bookings.complete(id, 'staff');
+        const immediateStatus = String(
+          completeRes.data?.booking?.status || completeRes.data?.status || ''
+        ).toLowerCase();
+        if (completeRes.ok && (immediateStatus === 'completed' || immediateStatus === 'done')) {
+          completeAppointment(id);
+          if (!cancelled) {
+            safeRouter.replace({
+              pathname: STAFF_ROUTES.COMPLETION_SUCCESS as any,
+              params: { id },
+            });
+          }
+          return;
+        }
+
+        // Poll backend every 3s until client approves/completes the booking
+        const checkStatus = async () => {
+          try {
+            const res = await trendApi.bookings.getById(id, 'staff');
+            const booking = res.data?.booking || res.data;
+            const status = String(booking?.status || '').toLowerCase();
+            if (res.ok && (status === 'completed' || status === 'done')) {
+              if (pollTimer) clearInterval(pollTimer);
+              completeAppointment(id);
+              if (!cancelled) {
+                safeRouter.replace({
+                  pathname: STAFF_ROUTES.COMPLETION_SUCCESS as any,
+                  params: { id },
+                });
+              }
+            }
+          } catch {
+            // Keep polling on transient errors
+          }
+        };
+
+        await checkStatus();
+        if (!cancelled) {
+          pollTimer = setInterval(checkStatus, 3000);
+        }
+      } catch {
+        // Keep screen open if offline
+      }
+    };
+
+    verifyWithBackend();
 
     return () => {
+      cancelled = true;
       backSub.remove();
-      if (timer) clearTimeout(timer);
+      if (pollTimer) clearInterval(pollTimer);
     };
   }, [id, completeAppointment, safeRouter]);
 

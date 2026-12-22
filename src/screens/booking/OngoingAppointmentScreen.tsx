@@ -188,19 +188,19 @@ export const OngoingAppointmentScreen = () => {
   const rawDurationForTimer =
     (params.duration as string) || targetAppointment?.duration || bookingStore.getDuration() || '';
 
-  // Live Timer calculated from the actual service duration (and real elapsed time since start)
+  // Live Timer calculated from the actual service duration and real startedAt timestamp
   const initialRemainingSeconds = React.useMemo(() => {
     const totalSecs = parseDurationToSeconds(rawDurationForTimer);
-    const startedIso = (targetAppointment as any)?.startedAt || targetAppointment?.createdAt;
-    if (startedIso) {
-      const startedMs = new Date(startedIso).getTime();
+    const startedVal = targetAppointment?.startedAt;
+    if (startedVal) {
+      const startedMs = typeof startedVal === 'number' ? startedVal : new Date(startedVal).getTime();
       if (!Number.isNaN(startedMs)) {
         const elapsedSecs = Math.max(0, Math.floor((Date.now() - startedMs) / 1000));
         return Math.max(0, totalSecs - elapsedSecs);
       }
     }
     return totalSecs;
-  }, [rawDurationForTimer, targetAppointment]);
+  }, [rawDurationForTimer, targetAppointment?.startedAt]);
 
   const [secondsRemaining, setSecondsRemaining] = useState<number>(initialRemainingSeconds);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
@@ -232,7 +232,7 @@ export const OngoingAppointmentScreen = () => {
   const price = (params.price as string) || (targetAppointment ? `₦${targetAppointment.totalPrice.toLocaleString()}` : `₦${(bookingStore.getFinalTotal() || 0).toLocaleString()}`);
   const duration = (params.duration as string) || targetAppointment?.duration || bookingStore.getDuration() || '';
   const rating = (params.rating as string) || targetAppointment?.rating || bookingStore.getRating() || 'New';
-  const appointmentType = (params.appointmentType as string) || (targetAppointment ? 'In-Person' : bookingStore.getAppointmentType() || 'In-Person');
+  const appointmentType = (params.appointmentType as string) || targetAppointment?.appointmentType || bookingStore.getAppointmentType() || 'In-Person';
   const ticketNumber = (params.ticketNumber as string) || targetAppointment?.ticketNumber || '';
   const bookedDate = (params.date as string) || (params.bookedDay as string) || targetAppointment?.date || bookingStore.getAppointmentDate() || '';
   const bookedTime = (params.time as string) || (params.bookedTime as string) || targetAppointment?.time || bookingStore.getAppointmentTime() || '';
@@ -269,11 +269,12 @@ export const OngoingAppointmentScreen = () => {
     safeRouter.push({
       pathname: '/review-appointment',
       params: {
-        id: params.id,
+        id: targetAppointment?.id || (params.id as string),
         name: serviceName,
         price: price,
         duration: duration,
         rating: rating,
+        appointmentType: appointmentType,
         ticketNumber: ticketNumber,
         date: bookedDate,
         time: bookedTime,
@@ -284,28 +285,11 @@ export const OngoingAppointmentScreen = () => {
     } as any);
   };
 
-  const handleServiceComplete = () => {
-    if (!isCompleted) {
-      // Allow testing simulation by setting timer to 0
-      Alert.alert(
-        'Simulate Service Completion?',
-        'The timer is currently running. Would you like to finish the ongoing service now?',
-        [
-          { text: 'Wait', style: 'cancel' },
-          {
-            text: 'Complete Now',
-            onPress: () => setSecondsRemaining(0),
-          },
-        ]
-      );
-      return;
-    }
-
+  const completeAndReview = () => {
     if (targetAppointment) {
       updateAppointmentStatus(targetAppointment.id, 'completed').catch(() => {});
     }
 
-    // Instant smooth transition to Customer Review Screen (Option A)
     safeRouter.replace({
       pathname: '/customer-review',
       params: {
@@ -333,6 +317,25 @@ export const OngoingAppointmentScreen = () => {
         celebrate: '1',
       },
     } as any);
+  };
+
+  const handleServiceComplete = () => {
+    if (!isCompleted) {
+      Alert.alert(
+        'Complete Service?',
+        'The estimated duration has not ended yet. Confirm only if your service is finished.',
+        [
+          { text: 'Not Yet', style: 'cancel' },
+          {
+            text: 'Confirm Complete',
+            onPress: completeAndReview,
+          },
+        ]
+      );
+      return;
+    }
+
+    completeAndReview();
   };
 
   const handleLocationPress = () => {

@@ -550,6 +550,12 @@ export const trendApi = {
         body: payload,
       }),
 
+    start: (id: string) =>
+      apiRequest<any>(`/api/bookings/${encodeURIComponent(id)}/start`, {
+        method: 'POST',
+        auth: true,
+      }),
+
     approve: (id: string) =>
       apiRequest<any>(`/api/bookings/${encodeURIComponent(id)}/approve`, {
         method: 'POST',

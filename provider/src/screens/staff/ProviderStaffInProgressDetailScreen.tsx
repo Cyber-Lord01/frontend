@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeRouter } from '../../utils/safeNavigation';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Image,
   Platform,
@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { useStaffStore } from '../../context/StaffContext';
+import { useOngoingAppointments, formatElapsedFromTimestamp } from '../../store/appointmentStore';
 import { triggerLightHaptic } from '../../utils/haptics';
 
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
@@ -257,6 +258,36 @@ export function ProviderStaffInProgressDetailScreen() {
   const clientAvatar: any = null;
   const servicePhoto: any = null;
 
+  const { ongoingAppointments } = useOngoingAppointments();
+  const activeStaffAppointment = useMemo(
+    () =>
+      ongoingAppointments.find(
+        (a) =>
+          (a.staffId && a.staffId === currentStaff.id) ||
+          (a.staff && a.staff.toLowerCase() === staffName.toLowerCase())
+      ),
+    [ongoingAppointments, currentStaff.id, staffName]
+  );
+
+  const [elapsedLabel, setElapsedLabel] = useState<string>(() =>
+    activeStaffAppointment?.startedAt
+      ? formatElapsedFromTimestamp(activeStaffAppointment.startedAt)
+      : activeStaffAppointment?.elapsedTime || '0:00:00'
+  );
+
+  useEffect(() => {
+    const updateElapsed = () => {
+      if (activeStaffAppointment?.startedAt) {
+        setElapsedLabel(formatElapsedFromTimestamp(activeStaffAppointment.startedAt));
+      } else {
+        setElapsedLabel(activeStaffAppointment?.elapsedTime || '0:00:00');
+      }
+    };
+    updateElapsed();
+    const interval = setInterval(updateElapsed, 1000);
+    return () => clearInterval(interval);
+  }, [activeStaffAppointment?.startedAt, activeStaffAppointment?.elapsedTime]);
+
   const handleMessageStaff = () => {
     triggerLightHaptic();
     safeRouter.push({
@@ -297,7 +328,7 @@ export function ProviderStaffInProgressDetailScreen() {
         {/* ── 1. Ongoing Service Indicator Banner (358×86px) ── */}
         <View style={styles.ongoingBanner}>
           <View style={styles.timerPill}>
-            <Text style={styles.timerText}>1:25:30</Text>
+            <Text style={styles.timerText}>{elapsedLabel}</Text>
           </View>
           <View style={styles.ongoingTextBlock}>
             <Text style={styles.ongoingHeading}>Ongoing Appointment</Text>
