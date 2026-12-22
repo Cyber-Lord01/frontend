@@ -33,6 +33,7 @@ import { useLiveCatalog } from '../hooks/useLiveCatalog';
 import { SmoothFadeIn, SmoothListSkeleton } from '../components/ui/MotionPrimitives';
 import { searchHistoryStore } from '../utils/searchHistoryStore';
 import { trackSearch } from '../utils/analytics';
+import { formatShortLocation } from '../utils/formatLocation';
 
 // ── Figma Gold Shield Award Icon for Salon of the Year Badge ──
 const GoldShieldAwardIcon = () => (
@@ -819,48 +820,52 @@ export default function SearchScreen() {
 }
 
 // ── Salon Search Card (Frames 1 & 2: 88x88 image frame, badge, location, rating) ──
-const SalonSearchCard = ({ item, onPress }: { item: SearchItem; onPress: () => void }) => (
-  <TouchableOpacity style={styles.locationCard} onPress={onPress} activeOpacity={0.8}>
-    {/* Image frame place holder (88x88px with shadow and 80x80px image) */}
-    <View style={styles.imageFramePlaceholder}>
-      <SafeImage source={item.image} style={styles.cardImage} resizeMode="cover" />
-    </View>
+const SalonSearchCard = ({ item, onPress }: { item: SearchItem; onPress: () => void }) => {
+  const shortLocation = formatShortLocation(item.location);
 
-    {/* Right Info Column (222px width, 92px/84px height) */}
-    <View style={styles.cardInfoColumn}>
-      <Text style={styles.cardTitle} numberOfLines={1}>
-        {item.title}
-      </Text>
-
-      {/* Location & Category Row */}
-      <View style={styles.metaLocationRow}>
-        {item.location && (
-          <View style={styles.locationSubRow}>
-            <MapPin size={16} color="rgba(192, 192, 204, 0.96)" strokeWidth={1.5} />
-            <Text style={styles.metaText}>{item.location}</Text>
-          </View>
-        )}
-        {item.location && <View style={styles.metaDividerDot} />}
-        <Text style={styles.metaText}>{item.category}</Text>
+  return (
+    <TouchableOpacity style={styles.locationCard} onPress={onPress} activeOpacity={0.8}>
+      {/* Image frame place holder (88x88px with shadow and 80x80px image) */}
+      <View style={styles.imageFramePlaceholder}>
+        <SafeImage source={item.image} style={styles.cardImage} resizeMode="cover" />
       </View>
 
-      {/* Badge & Rating Row */}
-      <View style={styles.badgeRatingRow}>
-        {item.hasBadge && (
-          <View style={styles.awardBadge}>
-            <GoldShieldAwardIcon />
-            <Text style={styles.awardBadgeText}>{item.badgeText || 'Salon of the year'}</Text>
+      {/* Right Info Column */}
+      <View style={styles.cardInfoColumn}>
+        <Text style={styles.cardTitle} numberOfLines={1}>
+          {item.title}
+        </Text>
+
+        {/* Location Row (location only, formatted cleanly to prevent overflow) */}
+        {shortLocation ? (
+          <View style={styles.metaLocationRow}>
+            <View style={styles.locationSubRow}>
+              <MapPin size={15} color="rgba(140, 140, 150, 0.96)" strokeWidth={1.5} />
+              <Text style={styles.metaText} numberOfLines={1} ellipsizeMode="tail">
+                {shortLocation}
+              </Text>
+            </View>
           </View>
-        )}
-        {item.hasBadge && <View style={styles.metaDividerDot} />}
-        <View style={styles.ratesRow}>
-          <Star size={16} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" />
-          <Text style={styles.ratingText}>{item.rating}</Text>
+        ) : null}
+
+        {/* Badge & Rating Row */}
+        <View style={styles.badgeRatingRow}>
+          {item.hasBadge && (
+            <View style={styles.awardBadge}>
+              <GoldShieldAwardIcon />
+              <Text style={styles.awardBadgeText}>{item.badgeText || 'Salon of the year'}</Text>
+            </View>
+          )}
+          {item.hasBadge && <View style={styles.metaDividerDot} />}
+          <View style={styles.ratesRow}>
+            <Star size={16} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" />
+            <Text style={styles.ratingText}>{item.rating}</Text>
+          </View>
         </View>
       </View>
-    </View>
-  </TouchableOpacity>
-);
+    </TouchableOpacity>
+  );
+};
 
 // ── Service Search Card (Frame 3: map search based on service) ──
 // ── Service Search Card (Figma: hair cut categories, 358px x 116px) ──
@@ -1085,7 +1090,8 @@ const styles = StyleSheet.create({
   // ── Location-Based Cards List (Frames 1 & 2) ──
   suggestedOptionsList: {
     width: '100%',
-    gap: 16,
+    gap: 20,
+    paddingTop: 6,
   },
   recentCardWrapper: {
     flexDirection: 'row',
@@ -1118,9 +1124,12 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 16,
     width: '100%',
-    minHeight: 120,
+    minHeight: 116,
     backgroundColor: 'rgba(248, 249, 250, 0.98)',
     borderRadius: 24,
+    borderWidth: 1,
+    borderColor: 'rgba(235, 235, 245, 0.96)',
+    overflow: 'hidden',
   },
   imageFramePlaceholder: {
     width: 88,
@@ -1143,34 +1152,39 @@ const styles = StyleSheet.create({
   },
   cardInfoColumn: {
     flex: 1,
+    minWidth: 0,
     minHeight: 84,
     justifyContent: 'center',
     gap: 8,
   },
   cardTitle: {
-    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
-    fontWeight: '400',
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '500',
     fontSize: 16,
-    lineHeight: 24,
-    letterSpacing: 0.4,
+    lineHeight: 22,
+    letterSpacing: 0.2,
     color: 'rgba(0, 8, 20, 0.96)',
   },
   metaLocationRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    width: '100%',
+    minWidth: 0,
   },
   locationSubRow: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
   metaText: {
+    flexShrink: 1,
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
     fontWeight: '400',
     fontSize: 14,
     lineHeight: 20,
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
     color: 'rgba(96, 96, 102, 0.96)',
   },
   metaDividerDot: {
