@@ -410,7 +410,7 @@ export const ProviderDashboardScreen: React.FC = () => {
     setIsEditModalVisible(false);
   };
 
-  const { services, reloadServices } = useServices();
+  const { services, isLoading: isServicesLoading, reloadServices } = useServices();
   const { photos: workPhotos } = useWorkPhotos();
   const { staff: contextStaff, refreshStaff } = useStaffContextStore();
   const { reviews } = useReviews();
@@ -784,6 +784,29 @@ export const ProviderDashboardScreen: React.FC = () => {
               />
             </TutorialTarget>
           </View>
+
+          {/* ── 0-Service Go-Live Banner (shown after tutorial until at least 1 service is added) ── */}
+          {!isServicesLoading && services.length === 0 && phase === 'done' && (
+            <View style={styles.noServiceBannerCard}>
+              <View style={styles.noServiceBannerHeader}>
+                <View style={styles.noServiceDot} />
+                <Text style={styles.noServiceBannerBadge}>Salon Not Live Yet</Text>
+              </View>
+              <Text style={styles.noServiceBannerTitle}>
+                Add your first service to start getting bookings
+              </Text>
+              <Text style={styles.noServiceBannerMeta}>
+                Customers only see salons on Trend that have at least 1 active service listed.
+              </Text>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={styles.noServiceBannerBtn}
+                onPress={handleAddServicePress}
+              >
+                <Text style={styles.noServiceBannerBtnText}>Add Service</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* ── Inline Pending Booking Quick-Action Card (when a new request arrives) ── */}
           {latestPendingBooking && phase !== 'tour' && (
@@ -1231,11 +1254,24 @@ export const ProviderDashboardScreen: React.FC = () => {
       <WelcomeCard
         visible={phase === 'completion'}
         onClose={handleCloseCompletion}
-        title="Onboarding Tutorial"
-        subtitle="Onboarding tutorial successfully completed"
+        onGetStarted={
+          !isServicesLoading && services.length === 0
+            ? () => {
+                handleCloseCompletion();
+                handleAddServicePress();
+              }
+            : undefined
+        }
+        title={!isServicesLoading && services.length === 0 ? 'Onboarding Complete!' : 'Onboarding Tutorial'}
+        subtitle={
+          !isServicesLoading && services.length === 0
+            ? 'One last step to go live: add at least 1 service so customers can find and book your salon.'
+            : 'Onboarding tutorial successfully completed'
+        }
+        buttonText="Add Your First Service"
         showCloseButton={true}
-        hideActionButton={true}
-        cardHeight={345}
+        hideActionButton={isServicesLoading || services.length > 0}
+        cardHeight={!isServicesLoading && services.length === 0 ? 415 : 345}
         transparentBackdrop={true}
       />
 
@@ -1465,6 +1501,70 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     fontSize: 15,
     color: 'rgba(0, 8, 20, 0.96)',
+  },
+  noServiceBannerCard: {
+    width: 358,
+    backgroundColor: '#FFFBF2',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(217, 119, 6, 0.28)',
+    marginBottom: 20,
+    gap: 6,
+    shadowColor: '#000814',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  noServiceBannerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  noServiceDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#D97706',
+  },
+  noServiceBannerBadge: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '500',
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#B45309',
+  },
+  noServiceBannerTitle: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '500',
+    fontSize: 15,
+    lineHeight: 21,
+    color: 'rgba(0, 8, 20, 0.96)',
+  },
+  noServiceBannerMeta: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular',
+    fontWeight: '400',
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(72, 72, 78, 0.96)',
+    marginBottom: 6,
+  },
+  noServiceBannerBtn: {
+    alignSelf: 'flex-start',
+    height: 38,
+    paddingHorizontal: 18,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0, 8, 20, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noServiceBannerBtnText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '500',
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#FFFFFF',
   },
   pendingQuickCard: {
     width: 358,
