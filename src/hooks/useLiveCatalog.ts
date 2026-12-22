@@ -414,51 +414,10 @@ export function useLiveCatalog(query?: { category?: string; business_id?: string
   useSilentSync(silentSyncCatalog, 30_000);
 
   const feedCards = useMemo(() => mapServicesToFeedCards(services), [services]);
+  // Only expose salons that have listed at least 1 service so customers never land on empty "No services listed yet" pages
   const salons = useMemo(() => {
-    const fromServices = mapServicesToSalons(services, userCoords);
-    if (!businesses || businesses.length === 0) return fromServices;
-    const existingIds = new Set(fromServices.map((s) => s.id));
-    const extras: typeof fromServices = [];
-    for (const b of businesses) {
-      const id = String(b.id || '');
-      if (!id || existingIds.has(id)) continue;
-      const loc = [b.address, b.city].filter(Boolean).join(', ') || 'Nigeria';
-      const photos: string[] = Array.isArray(b.photos)
-        ? b.photos.filter((u: any) => typeof u === 'string' && u.trim().length > 0)
-        : [];
-      if (photos.length === 0 && typeof b.logo === 'string' && b.logo.trim()) {
-        photos.push(b.logo.trim());
-      }
-      const coords =
-        b.lat != null && b.lng != null && Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng))
-          ? { lat: Number(b.lat), lng: Number(b.lng) }
-          : null;
-      const distKm =
-        coords && userCoords ? haversineKm(userCoords.lat, userCoords.lng, coords.lat, coords.lng) : null;
-      extras.push({
-        id,
-        name: b.name || 'TREND Salon',
-        location: loc,
-        rating: Number(b.rating || 0),
-        reviews: Number(b.reviews_count || 0),
-        startingPrice: Number(b.min_price || 0),
-        images: photos,
-        isVerified: Boolean(b.verified_badge),
-        isOpen: b.is_open !== false && b.is_open !== 0,
-        hoursLabel: 'Open',
-        gender: String(b.gender || 'unisex').toLowerCase() as any,
-        amenities: Array.isArray(b.amenities) ? b.amenities : [],
-        categories: b.category ? [String(b.category)] : [],
-        services: [],
-        promoLabel: null,
-        lat: coords?.lat ?? null,
-        lng: coords?.lng ?? null,
-        distanceKm: distKm,
-        distanceLabel: distKm !== null ? `${distKm < 10 ? distKm.toFixed(1) : Math.round(distKm)} km` : undefined,
-      } as any);
-    }
-    return [...fromServices, ...extras];
-  }, [services, businesses, userCoords]);
+    return mapServicesToSalons(services, userCoords);
+  }, [services, userCoords]);
 
   return {
     services,
