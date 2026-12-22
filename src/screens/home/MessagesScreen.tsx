@@ -123,18 +123,14 @@ export const MessagesScreen = () => {
                   style={styles.avatarImage}
                   resizeMode="cover"
                 />
-              ) : item.avatar ? (
+              ) : (
                 <SafeImage
-                  source={item.avatar}
+                  source={item.avatar || null}
+                  category="avatar"
+                  screen="MessagesScreen"
                   style={styles.avatarImage}
                   resizeMode="cover"
                 />
-              ) : (
-                <View style={styles.avatarFallback}>
-                  <Text style={styles.avatarFallbackText}>
-                    {(item.name || 'S').trim().charAt(0).toUpperCase()}
-                  </Text>
-                </View>
               )}
 
               {/* Message Content & Indicators (Figma: gap: 55px, height: 48px) */}

@@ -14,14 +14,15 @@ export function buildLiveMapHtml(channel: string): string {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<link rel="preconnect" href="https://tile.openstreetmap.org" />
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<meta name="referrer" content="no-referrer-when-downgrade" />
+<link rel="preconnect" href="https://server.arcgisonline.com" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';" />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" />
 <style>
   html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #F7F6F2; }
   body { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
   .leaflet-container { background: #F7F6F2; font-family: inherit; }
-  .leaflet-tile-pane { filter: saturate(0.45) brightness(1.07) contrast(0.9); }
+  .leaflet-tile-pane { filter: saturate(0.65) brightness(1.04) contrast(0.95); }
   .leaflet-control-attribution { font-size: 9px; line-height: 12px; background: rgba(255,255,255,0.75) !important; border-radius: 6px 0 0 0; }
   .tp { background: transparent; border: 0; }
   .pin { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; cursor: pointer; white-space: nowrap; }
@@ -47,6 +48,11 @@ export function buildLiveMapHtml(channel: string): string {
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
+if (!window.L) {
+  document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""><\\/script>');
+}
+</script>
+<script>
 (function () {
   var CH = ${JSON.stringify(channel)};
   function post(msg) {
@@ -61,14 +67,43 @@ export function buildLiveMapHtml(channel: string): string {
   var DEFAULT_CENTER = [9.0765, 7.3986]; // Abuja
   var map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25, minZoom: 11, maxZoom: 19, tap: true }).setView(DEFAULT_CENTER, 13.5);
   map.attributionControl.setPrefix(false);
-  var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    crossOrigin: true,
-    attribution: '&copy; OpenStreetMap contributors'
-  }).addTo(map);
-  var tileOk = false, tileErrors = 0;
-  tiles.on('tileload', function () { tileOk = true; });
-  tiles.on('tileerror', function () { tileErrors++; if (!tileOk && tileErrors > 12) post({ type: 'error', reason: 'tiles' }); });
+
+  // Multi-provider free tile stack with automatic failover (no API keys, no crossOrigin CORS blocks)
+  var TILE_PROVIDERS = [
+    {
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      opts: { maxZoom: 19, attribution: '&copy; Esri &copy; OpenStreetMap' }
+    },
+    {
+      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      opts: { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }
+    },
+    {
+      url: 'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
+      opts: { subdomains: 'abc', maxZoom: 19, attribution: '&copy; OpenStreetMap France' }
+    }
+  ];
+  var providerIdx = 0;
+  var tiles = null;
+  function mountTiles(idx) {
+    if (tiles) { try { map.removeLayer(tiles); } catch (e) {} }
+    var p = TILE_PROVIDERS[idx];
+    var tileOk = false, tileErrors = 0;
+    tiles = L.tileLayer(p.url, p.opts).addTo(map);
+    tiles.on('tileload', function () { tileOk = true; });
+    tiles.on('tileerror', function () {
+      tileErrors++;
+      if (!tileOk && tileErrors >= 3) {
+        if (providerIdx + 1 < TILE_PROVIDERS.length) {
+          providerIdx++;
+          mountTiles(providerIdx);
+        } else if (tileErrors > 10) {
+          post({ type: 'error', reason: 'tiles' });
+        }
+      }
+    });
+  }
+  mountTiles(0);
 
   var state = { pins: [], user: null, selectedId: null, routeToPinId: null, padTop: 0, padBottom: 0 };
   var pinLayer = L.layerGroup().addTo(map);
