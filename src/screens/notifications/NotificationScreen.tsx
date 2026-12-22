@@ -5,6 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 import { trendApi, getAuthToken, extractArray } from '../../api/trendApi';
+import { registerCustomerWebPush, requestCustomerPushPermission } from '../../utils/webPush';
 import {
   UnifiedNotificationList,
   UnifiedNotificationRow,
@@ -17,11 +18,19 @@ export const NotificationScreen = () => {
   const [items, setItems] = useState<UnifiedNotificationRow[]>([]);
   const [showPushPrompt, setShowPushPrompt] = useState(false);
 
-  // Show the "Enable Push Notifications" prompt AT MOST ONCE
+  // Show the "Enable Push Notifications" prompt AT MOST ONCE, and sync push subscription if already granted
   useEffect(() => {
     let active = true;
     (async () => {
       try {
+        if (
+          Platform.OS === 'web' &&
+          typeof window !== 'undefined' &&
+          'Notification' in window &&
+          window.Notification.permission === 'granted'
+        ) {
+          registerCustomerWebPush().catch(() => {});
+        }
         const seen = await AsyncStorage.getItem(PUSH_PROMPT_SEEN_KEY);
         if (!active) return;
         if (seen === '1') {
@@ -60,7 +69,14 @@ export const NotificationScreen = () => {
         'Notification' in window &&
         window.Notification.permission === 'default'
       ) {
-        await window.Notification.requestPermission();
+        await requestCustomerPushPermission();
+      } else if (
+        Platform.OS === 'web' &&
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        window.Notification.permission === 'granted'
+      ) {
+        await registerCustomerWebPush();
       } else {
         safeRouter.push('/notification-settings' as any);
       }
@@ -164,6 +180,10 @@ export const NotificationScreen = () => {
         );
         if (!item.id.startsWith('booking_notif_')) {
           trendApi.notifications.markRead(item.id).catch(() => {});
+        }
+        if (item.type === 'message' || item.title.toLowerCase().includes('welcome to trend')) {
+          safeRouter.push('/home/messages' as any);
+          return;
         }
         safeRouter.push({
           pathname: '/notifications/[id]' as any,
