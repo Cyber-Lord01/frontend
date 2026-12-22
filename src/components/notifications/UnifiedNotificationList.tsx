@@ -11,8 +11,8 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 
-const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
-const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
+const FONT_MEDIUM = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
+const FONT_REGULAR = Platform.OS === 'ios' ? 'Inter' : 'Inter_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
 
 const EMPTY_IMAGE = require('../../../assets/images/notifications/empty_notifications.png');
@@ -253,7 +253,7 @@ export const UnifiedNotificationList: React.FC<UnifiedNotificationListProps> = (
                         </View>
                       </View>
                       {!!item.body && (
-                        <Text style={styles.cardDesc} numberOfLines={3}>
+                        <Text style={styles.cardDesc} numberOfLines={2}>
                           {item.body}
                         </Text>
                       )}
@@ -277,44 +277,44 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   header: {
-    height: 60,
+    height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(235, 235, 245, 0.96)',
     backgroundColor: '#FFFFFF',
   },
   backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
     fontFamily: FONT_MEDIUM,
-    fontWeight: '500',
-    fontSize: 17,
-    lineHeight: 24,
-    letterSpacing: 0.2,
+    fontWeight: '600',
+    fontSize: 16,
+    lineHeight: 22,
+    letterSpacing: -0.1,
     color: 'rgba(0, 8, 20, 0.96)',
   },
   headerRightSpacer: {
-    width: 40,
+    width: 38,
   },
   markAllBtn: {
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 12,
+    paddingVertical: 5,
+    borderRadius: 10,
     backgroundColor: '#F4F5F8',
   },
   markAllText: {
     fontFamily: FONT_MEDIUM,
     fontWeight: '500',
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 11.5,
+    lineHeight: 15,
     color: 'rgba(0, 8, 20, 0.96)',
   },
   scroll: {
@@ -323,49 +323,49 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 20,
-    gap: 24,
+    paddingTop: 16,
+    gap: 20,
   },
   groupBlock: {
-    gap: 12,
+    gap: 10,
   },
   groupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   groupTitle: {
     fontFamily: FONT_MEDIUM,
     fontWeight: '500',
-    fontSize: 14,
-    lineHeight: 20,
-    letterSpacing: 0.2,
-    color: 'rgba(96, 96, 102, 0.96)',
+    fontSize: 12.5,
+    lineHeight: 16,
+    letterSpacing: 0.1,
+    color: 'rgba(96, 96, 102, 0.9)',
   },
   groupBadge: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    paddingHorizontal: 6,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 5,
     backgroundColor: 'rgba(0, 8, 20, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   groupBadgeText: {
     fontFamily: FONT_MEDIUM,
-    fontWeight: '500',
-    fontSize: 11,
+    fontWeight: '600',
+    fontSize: 10,
     color: '#FFFFFF',
   },
   cardsStack: {
-    gap: 12,
+    gap: 10,
   },
   card: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 12,
-    padding: 14,
-    borderRadius: 16,
+    gap: 11,
+    padding: 12,
+    borderRadius: 14,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: 'rgba(235, 235, 245, 0.96)',
@@ -375,16 +375,17 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(192, 204, 235, 0.8)',
   },
   iconBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
   cardBody: {
     flex: 1,
-    gap: 4,
+    minWidth: 0,
+    gap: 3,
   },
   cardTopRow: {
     flexDirection: 'row',
@@ -395,38 +396,38 @@ const styles = StyleSheet.create({
   cardTitle: {
     flex: 1,
     fontFamily: FONT_MEDIUM,
-    fontWeight: '500',
-    fontSize: 15,
-    lineHeight: 21,
-    letterSpacing: 0.2,
+    fontWeight: '600',
+    fontSize: 13.5,
+    lineHeight: 18,
+    letterSpacing: -0.1,
     color: 'rgba(0, 8, 20, 0.96)',
   },
   timeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     flexShrink: 0,
   },
   cardTime: {
     fontFamily: FONT_REGULAR,
     fontWeight: '400',
-    fontSize: 12,
-    lineHeight: 16,
-    color: 'rgba(96, 96, 102, 0.96)',
+    fontSize: 11,
+    lineHeight: 14,
+    color: 'rgba(96, 96, 102, 0.85)',
   },
   unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
     backgroundColor: '#1A82FF',
   },
   cardDesc: {
     fontFamily: FONT_REGULAR,
     fontWeight: '400',
-    fontSize: 14,
-    lineHeight: 20,
-    letterSpacing: 0.2,
-    color: 'rgba(96, 96, 102, 0.96)',
+    fontSize: 12.5,
+    lineHeight: 17,
+    letterSpacing: 0,
+    color: 'rgba(96, 96, 102, 0.92)',
   },
   emptyWrap: {
     flex: 1,
