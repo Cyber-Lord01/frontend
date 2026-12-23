@@ -8,6 +8,7 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import {
@@ -79,6 +80,54 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
   const { favoritesCount } = useFavoritesContext();
   const { services: liveServices } = useLiveCatalog();
 
+  const SEEN_BOOKING_BADGES_KEY = '@trend_seen_booking_badges_v1';
+  const [seenBadges, setSeenBadges] = React.useState<{
+    cancelled: string[];
+    ongoing: string[];
+    completed: string[];
+  }>({ cancelled: [], ongoing: [], completed: [] });
+  const [seenLoaded, setSeenLoaded] = React.useState(false);
+
+  React.useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(SEEN_BOOKING_BADGES_KEY)
+      .then((raw) => {
+        if (!active) return;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          setSeenBadges({
+            cancelled: Array.isArray(parsed?.cancelled) ? parsed.cancelled : [],
+            ongoing: Array.isArray(parsed?.ongoing) ? parsed.ongoing : [],
+            completed: Array.isArray(parsed?.completed) ? parsed.completed : [],
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setSeenLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const markBucketSeen = React.useCallback(
+    (bucket: 'cancelled' | 'ongoing' | 'completed') => {
+      const targetStatus = bucket;
+      const ids = appointments
+        .filter((a) => a.status === targetStatus)
+        .map((a) => String(a.id));
+      if (ids.length === 0) return;
+      setSeenBadges((prev) => {
+        const merged = Array.from(new Set([...prev[bucket], ...ids]));
+        const next = { ...prev, [bucket]: merged };
+        AsyncStorage.setItem(SEEN_BOOKING_BADGES_KEY, JSON.stringify(next)).catch(() => {});
+        return next;
+      });
+    },
+    [appointments]
+  );
+
   const popularRightNow = React.useMemo<PopularBookingServiceItem[]>(() => {
     return liveServices.slice(0, 6).map((s) => ({
       id: s.id,
@@ -112,6 +161,7 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
   };
 
   const handleNavigateCompleted = () => {
+    markBucketSeen('completed');
     if (completedCount === 0) {
       safeRouter.push('/completed-appointment-empty' as any);
     } else {
@@ -120,6 +170,7 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
   };
 
   const handleNavigateCancelled = () => {
+    markBucketSeen('cancelled');
     if (cancelledCount === 0) {
       safeRouter.push('/cancelled-appointment-empty' as any);
     } else {
@@ -128,6 +179,7 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
   };
 
   const handleNavigateOngoing = () => {
+    markBucketSeen('ongoing');
     if (ongoingCount === 0) {
       safeRouter.push('/empty-booked-item' as any);
     } else {
@@ -170,9 +222,37 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
       : `${pendingCount} Booked appointment${pendingCount === 1 ? '' : 's'}`;
   const completedCountText = completedCount === 0 ? 'Empty' : `${completedCount} Successful booking${completedCount === 1 ? '' : 's'}`;
   const cancelledCountText = cancelledCount === 0 ? 'Empty' : `${cancelledCount} Cancelled booking${cancelledCount === 1 ? '' : 's'}`;
-  const showCancelledBadge = cancelledCount > 0;
+  const unseenCompletedCount = React.useMemo(
+    () =>
+      seenLoaded
+        ? appointments.filter(
+            (a) => a.status === 'completed' && !seenBadges.completed.includes(String(a.id))
+          ).length
+        : 0,
+    [appointments, seenBadges.completed, seenLoaded]
+  );
+  const unseenCancelledCount = React.useMemo(
+    () =>
+      seenLoaded
+        ? appointments.filter(
+            (a) => a.status === 'cancelled' && !seenBadges.cancelled.includes(String(a.id))
+          ).length
+        : 0,
+    [appointments, seenBadges.cancelled, seenLoaded]
+  );
+  const unseenOngoingCount = React.useMemo(
+    () =>
+      seenLoaded
+        ? appointments.filter(
+            (a) => a.status === 'ongoing' && !seenBadges.ongoing.includes(String(a.id))
+          ).length
+        : 0,
+    [appointments, seenBadges.ongoing, seenLoaded]
+  );
+  const showCompletedBadge = unseenCompletedCount > 0;
+  const showCancelledBadge = unseenCancelledCount > 0;
   const ongoingCountText = ongoingCount === 0 ? 'Empty' : `${ongoingCount} Service ongoing`;
-  const showOngoingBadge = ongoingCount > 0;
+  const showOngoingBadge = unseenOngoingCount > 0;
   const wishlistCountText = favoritesCount === 0 ? 'Empty' : `${favoritesCount} saved item${favoritesCount === 1 ? '' : 's'}`;
 
   if (isLoading) {
@@ -334,6 +414,11 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
             </View>
 
             <View style={styles.menuRowRight}>
+              {showCompletedBadge && (
+                <View style={styles.redCountBadge}>
+                  <Text style={styles.redCountBadgeText}>{unseenCompletedCount}</Text>
+                </View>
+              )}
               <ChevronRight size={20} color="#141B34" />
             </View>
           </TouchableOpacity>
@@ -363,7 +448,7 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
             <View style={styles.menuRowRight}>
               {showCancelledBadge && (
                 <View style={styles.redCountBadge}>
-                  <Text style={styles.redCountBadgeText}>1</Text>
+                  <Text style={styles.redCountBadgeText}>{unseenCancelledCount}</Text>
                 </View>
               )}
               <ChevronRight size={20} color="#141B34" />
@@ -396,7 +481,7 @@ export const BookingsMainScreen: React.FC<{ initialState?: BookingOverviewState 
               {/* Red Badge Indicator */}
               {showOngoingBadge && (
                 <View style={styles.redCountBadge}>
-                  <Text style={styles.redCountBadgeText}>1</Text>
+                  <Text style={styles.redCountBadgeText}>{unseenOngoingCount}</Text>
                 </View>
               )}
               <ChevronRight size={20} color="#141B34" />
