@@ -339,24 +339,26 @@ export default function ProfessionalProfileScreen() {
             </View>
           </View>
 
-          {/* Customer Reviews Tags Section */}
-          <View style={styles.sectionContainer}>
-            <Text style={[styles.sectionTitle, { marginBottom: 16 }]}>Based on customers review</Text>
-            <ScrollView 
-              horizontal 
-              showsHorizontalScrollIndicator={false} 
-              style={styles.horizontalScroll}
-              contentContainerStyle={styles.tagsScrollContent}
-            >
-              {reviewTags.map((tag, index) => (
-                <View key={index} style={styles.reviewTag}>
-                  <Text style={styles.tagEmoji}>{tag.emoji}</Text>
-                  <Text style={styles.tagLabel}>{tag.label}</Text>
-                  <Text style={styles.tagCount}>{tag.count}</Text>
-                </View>
-              ))}
-            </ScrollView>
-          </View>
+          {/* Customer Reviews Tags Section (shown only when real tags exist) */}
+          {reviewTags.length > 0 && (
+            <View style={styles.sectionContainer}>
+              <Text style={[styles.sectionTitle, { marginBottom: 16 }]}>Based on customers review</Text>
+              <ScrollView 
+                horizontal 
+                showsHorizontalScrollIndicator={false} 
+                style={styles.horizontalScroll}
+                contentContainerStyle={styles.tagsScrollContent}
+              >
+                {reviewTags.map((tag, index) => (
+                  <View key={index} style={styles.reviewTag}>
+                    <Text style={styles.tagEmoji}>{tag.emoji}</Text>
+                    <Text style={styles.tagLabel}>{tag.label}</Text>
+                    <Text style={styles.tagCount}>{tag.count}</Text>
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+          )}
 
           {/* Reviews & Ratings Section */}
           <View style={styles.sectionContainer}>
@@ -380,89 +382,11 @@ export default function ProfessionalProfileScreen() {
               </TouchableOpacity>
             </View>
 
-            <ScrollView 
-              horizontal 
-              showsHorizontalScrollIndicator={false} 
-              style={styles.horizontalScroll}
-              contentContainerStyle={styles.reviewsScrollContent}
-            >
-              
-              {/* Single Review Card */}
-              <TouchableOpacity 
-                style={styles.reviewCard} 
-                activeOpacity={0.8}
-                onPress={() =>
-                  safeRouter.push({
-                    pathname: '/professional/reviews',
-                    params: {
-                      id: profile.id,
-                      name: profile.name,
-                      title: `${profile.name} Reviews`,
-                    },
-                  } as any)
-                }
-              >
-                <Image source={require('../../../assets/images/profile/eb3281d09659fdef5e45647cf5529f61e83190f1.jpg')} style={styles.reviewerAvatar} resizeMode="cover" />
-                <View style={styles.reviewDetails}>
-                  <View style={styles.reviewHeaderRow}>
-                    <Text style={styles.reviewerName}>Samuel Obanuju</Text>
-                    <View style={styles.metaDot} />
-                    <View style={styles.starsRow}>
-                      <Star size={12} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" />
-                      <Star size={12} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" />
-                      <Star size={12} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" />
-                      <Star size={12} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" />
-                      <Star size={12} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" />
-                    </View>
-                  </View>
-                  <Text style={styles.reviewText}>The service was premium, love the good work guys keep it up.</Text>
-                  <View style={styles.reviewDateRow}>
-                    <Text style={styles.reviewDate}>12/02/2026</Text>
-                    <View style={styles.metaDot} />
-                    <Text style={styles.reviewDate}>12:04:20</Text>
-                  </View>
-                </View>
-                <View style={styles.verticalDividerThin} />
-              </TouchableOpacity>
-
-              {/* Duplicate for demo scrolling */}
-              <TouchableOpacity 
-                style={styles.reviewCard} 
-                activeOpacity={0.8}
-                onPress={() =>
-                  safeRouter.push({
-                    pathname: '/professional/reviews',
-                    params: {
-                      id: profile.id,
-                      name: profile.name,
-                      title: `${profile.name} Reviews`,
-                    },
-                  } as any)
-                }
-              >
-                <Image source={require('../../../assets/images/profile/d3cd9e95ed9478ab3ee7c457e48471054dd65223.jpg')} style={styles.reviewerAvatar} resizeMode="cover" />
-                <View style={styles.reviewDetails}>
-                  <View style={styles.reviewHeaderRow}>
-                    <Text style={styles.reviewerName}>Amina Bello</Text>
-                    <View style={styles.metaDot} />
-                    <View style={styles.starsRow}>
-                      <Star size={12} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" />
-                      <Star size={12} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" />
-                      <Star size={12} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" />
-                      <Star size={12} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" />
-                      <Star size={12} color="rgba(245, 149, 15, 0.96)" fill="rgba(245, 149, 15, 0.96)" />
-                    </View>
-                  </View>
-                  <Text style={styles.reviewText}>Amazing nail art! She was super polite and finished right on time.</Text>
-                  <View style={styles.reviewDateRow}>
-                    <Text style={styles.reviewDate}>10/02/2026</Text>
-                    <View style={styles.metaDot} />
-                    <Text style={styles.reviewDate}>15:22:10</Text>
-                  </View>
-                </View>
-              </TouchableOpacity>
-
-            </ScrollView>
+            <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+              <Text style={{ fontSize: 14, color: 'rgba(96, 96, 102, 0.96)' }}>
+                No reviews yet for this specialist.
+              </Text>
+            </View>
           </View>
 
         </ScrollView>

@@ -20,7 +20,7 @@ import { useSkeletonCadence } from '../../hooks/useSkeletonCadence';
 import { TextSkeleton } from '../../components/TextSkeleton';
 import { previewStore } from '../../utils/previewStore';
 import { shareStore } from '../../utils/shareStore';
-import { getSpecialistPortfolio } from '../../data/specialistPortfolioData';
+import { DefaultAvatarPlaceholder } from '../../components/ui/DefaultAvatarPlaceholder';
 
 // ── Typography Mandate (AGENTS.md & Figma) ───────────────────────────────────
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
@@ -405,17 +405,17 @@ function MessageMultiple02Icon({
   );
 }
 
-// ── Customer Review Efficiency Tags ──────────────────────────────────────────
-const EFFICIENCY_TAGS = [
-  { emoji: '💼', label: 'Professionalism', count: 22 },
-  { emoji: '✨', label: 'Cleanness', count: 12 },
-  { emoji: '🤝', label: 'Hospitality', count: 30 },
-  { emoji: '💬', label: 'Communication', count: 25 },
-  { emoji: '🏷️', label: 'Price Accuracy', count: 100 },
-  { emoji: '🛋️', label: 'Comfort', count: 41 },
-  { emoji: '🌿', label: 'Environment', count: 31 },
-  { emoji: '📍', label: 'Location', count: 80 },
-  { emoji: '⚡', label: 'Speed', count: 90 },
+// ── Customer Review Efficiency Tag Definitions (counts derived strictly from live reviews) ──
+const EFFICIENCY_TAG_DEFS = [
+  { emoji: '💼', label: 'Professionalism', keywords: ['professional', 'polite', 'courteous', 'skilled'] },
+  { emoji: '✨', label: 'Cleanliness', keywords: ['clean', 'neat', 'hygienic', 'tidy'] },
+  { emoji: '🤝', label: 'Hospitality', keywords: ['hospitality', 'friendly', 'welcoming', 'warm'] },
+  { emoji: '💬', label: 'Communication', keywords: ['communicat', 'listen', 'explained', 'attentive'] },
+  { emoji: '🏷️', label: 'Price Accuracy', keywords: ['price', 'value', 'affordable', 'worth'] },
+  { emoji: '🛋️', label: 'Comfort', keywords: ['comfort', 'relax', 'gentle'] },
+  { emoji: '🌿', label: 'Environment', keywords: ['environment', 'ambience', 'atmosphere', 'vibe'] },
+  { emoji: '📍', label: 'Location', keywords: ['location', 'accessible', 'parking'] },
+  { emoji: '⚡', label: 'Speed', keywords: ['fast', 'quick', 'speed', 'on time', 'punctual'] },
 ];
 
 export function ProviderStaffProfileScreen() {
@@ -431,6 +431,7 @@ export function ProviderStaffProfileScreen() {
     statusCode?: string;
     hours?: string;
     staffHours?: string;
+    workDays?: string;
     gender?: string;
     badge?: string;
     experience?: string;
@@ -440,9 +441,9 @@ export function ProviderStaffProfileScreen() {
 
   const storeStaff = params.id ? getStaffById(params.id) : undefined;
 
-  const staffName = (params as any).name || params.staffName || storeStaff?.name || 'Godwill Thomas';
-  const staffRole = (params as any).role || params.staffRole || storeStaff?.role || 'Nail Artist';
-  const staffHours = (params as any).hours || params.staffHours || storeStaff?.hours || '8am - 10pm';
+  const staffName = (params as any).name || params.staffName || storeStaff?.name || 'Specialist';
+  const staffRole = (params as any).role || params.staffRole || storeStaff?.role || 'Team Member';
+  const staffHours = (params as any).hours || params.staffHours || storeStaff?.hours || 'Not set';
   const staffStatus = (params as any).status || params.staffStatus || storeStaff?.status || 'Available for work';
   const staffStatusCode = ((params as any).statusCode || storeStaff?.statusCode || (
     staffStatus.toLowerCase().includes('break') || staffStatus.toLowerCase().includes('lunch')
@@ -452,8 +453,8 @@ export function ProviderStaffProfileScreen() {
       : 'available'
   )) as StaffStatusCode;
 
-  const staffExperience = (params as any).experience || storeStaff?.experience || '2 Years';
-  const staffRating = (params as any).rating || storeStaff?.service?.rating || '4.4';
+  const staffExperience = String((params as any).experience || storeStaff?.experience || '').trim();
+  const workDaysLabel = String((params as any).workDays || (storeStaff as any)?.workDays || '').trim() || 'Not set';
 
   const avatarSource =
     (params as any).avatar ||
@@ -480,13 +481,13 @@ export function ProviderStaffProfileScreen() {
     ? 'rgba(96, 96, 102, 0.96)'
     : 'rgba(12, 121, 12, 0.96)';
 
-  // First name for header title: e.g. "Godwin" -> "Godwin Profile"
   const firstName = staffName.split(' ')[0] || 'Specialist';
 
-  // Live specialist reviews & portfolio fetched from backend D1/R2
+  // Live specialist reviews, stats & portfolio fetched from backend (zero mock fallbacks)
   const resolvedStaffId = params.id || storeStaff?.id || '';
   const [liveReviews, setLiveReviews] = useState<any[]>([]);
-  const [livePortfolio, setLivePortfolio] = useState<Array<{ id: string; image: any }>>([]);
+  const [livePortfolio, setLivePortfolio] = useState<Array<{ id: string; image: any; title?: string }>>([]);
+  const [clientsServed, setClientsServed] = useState<number>(0);
 
   useEffect(() => {
     if (!resolvedStaffId) return;
@@ -494,40 +495,64 @@ export function ProviderStaffProfileScreen() {
     Promise.all([
       trendApi.business.getStaffReviews(resolvedStaffId).catch(() => ({ ok: false, data: null })),
       trendApi.business.getStaffPortfolio(resolvedStaffId).catch(() => ({ ok: false, data: null })),
-    ]).then(([revRes, portRes]) => {
+      trendApi.stats.getStaffById(resolvedStaffId).catch(() => ({ ok: false, data: null })),
+    ]).then(([revRes, portRes, statsRes]) => {
       if (!active) return;
       if (revRes.ok && Array.isArray((revRes as any).data?.reviews)) {
         setLiveReviews((revRes as any).data.reviews);
+      } else if (statsRes.ok && Array.isArray((statsRes as any).data?.reviews)) {
+        setLiveReviews((statsRes as any).data.reviews);
       }
       if (portRes.ok && Array.isArray((portRes as any).data?.items)) {
         setLivePortfolio(
           (portRes as any).data.items
             .filter((it: any) => it?.url)
-            .map((it: any) => ({ id: String(it.id), image: { uri: it.url } }))
+            .map((it: any) => ({ id: String(it.id), image: { uri: it.url }, title: `${firstName} Portfolio` }))
         );
+      }
+      if (statsRes.ok && (statsRes as any).data) {
+        const st = (statsRes as any).data;
+        const completedRow = Array.isArray(st.by_status)
+          ? st.by_status.find((r: any) => String(r?.status || '').toLowerCase() === 'completed')
+          : null;
+        const totalClients = Number(st.clients?.total ?? completedRow?.count ?? 0);
+        setClientsServed(Number.isFinite(totalClients) ? totalClients : 0);
       }
     });
     return () => {
       active = false;
     };
-  }, [resolvedStaffId]);
+  }, [resolvedStaffId, firstName]);
 
-  // Dynamic specialist portfolio (live backend items first, fallback to store items)
-  const specialistPortfolio = getSpecialistPortfolio(staffName);
-  const portfolioPreviewItems = specialistPortfolio.slice(0, 6);
+  const reviewsCount = liveReviews.length;
+  const computedAvgRating =
+    reviewsCount > 0
+      ? liveReviews.reduce((sum, r) => sum + (Number(r?.rating) || 0), 0) / reviewsCount
+      : 0;
+  const displayRating = computedAvgRating > 0 ? computedAvgRating.toFixed(1) : 'New';
+  const recommendationsCount = liveReviews.filter((r) => Number(r?.rating) >= 4).length;
+
+  const derivedEfficiencyTags = EFFICIENCY_TAG_DEFS.map((def) => {
+    const count = liveReviews.filter((rev) => {
+      const text = `${String(rev?.comment || '')} ${Array.isArray(rev?.tags) ? rev.tags.join(' ') : ''}`.toLowerCase();
+      return def.keywords.some((kw) => text.includes(kw));
+    }).length;
+    return { emoji: def.emoji, label: def.label, count };
+  }).filter((t) => t.count > 0);
 
   const { isSkeletonLoading } = useSkeletonCadence(1200);
 
   const handlePortfolioThumbPress = (index: number) => {
+    if (livePortfolio.length === 0) return;
     previewStore.setPreviewImages(
-      portfolioPreviewItems.map((p) => p.image),
+      livePortfolio.map((p) => p.image),
       `${firstName} Portfolio`,
-      portfolioPreviewItems.map((p) => ({
+      livePortfolio.map((p, idx) => ({
         image: p.image,
-        title: p.title,
-        price: p.price,
-        duration: p.duration,
-        rating: p.rating,
+        title: p.title || `${firstName} • Photo ${idx + 1}`,
+        price: '',
+        duration: '',
+        rating: displayRating,
       })),
       index
     );
@@ -609,24 +634,13 @@ export function ProviderStaffProfileScreen() {
                     resizeMode="cover"
                   />
                 ) : (
-                  <View
-                    style={[
-                      styles.avatarImage,
-                      {
-                        backgroundColor: '#000814',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      },
-                    ]}
-                  >
-                    <Text style={{ color: '#FFFFFF', fontSize: 32, fontWeight: '600' }}>
-                      {(staffName || 'S').trim().charAt(0).toUpperCase()}
-                    </Text>
+                  <DefaultAvatarPlaceholder style={styles.avatarImage} />
+                )}
+                {false && (
+                  <View style={styles.shieldBadgeWrap}>
+                    <ShieldCheckBadge size={32} />
                   </View>
                 )}
-                <View style={styles.shieldBadgeWrap}>
-                  <ShieldCheckBadge size={32} />
-                </View>
               </View>
 
               {/* Name & Profession (132x80px) */}
@@ -653,7 +667,7 @@ export function ProviderStaffProfileScreen() {
               {/* Stat 1: Clients Served */}
               <View style={styles.statBlock}>
                 <TextSkeleton loading={isSkeletonLoading} width={30} height={20} borderRadius={4}>
-                  <Text style={styles.statNumber}>43</Text>
+                  <Text style={styles.statNumber}>{clientsServed}</Text>
                 </TextSkeleton>
                 <Text style={styles.statLabel}>Client served</Text>
               </View>
@@ -663,8 +677,10 @@ export function ProviderStaffProfileScreen() {
                 <TextSkeleton loading={isSkeletonLoading} width={80} height={20} borderRadius={4}>
                   <View style={styles.ratingNumberRow}>
                     <StarGoldIcon size={20} color="#F89B18" />
-                    <Text style={styles.ratingBold}>{staffRating}</Text>
-                    <Text style={styles.ratingCount}>(321)</Text>
+                    <Text style={styles.ratingBold}>{displayRating}</Text>
+                    {reviewsCount > 0 && (
+                      <Text style={styles.ratingCount}>({reviewsCount})</Text>
+                    )}
                   </View>
                 </TextSkeleton>
                 <Text style={styles.statLabel}>Rate & Review</Text>
@@ -673,7 +689,7 @@ export function ProviderStaffProfileScreen() {
               {/* Stat 3: Work Days */}
               <View style={styles.statBlock}>
                 <TextSkeleton loading={isSkeletonLoading} width={75} height={20} borderRadius={4}>
-                  <Text style={styles.statNumber}>Mon & Sun</Text>
+                  <Text style={styles.statNumber}>{workDaysLabel}</Text>
                 </TextSkeleton>
                 <Text style={styles.statLabel}>Work Days</Text>
               </View>
@@ -681,78 +697,87 @@ export function ProviderStaffProfileScreen() {
           </View>
         </View>
 
-        {/* ── 1:1 Figma Experience & Trust Specs (bisola specs, top: 430px) ── */}
+        {/* ── Live Experience & Trust Specs ── */}
         <View style={styles.specsContainer}>
-          {/* Row 1: 5 Years experience */}
+          {staffExperience ? (
+            <View style={styles.specRow}>
+              <Briefcase01Icon size={24} color="rgba(0, 8, 20, 0.96)" />
+              <TextSkeleton loading={isSkeletonLoading} width={140} height={16} borderRadius={4}>
+                <Text style={styles.specTextPrimary}>
+                  {staffExperience.toLowerCase().includes('year') ? staffExperience : `${staffExperience} experience`}
+                </Text>
+              </TextSkeleton>
+            </View>
+          ) : null}
+
           <View style={styles.specRow}>
-            <Briefcase01Icon size={24} color="rgba(0, 8, 20, 0.96)" />
-            <TextSkeleton loading={isSkeletonLoading} width={140} height={16} borderRadius={4}>
-              <Text style={styles.specTextPrimary}>
-                {staffExperience.toLowerCase().includes('year') ? staffExperience : `${staffExperience} experience`}
+            <UserGroupIcon size={24} color="#141B34" />
+            <TextSkeleton loading={isSkeletonLoading} width={120} height={16} borderRadius={4}>
+              <Text style={styles.specTextDark}>
+                {clientsServed} Served {clientsServed === 1 ? 'client' : 'clients'}
               </Text>
             </TextSkeleton>
           </View>
 
-          {/* Row 2: 43 Served clients */}
-          <View style={styles.specRow}>
-            <UserGroupIcon size={24} color="#141B34" />
-            <TextSkeleton loading={isSkeletonLoading} width={120} height={16} borderRadius={4}>
-              <Text style={styles.specTextDark}>43 Served clients</Text>
-            </TextSkeleton>
-          </View>
-
-          {/* Row 3: 55 Recommendation */}
           <View style={styles.specRow}>
             <IdVerifiedIcon size={24} color="#141B34" />
             <TextSkeleton loading={isSkeletonLoading} width={135} height={16} borderRadius={4}>
-              <Text style={styles.specTextDark}>55 Recommendation</Text>
+              <Text style={styles.specTextDark}>
+                {recommendationsCount} {recommendationsCount === 1 ? 'Recommendation' : 'Recommendations'}
+              </Text>
             </TextSkeleton>
           </View>
-
-          {/* Row 4: Verification row hidden for now (kept intact for later) */}
-          {false && (
-            <View style={styles.specRow}>
-              <CheckmarkBadge02Icon size={24} color="#141B34" />
-              <TextSkeleton loading={isSkeletonLoading} width={170} height={16} borderRadius={4}>
-                <Text style={styles.specTextDark}>Verified by luminous Lux</Text>
-              </TextSkeleton>
-            </View>
-          )}
         </View>
 
-        {/* ── 1:1 Figma Portfolio Section (salon protfolio, top: 654px) ── */}
+        {/* ── Live Portfolio Section (100% Real Backend Photos Only) ── */}
         <View style={styles.portfolioSection}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Portfolio</Text>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={styles.seeAllCircleButton}
-              onPress={() =>
-                safeRouter.push({
-                  pathname: '/staff-portfolio' as any,
-                  params: { name: staffName, id: params.id },
-                })
-              }
-            >
-              <ArrowRight02Icon size={24} color="rgba(0, 8, 20, 0.96)" />
-            </TouchableOpacity>
+            {livePortfolio.length > 0 && (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={styles.seeAllCircleButton}
+                onPress={() =>
+                  safeRouter.push({
+                    pathname: '/staff-portfolio' as any,
+                    params: { name: staffName, id: params.id },
+                  })
+                }
+              >
+                <ArrowRight02Icon size={24} color="rgba(0, 8, 20, 0.96)" />
+              </TouchableOpacity>
+            )}
           </View>
 
-          {/* 3x2 Grid of 103.33 x 103.33px images (total 358 x 238.67px) */}
-          {livePortfolio.length === 0 && portfolioPreviewItems.length === 0 ? (
+          {livePortfolio.length === 0 ? (
             <Text style={{ fontSize: 14, color: 'rgba(96, 96, 102, 0.96)', paddingVertical: 8 }}>
               No portfolio photos uploaded yet.
             </Text>
           ) : (
             <View style={styles.portfolioGrid}>
               <View style={styles.portfolioRow}>
-                {(livePortfolio.length > 0 ? livePortfolio : portfolioPreviewItems)
-                  .slice(0, 3)
-                  .map((item, index) => (
+                {livePortfolio.slice(0, 3).map((item, index) => (
+                  <TouchableOpacity
+                    key={item.id || index}
+                    activeOpacity={0.85}
+                    onPress={() => handlePortfolioThumbPress(index)}
+                    style={styles.portfolioCell}
+                  >
+                    <Image
+                      source={item.image}
+                      style={styles.portfolioThumb}
+                      resizeMode="cover"
+                    />
+                  </TouchableOpacity>
+                ))}
+              </View>
+              {livePortfolio.length > 3 && (
+                <View style={styles.portfolioRow}>
+                  {livePortfolio.slice(3, 6).map((item, index) => (
                     <TouchableOpacity
-                      key={item.id || index}
+                      key={item.id || index + 3}
                       activeOpacity={0.85}
-                      onPress={() => handlePortfolioThumbPress(index)}
+                      onPress={() => handlePortfolioThumbPress(index + 3)}
                       style={styles.portfolioCell}
                     >
                       <Image
@@ -762,49 +787,32 @@ export function ProviderStaffProfileScreen() {
                       />
                     </TouchableOpacity>
                   ))}
-              </View>
-              {(livePortfolio.length > 0 ? livePortfolio : portfolioPreviewItems).length > 3 && (
-                <View style={styles.portfolioRow}>
-                  {(livePortfolio.length > 0 ? livePortfolio : portfolioPreviewItems)
-                    .slice(3, 6)
-                    .map((item, index) => (
-                      <TouchableOpacity
-                        key={item.id || index + 3}
-                        activeOpacity={0.85}
-                        onPress={() => handlePortfolioThumbPress(index + 3)}
-                        style={styles.portfolioCell}
-                      >
-                        <Image
-                          source={item.image}
-                          style={styles.portfolioThumb}
-                          resizeMode="cover"
-                        />
-                      </TouchableOpacity>
-                    ))}
                 </View>
               )}
             </View>
           )}
         </View>
 
-        {/* ── 1:1 Figma Customer Review Tags (user efficiency tag, top: 997px) ── */}
-        <View style={styles.efficiencySection}>
-          <Text style={styles.sectionTitle}>Based on customers review</Text>
+        {/* ── Live Customer Review Tags (shown only when derived from real reviews) ── */}
+        {derivedEfficiencyTags.length > 0 && (
+          <View style={styles.efficiencySection}>
+            <Text style={styles.sectionTitle}>Based on customers review</Text>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.efficiencyScroll}
-          >
-            {EFFICIENCY_TAGS.map((tag, idx) => (
-              <View key={idx} style={styles.efficiencyPill}>
-                <Text style={styles.efficiencyEmoji}>{tag.emoji}</Text>
-                <Text style={styles.efficiencyLabel}>{tag.label}</Text>
-                <Text style={styles.efficiencyCount}>{tag.count}</Text>
-              </View>
-            ))}
-          </ScrollView>
-        </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.efficiencyScroll}
+            >
+              {derivedEfficiencyTags.map((tag, idx) => (
+                <View key={idx} style={styles.efficiencyPill}>
+                  <Text style={styles.efficiencyEmoji}>{tag.emoji}</Text>
+                  <Text style={styles.efficiencyLabel}>{tag.label}</Text>
+                  <Text style={styles.efficiencyCount}>{tag.count}</Text>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        )}
 
         {/* ── Live Reviews & Rating ── */}
         <View style={styles.reviewsSection}>
@@ -835,16 +843,7 @@ export function ProviderStaffProfileScreen() {
                       {rev.client_image ? (
                         <Image source={{ uri: rev.client_image }} style={styles.reviewerAvatar} />
                       ) : (
-                        <View
-                          style={[
-                            styles.reviewerAvatar,
-                            { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' },
-                          ]}
-                        >
-                          <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
-                            {name.charAt(0).toUpperCase()}
-                          </Text>
-                        </View>
+                        <DefaultAvatarPlaceholder style={styles.reviewerAvatar} />
                       )}
                       <View style={styles.reviewContent}>
                         <View style={styles.reviewerTopRow}>
