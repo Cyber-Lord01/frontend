@@ -570,7 +570,37 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
           ? liveMatch.workDays
           : 'Daily';
 
-      const gallery: string[] = Array.isArray(liveBusiness.gallery) ? liveBusiness.gallery : [];
+      const parsePhotoList = (raw: any): string[] => {
+        if (Array.isArray(raw)) {
+          return raw.filter((u: any) => typeof u === 'string' && u.trim().length > 0).map((u: string) => u.trim());
+        }
+        if (typeof raw === 'string' && raw.trim().startsWith('[')) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              return parsed.filter((u: any) => typeof u === 'string' && u.trim().length > 0).map((u: string) => u.trim());
+            }
+          } catch {}
+        }
+        return [];
+      };
+      const serviceImageSet = new Set<string>();
+      bizServices.forEach((s: any) => {
+        parsePhotoList(s?.images).forEach((u) => serviceImageSet.add(u));
+      });
+      const rawSignupPhotos = [
+        ...parsePhotoList(liveBusiness.photos),
+        ...parsePhotoList(liveBusiness.business_photos),
+      ];
+      const fallbackSignupPhotos =
+        rawSignupPhotos.length > 0
+          ? rawSignupPhotos
+          : (liveMatch?.images || []).filter(Boolean).length > 0
+          ? (liveMatch?.images || []).filter(Boolean)
+          : parsePhotoList(liveBusiness.gallery).filter((u) => !serviceImageSet.has(u));
+      const signupSalonPhotos = Array.from(
+        new Set(fallbackSignupPhotos.filter((u) => u && !serviceImageSet.has(u)))
+      );
       return {
         id: String(liveBusiness.id || resolvedId),
         ownerId: liveBusiness.owner_id ? String(liveBusiness.owner_id) : liveMatch?.ownerId,
@@ -591,7 +621,7 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
         promoText: bizServices[0]?.name ? String(bizServices[0].name).toUpperCase() : '',
         isVerified: Boolean(liveBusiness.verified_badge),
         amenities: Array.isArray(liveBusiness.amenities) ? liveBusiness.amenities : [],
-        images: gallery,
+        images: signupSalonPhotos,
       };
     }
     if (liveMatch) return liveMatch;
@@ -715,11 +745,14 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
   });
 
   const realGalleryPhotos: string[] = useMemo(() => {
-    if (liveBusiness && Array.isArray(liveBusiness.gallery) && liveBusiness.gallery.length > 0) {
-      return liveBusiness.gallery;
-    }
-    return (salon.images || []).filter(Boolean);
-  }, [liveBusiness, salon.images]);
+    const serviceUrls = new Set<string>();
+    (liveBackendServices || []).forEach((s) => {
+      (s.images || []).forEach((u) => {
+        if (typeof u === 'string' && u.trim()) serviceUrls.add(u.trim());
+      });
+    });
+    return (salon.images || []).filter((u) => Boolean(u) && !serviceUrls.has(String(u).trim()));
+  }, [salon.images, liveBackendServices]);
 
   const galleryOverlayBadge =
     realGalleryPhotos.length > 6 ? `${realGalleryPhotos.length - 5}+` : '';
