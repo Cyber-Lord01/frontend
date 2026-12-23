@@ -141,11 +141,21 @@ export const PayoutSuccessScreen: React.FC = () => {
     };
   }, [characterBounce, characterOpacity, characterFloat, characterTilt, confettiSway, buttonPulse]);
 
+  const hasRedirectedRef = useRef(false);
   const handleGoToDashboard = () => {
+    if (hasRedirectedRef.current) return;
+    hasRedirectedRef.current = true;
     // Show one-time 4-dot dimmed overlay on dashboard
     setShowDashboardOverlayAfterPayout(true);
     safeRouter.replace('/dashboard' as any);
   };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      handleGoToDashboard();
+    }, 2800);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>

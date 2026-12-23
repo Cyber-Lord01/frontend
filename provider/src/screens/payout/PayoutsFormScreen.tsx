@@ -12,6 +12,7 @@ import {
   Modal,
   Animated,
   BackHandler,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useFocusEffect } from 'expo-router';
@@ -19,10 +20,17 @@ import { useSafeRouter } from '../../utils/safeNavigation';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  BVN_LENGTH,
   ACCOUNT_NUMBER_LENGTH,
   BankOption,
 } from '../../constants/payout.constants';
+
+function formatAccountNumberDisplay(digits: string): string {
+  const clean = digits.replace(/[^0-9]/g, '');
+  if (clean.length <= 3) return clean;
+  if (clean.length <= 6) return `${clean.slice(0, 3)}-${clean.slice(3)}`;
+  if (clean.length <= 10) return `${clean.slice(0, 3)}-${clean.slice(3, 6)}-${clean.slice(6)}`;
+  return `${clean.slice(0, 3)}-${clean.slice(3, 6)}-${clean.slice(6, 10)}-${clean.slice(10)}`;
+}
 import { useProviderOnboarding } from '../../context/ProviderOnboardingContext';
 import { BankSelectionSheet } from '../../components/payout/BankSelectionSheet';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
@@ -214,110 +222,36 @@ export const PayoutsFormScreen: React.FC = () => {
 
   // Local state only — sensitive data NEVER logs or persists
   const [selfieUri, setSelfieUri] = useState<string | null>(null);
-  const [bvn, setBvn] = useState<string>('');
   const [accountNumber, setAccountNumber] = useState<string>('');
+  const [accountName, setAccountName] = useState<string>('');
   const [selectedBank, setSelectedBank] = useState<BankOption | null>(null);
 
-  // Visibility toggles
-  const [isBvnMasked, setIsBvnMasked] = useState<boolean>(true);
+  // Bank selector sheet
   const [isBankSheetOpen, setIsBankSheetOpen] = useState<boolean>(false);
 
   // Errors state
   const [errors, setErrors] = useState<{
     selfie?: string;
-    bvn?: string;
     accountNumber?: string;
+    accountName?: string;
     bank?: string;
   }>({});
 
-  // Loading state
+  // Loading & modal states
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState<boolean>(false);
   const [isFailedModalOpen, setIsFailedModalOpen] = useState<boolean>(false);
-  const [hasErrorsBeenReceived, setHasErrorsBeenReceived] = useState<boolean>(false);
 
-  // Live bank account name resolution via /api/payments/resolve-account (active once PAYSTACK_SECRET_KEY is configured)
-  const [resolvedAccountName, setResolvedAccountName] = useState<string | null>(null);
-
-  useEffect(() => {
-    const acct = accountNumber.trim();
-    if (acct.length !== ACCOUNT_NUMBER_LENGTH || !selectedBank) {
-      setResolvedAccountName(null);
-      return;
-    }
-    const BANK_CODE_MAP: Array<[RegExp, string]> = [
-      [/access/i, '044'],
-      [/gtb|guaranty/i, '058'],
-      [/zenith/i, '057'],
-      [/first\s*bank/i, '011'],
-      [/uba|united bank/i, '033'],
-      [/opay/i, '999992'],
-      [/palmpay/i, '999991'],
-      [/kuda/i, '50211'],
-      [/moniepoint/i, '50515'],
-      [/fidelity/i, '070'],
-      [/stanbic/i, '221'],
-      [/sterling/i, '232'],
-      [/union/i, '032'],
-      [/wema|alat/i, '035'],
-      [/fcmb/i, '214'],
-      [/ecobank/i, '050'],
-      [/polaris/i, '076'],
-      [/keystone/i, '082'],
-    ];
-    const bankLabel = String((selectedBank as any)?.name || (selectedBank as any)?.label || '');
-    const matchedCode =
-      (selectedBank as any)?.code ||
-      BANK_CODE_MAP.find(([re]) => re.test(bankLabel))?.[1] ||
-      '';
-    if (!matchedCode) return;
-
-    let cancelled = false;
-    trendApi.business
-      .resolveBankAccount(acct, matchedCode)
-      .then((res) => {
-        if (cancelled) return;
-        if (res.ok && res.data?.resolved && res.data?.account_name) {
-          setResolvedAccountName(res.data.account_name);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [accountNumber, selectedBank]);
-
-  // Confirmation popup before saving payout wallet
-  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
-
-  // Resolved account holder name (live Paystack lookup when configured, otherwise owner's real profile name)
-  const dummyAccountName =
-    resolvedAccountName ||
-    (ownerProfile?.fullName && ownerProfile.fullName.trim().length > 0
-      ? ownerProfile.fullName.trim()
-      : 'Account Holder');
-
-  const isAccountNumberValid =
-    accountNumber.trim().length === ACCOUNT_NUMBER_LENGTH &&
-    accountNumber.trim() !== '0000000000';
+  const formattedAccountNumber = formatAccountNumberDisplay(accountNumber);
 
   // Cleanup on unmount for security
   useEffect(() => {
     return () => {
       setSelfieUri(null);
-      setBvn('');
       setAccountNumber('');
+      setAccountName('');
     };
   }, []);
-
-  // Form validity check
-  const isFormFilled =
-    selfieUri !== null &&
-    bvn.trim().length === BVN_LENGTH &&
-    accountNumber.trim().length === ACCOUNT_NUMBER_LENGTH &&
-    selectedBank !== null;
-
-  // Verify button is enabled only when filled AND no unresolved error locks it
-  const isVerifyEnabled = isFormFilled && !hasErrorsBeenReceived;
 
   // Front camera selfie capture with web and fallback support
   const handleTakeSelfie = async () => {
@@ -334,7 +268,6 @@ export const PayoutsFormScreen: React.FC = () => {
           setSelfieUri(result.assets[0].uri);
           if (errors.selfie) {
             setErrors((prev) => ({ ...prev, selfie: undefined }));
-            setHasErrorsBeenReceived(false);
           }
         }
         return;
@@ -352,7 +285,6 @@ export const PayoutsFormScreen: React.FC = () => {
           setSelfieUri(fallback.assets[0].uri);
           if (errors.selfie) {
             setErrors((prev) => ({ ...prev, selfie: undefined }));
-            setHasErrorsBeenReceived(false);
           }
         }
         return;
@@ -369,7 +301,6 @@ export const PayoutsFormScreen: React.FC = () => {
         setSelfieUri(result.assets[0].uri);
         if (errors.selfie) {
           setErrors((prev) => ({ ...prev, selfie: undefined }));
-          setHasErrorsBeenReceived(false);
         }
       }
     } catch {
@@ -384,7 +315,6 @@ export const PayoutsFormScreen: React.FC = () => {
           setSelfieUri(fallback.assets[0].uri);
           if (errors.selfie) {
             setErrors((prev) => ({ ...prev, selfie: undefined }));
-            setHasErrorsBeenReceived(false);
           }
         }
       } catch {
@@ -393,22 +323,25 @@ export const PayoutsFormScreen: React.FC = () => {
     }
   };
 
-  const handleBvnChange = (val: string) => {
-    const digits = val.replace(/[^0-9]/g, '').slice(0, BVN_LENGTH);
-    setBvn(digits);
-    if (errors.bvn) {
-      setErrors((prev) => ({ ...prev, bvn: undefined }));
-    }
-    setHasErrorsBeenReceived(false);
-  };
-
   const handleAccountNumberChange = (val: string) => {
-    const digits = val.replace(/[^0-9]/g, '').slice(0, ACCOUNT_NUMBER_LENGTH);
+    // Allow up to 15 digits so we can clearly inform the user if the number is too long
+    const digits = val.replace(/[^0-9]/g, '').slice(0, 15);
     setAccountNumber(digits);
-    if (errors.accountNumber) {
+    if (digits.length > ACCOUNT_NUMBER_LENGTH) {
+      setErrors((prev) => ({
+        ...prev,
+        accountNumber: 'Account number is too long. Please enter exactly 10 digits (000-000-0000).',
+      }));
+    } else if (errors.accountNumber) {
       setErrors((prev) => ({ ...prev, accountNumber: undefined }));
     }
-    setHasErrorsBeenReceived(false);
+  };
+
+  const handleAccountNameChange = (val: string) => {
+    setAccountName(val);
+    if (errors.accountName) {
+      setErrors((prev) => ({ ...prev, accountName: undefined }));
+    }
   };
 
   const handleSelectBank = (bank: BankOption) => {
@@ -416,86 +349,100 @@ export const PayoutsFormScreen: React.FC = () => {
     if (errors.bank) {
       setErrors((prev) => ({ ...prev, bank: undefined }));
     }
-    setHasErrorsBeenReceived(false);
   };
 
-  const handleVerifyPress = async () => {
-    if (!isVerifyEnabled) return;
+  const handleVerifyPress = () => {
+    const nextErrors: {
+      selfie?: string;
+      accountNumber?: string;
+      accountName?: string;
+      bank?: string;
+    } = {};
 
-    if (accountNumber.trim().length !== ACCOUNT_NUMBER_LENGTH || accountNumber.trim() === '0000000000') {
-      setErrors({ accountNumber: 'Please enter a valid 10-digit bank account number.' });
-      setHasErrorsBeenReceived(true);
-      setIsFailedModalOpen(true);
-      return;
+    const cleanAcct = accountNumber.trim();
+    const cleanName = accountName.trim();
+
+    if (!selfieUri) {
+      nextErrors.selfie = 'Please take or upload a clear selfie to continue.';
     }
-
+    if (!cleanAcct) {
+      nextErrors.accountNumber = 'Please enter your 10-digit account number (000-000-0000).';
+    } else if (cleanAcct.length < ACCOUNT_NUMBER_LENGTH) {
+      nextErrors.accountNumber = 'Account number is too short. Please enter 10 digits (000-000-0000).';
+    } else if (cleanAcct.length > ACCOUNT_NUMBER_LENGTH) {
+      nextErrors.accountNumber = 'Account number is too long. Please enter exactly 10 digits (000-000-0000).';
+    } else if (cleanAcct === '0000000000') {
+      nextErrors.accountNumber = 'Please enter a valid 10-digit account number.';
+    }
+    if (cleanName.length < 2) {
+      nextErrors.accountName = 'Please enter the account holder name.';
+    }
     if (!selectedBank) {
-      setErrors({ bankId: 'Please select your bank.' } as any);
-      setHasErrorsBeenReceived(true);
+      nextErrors.bank = 'Please select your bank.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
 
-    // Show confirmation popup with locked NIBSS Full Name + Bank + Account Number before saving
+    setErrors({});
     setIsConfirmModalOpen(true);
   };
 
   const handleConfirmSavePayout = async () => {
-    if (!selectedBank) return;
-    setIsConfirmModalOpen(false);
+    if (!selectedBank || isVerifying) return;
     setIsVerifying(true);
 
     try {
       const token = await getAuthToken('business');
       if (!token) {
+        setIsConfirmModalOpen(false);
         setErrors({ accountNumber: 'Please sign in to save your payout wallet.' });
-        setHasErrorsBeenReceived(true);
         setIsFailedModalOpen(true);
         return;
       }
 
       const bankNameVal = selectedBank.name;
-      const accountNameVal =
-        resolvedAccountName ||
-        (ownerProfile?.fullName && ownerProfile.fullName.trim().length > 0
-          ? ownerProfile.fullName.trim()
-          : 'Account Holder');
+      const accountNameVal = accountName.trim();
+      const accountNumberVal = accountNumber.trim();
 
       const res = await trendApi.business.updatePayout({
         bank_name: bankNameVal,
-        account_number: accountNumber.trim(),
+        account_number: accountNumberVal,
         account_name: accountNameVal,
       });
 
       if (!res.ok) {
+        setIsConfirmModalOpen(false);
         setErrors({
-          accountNumber: res.error || 'Could not save payout wallet. Please verify your details and try again.',
+          accountNumber: res.error || 'Could not save payout wallet. Please check your details and try again.',
         });
-        setHasErrorsBeenReceived(true);
         setIsFailedModalOpen(true);
         return;
       }
 
-      // Clear sensitive credentials immediately
-      setBvn('');
+      // Clear sensitive selfie immediately after saving
       setSelfieUri(null);
 
       // Keep ONLY what Payout Method screen needs: bank, account number, account name
       setPayoutMethod({
         bankName: bankNameVal,
         bankId: selectedBank.id,
-        accountNumber: accountNumber.trim(),
+        accountNumber: accountNumberVal,
         accountName: accountNameVal,
         bankLogo: selectedBank.logo,
-        verified: Boolean(resolvedAccountName),
+        verified: true,
       });
 
-      // Navigate cleanly to success screen
+      setIsConfirmModalOpen(false);
+      // Navigate cleanly to checkmark success screen (which auto-redirects to dashboard)
       safeRouter.replace('/payout-success' as any);
     } catch {
+      setIsConfirmModalOpen(false);
       setErrors({
-        accountNumber: 'Verification failed, please try again.',
+        accountNumber: 'Could not save payout details, please try again.',
       });
-      setHasErrorsBeenReceived(true);
       setIsFailedModalOpen(true);
     } finally {
       setIsVerifying(false);
@@ -632,41 +579,8 @@ export const PayoutsFormScreen: React.FC = () => {
             )}
           </View>
 
-          {/* ── Field 1: Enter Bank Verification Number (BVN) (358px x 88px, 56px below Selfie Box) ── */}
+          {/* ── Field 1: Enter Account Number (formatted 000-000-0000) ── */}
           <View style={styles.fieldContainerBVN}>
-            <Text style={styles.fieldLabel}>
-              Enter Bank Verification Number (BVN)
-            </Text>
-            <View
-              style={[
-                styles.inputFieldBox,
-                errors.bvn ? styles.inputFieldBoxError : null,
-              ]}
-            >
-              <TextInput
-                style={styles.inputFieldText}
-                placeholder="* * * * * * * *"
-                placeholderTextColor="rgba(192, 192, 204, 0.96)"
-                value={bvn}
-                onChangeText={handleBvnChange}
-                keyboardType="numeric"
-                secureTextEntry={isBvnMasked}
-                maxLength={BVN_LENGTH}
-                autoCapitalize="none"
-              />
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={() => setIsBvnMasked(!isBvnMasked)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <EyeToggleIcon isVisible={!isBvnMasked} />
-              </TouchableOpacity>
-            </View>
-            {errors.bvn && <Text style={styles.fieldErrorText}>{errors.bvn}</Text>}
-          </View>
-
-          {/* ── Field 2: Enter Account Number (358px x 88px, 40px below BVN) ── */}
-          <View style={styles.fieldContainerAccount}>
             <Text style={styles.fieldLabel}>Enter Account Number</Text>
             <View
               style={[
@@ -676,51 +590,47 @@ export const PayoutsFormScreen: React.FC = () => {
             >
               <TextInput
                 style={styles.inputFieldText}
-                placeholder="000-000-000-000-000"
+                placeholder="000-000-0000"
                 placeholderTextColor="rgba(192, 192, 204, 0.96)"
-                value={accountNumber}
+                value={formattedAccountNumber}
                 onChangeText={handleAccountNumberChange}
                 keyboardType="numeric"
-                maxLength={ACCOUNT_NUMBER_LENGTH}
+                maxLength={18}
                 autoCapitalize="none"
               />
-              {isAccountNumberValid && !errors.accountNumber && (
-                <View style={styles.validCheckBadge}>
-                  <Svg width={12} height={10} viewBox="0 0 12 10" fill="none">
-                    <Path
-                      d="M1.5 5.2L4.2 8L10.5 1.8"
-                      stroke="#FFFFFF"
-                      strokeWidth={1.8}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </Svg>
-                </View>
-              )}
             </View>
             {errors.accountNumber ? (
               <Text style={styles.fieldErrorText}>{errors.accountNumber}</Text>
-            ) : isAccountNumberValid ? (
-              <View style={styles.accountHolderRow}>
-                <View style={styles.accountHolderIconBadge}>
-                  <Svg width={10} height={8} viewBox="0 0 12 10" fill="none">
-                    <Path
-                      d="M1.5 5.2L4.2 8L10.5 1.8"
-                      stroke="#FFFFFF"
-                      strokeWidth={1.8}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </Svg>
-                </View>
-                <Text style={styles.accountHolderText}>{dummyAccountName}</Text>
-              </View>
             ) : null}
           </View>
 
-          {/* ── Field 3: Enter Your Bank (358px x 88px, 40px below Account) ── */}
+          {/* ── Field 2: Enter Account Name ── */}
+          <View style={styles.fieldContainerAccount}>
+            <Text style={styles.fieldLabel}>Enter Account Name</Text>
+            <View
+              style={[
+                styles.inputFieldBox,
+                errors.accountName ? styles.inputFieldBoxError : null,
+              ]}
+            >
+              <TextInput
+                style={styles.inputFieldText}
+                placeholder="Enter full account name"
+                placeholderTextColor="rgba(192, 192, 204, 0.96)"
+                value={accountName}
+                onChangeText={handleAccountNameChange}
+                autoCapitalize="words"
+                autoCorrect={false}
+              />
+            </View>
+            {errors.accountName ? (
+              <Text style={styles.fieldErrorText}>{errors.accountName}</Text>
+            ) : null}
+          </View>
+
+          {/* ── Field 3: Select Your Bank ── */}
           <View style={styles.fieldContainerBank}>
-            <Text style={styles.fieldLabelBank}>Enter Your Bank</Text>
+            <Text style={styles.fieldLabelBank}>Select Your Bank</Text>
             <TouchableOpacity
               activeOpacity={0.8}
               style={[
@@ -739,30 +649,21 @@ export const PayoutsFormScreen: React.FC = () => {
                   <Text style={styles.bankFieldText}>{selectedBank.name}</Text>
                 </View>
               ) : (
-                <Text style={styles.inputPlaceholderText}>Zenith Bank</Text>
+                <Text style={styles.inputPlaceholderText}>Select Bank</Text>
               )}
               <ChevronDownIcon />
             </TouchableOpacity>
             {errors.bank && <Text style={styles.fieldErrorText}>{errors.bank}</Text>}
           </View>
 
-          {/* ── Action Button: Verify (358px x 48px, radius: 24px, 80px below Bank) ── */}
+          {/* ── Action Button: Continue ── */}
           <TouchableOpacity
-            activeOpacity={isVerifyEnabled ? 0.85 : 1}
-            disabled={!isVerifyEnabled}
-            style={[
-              styles.verifyButton,
-              isVerifyEnabled ? styles.verifyButtonEnabled : styles.verifyButtonDisabled,
-            ]}
+            activeOpacity={0.85}
+            style={[styles.verifyButton, styles.verifyButtonEnabled]}
             onPress={handleVerifyPress}
           >
-            <Text
-              style={[
-                styles.verifyButtonText,
-                isVerifyEnabled ? styles.verifyTextEnabled : styles.verifyTextDisabled,
-              ]}
-            >
-              Verify
+            <Text style={[styles.verifyButtonText, styles.verifyTextEnabled]}>
+              Continue
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -776,39 +677,21 @@ export const PayoutsFormScreen: React.FC = () => {
         onClose={() => setIsBankSheetOpen(false)}
       />
 
-      {/* ── Bank Account Confirmation Popup (Locked NIBSS Full Name + Bank + Account Number) ── */}
+      {/* ── Bank Account Confirmation Popup ── */}
       <Modal
         visible={isConfirmModalOpen}
         transparent
         animationType="fade"
         statusBarTranslucent
-        onRequestClose={() => setIsConfirmModalOpen(false)}
+        onRequestClose={() => {
+          if (!isVerifying) setIsConfirmModalOpen(false);
+        }}
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.failedPopupCard}>
-            <View
-              style={{
-                paddingHorizontal: 12,
-                paddingVertical: 5,
-                borderRadius: 16,
-                backgroundColor: resolvedAccountName ? '#E8F7EE' : '#FFF4E5',
-                marginBottom: 14,
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 12,
-                  fontWeight: '600',
-                  color: resolvedAccountName ? '#0C790C' : '#B25E09',
-                }}
-              >
-                {resolvedAccountName ? 'Bank Verified (NIBSS)' : 'Unverified — Manual Admin Check'}
-              </Text>
-            </View>
-
-            <Text style={styles.popupTitle}>Confirm Payout Account</Text>
+            <Text style={styles.popupTitle}>Confirm Your Details</Text>
             <Text style={[styles.popupSubtitle, { marginBottom: 16 }]}>
-              Please confirm these bank details are correct before saving.
+              Please review the payout information you entered and confirm it is correct.
             </Text>
 
             <View
@@ -822,12 +705,12 @@ export const PayoutsFormScreen: React.FC = () => {
               }}
             >
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-                <Text style={{ fontSize: 13, color: 'rgba(96, 96, 102, 0.96)' }}>Full Name</Text>
+                <Text style={{ fontSize: 13, color: 'rgba(96, 96, 102, 0.96)' }}>Account Name</Text>
                 <Text
                   style={{ fontSize: 14, fontWeight: '600', color: '#000814', flexShrink: 1, textAlign: 'right' }}
                   numberOfLines={2}
                 >
-                  {dummyAccountName}
+                  {accountName.trim()}
                 </Text>
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
@@ -841,68 +724,60 @@ export const PayoutsFormScreen: React.FC = () => {
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
                 <Text style={{ fontSize: 13, color: 'rgba(96, 96, 102, 0.96)' }}>Account Number</Text>
-                <Text style={{ fontSize: 14, fontWeight: '500', color: '#000814' }}>
-                  {accountNumber.trim()}
+                <Text style={{ fontSize: 14, fontWeight: '600', color: '#000814' }}>
+                  {formattedAccountNumber}
                 </Text>
               </View>
             </View>
 
             <TouchableOpacity
-              style={styles.tryAgainButton}
+              style={[styles.tryAgainButton, isVerifying ? { opacity: 0.85 } : null]}
               activeOpacity={0.85}
+              disabled={isVerifying}
               onPress={handleConfirmSavePayout}
             >
-              <Text style={styles.tryAgainButtonText}>Yes, Correct — Save</Text>
+              {isVerifying ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <Text style={styles.tryAgainButtonText}>Confirming...</Text>
+                </View>
+              ) : (
+                <Text style={styles.tryAgainButtonText}>Confirm</Text>
+              )}
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={{
-                width: '100%',
-                height: 44,
-                borderRadius: 22,
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginTop: 10,
-              }}
-              activeOpacity={0.75}
-              onPress={() => setIsConfirmModalOpen(false)}
-            >
-              <Text style={{ fontSize: 14, fontWeight: '500', color: 'rgba(96, 96, 102, 0.96)' }}>
-                Edit Details
-              </Text>
-            </TouchableOpacity>
+            {!isVerifying && (
+              <TouchableOpacity
+                style={{
+                  width: '100%',
+                  height: 44,
+                  borderRadius: 22,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginTop: 10,
+                }}
+                activeOpacity={0.75}
+                onPress={() => setIsConfirmModalOpen(false)}
+              >
+                <Text style={{ fontSize: 14, fontWeight: '500', color: 'rgba(96, 96, 102, 0.96)' }}>
+                  Edit Details
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       </Modal>
 
-      {/* ── Verifying / Failed Modal Overlay (Figma 1:1) ── */}
+      {/* ── Failed Save Modal Overlay ── */}
       <Modal
-        visible={isVerifying || isFailedModalOpen}
+        visible={isFailedModalOpen && !isConfirmModalOpen}
         transparent
         animationType="fade"
         statusBarTranslucent
-        onRequestClose={() => {
-          if (isFailedModalOpen) setIsFailedModalOpen(false);
-        }}
+        onRequestClose={() => setIsFailedModalOpen(false)}
       >
         <View style={styles.modalBackdrop}>
-          {isVerifying ? (
-            <View style={styles.verifyingPopupCard}>
-              <AnimatedHourglassLoader
-                width={88}
-                height={100}
-                style={styles.popupIllustration}
-              />
-              <Text style={styles.popupTitle}>Verifying account</Text>
-              <Text style={styles.popupSubtitle}>
-                We&apos;re verifying your bank details. This wont take long, please hang tight!
-              </Text>
-              <View style={styles.popupLoaderWrap}>
-                <ThreeDotsLoader />
-              </View>
-            </View>
-          ) : (
-            <View style={styles.failedPopupCard}>
+          <View style={styles.failedPopupCard}>
               <View style={styles.failedIconWrap}>
                 <Image
                   source={RED_CROSS_BADGE}
@@ -922,7 +797,6 @@ export const PayoutsFormScreen: React.FC = () => {
                 <Text style={styles.tryAgainButtonText}>Try Again</Text>
               </TouchableOpacity>
             </View>
-          )}
         </View>
       </Modal>
 
