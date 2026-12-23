@@ -73,6 +73,9 @@ export interface ProviderOnboardingState {
   // Timestamp when business name was last changed (6-month lock rule, TODO: Backend ownership)
   nameChangedAt: string | null;
   setNameChangedAt: (val: string | null) => void;
+  // Business Guest Preview mode (browse dashboard freely without signing up; gates mutating actions)
+  isGuestMode: boolean;
+  setGuestMode: (val: boolean) => void;
   setOwnerProfile: (data: Partial<OwnerProfileData>) => void;
   setBusinessName: (name: string) => void;
   setLocation: (data: Partial<BusinessLocationData>) => void;
@@ -118,6 +121,8 @@ const defaultState: ProviderOnboardingState = {
   setShowDashboardOverlayAfterReport: () => {},
   nameChangedAt: null,
   setNameChangedAt: () => {},
+  isGuestMode: false,
+  setGuestMode: () => {},
   setOwnerProfile: () => {},
   setBusinessName: () => {},
   setLocation: () => {},
@@ -146,6 +151,12 @@ export const ProviderOnboardingProvider: React.FC<{ children: React.ReactNode }>
   const [showDashboardOverlayAfterPayout, setShowDashboardOverlayAfterPayout] = useState<boolean>(false);
   const [showDashboardOverlayAfterReport, setShowDashboardOverlayAfterReport] = useState<boolean>(false);
   const [nameChangedAt, setNameChangedAt] = useState<string | null>(null);
+  const [isGuestMode, setIsGuestModeState] = useState<boolean>(false);
+
+  const setGuestMode = useCallback((val: boolean) => {
+    setIsGuestModeState(val);
+    AsyncStorage.setItem('@trend_provider_guest_mode', val ? 'true' : 'false').catch(() => {});
+  }, []);
 
   // Load persisted tutorial state from AsyncStorage on app startup
   useEffect(() => {
@@ -165,6 +176,20 @@ export const ProviderOnboardingProvider: React.FC<{ children: React.ReactNode }>
     // Hydrate business profile & payout wallet from live backend if authenticated
     let active = true;
     getAuthToken('business')
+      .then((tok) => {
+        if (!active) return tok;
+        if (tok) {
+          setIsGuestModeState(false);
+          AsyncStorage.setItem('@trend_provider_guest_mode', 'false').catch(() => {});
+        } else {
+          AsyncStorage.getItem('@trend_provider_guest_mode')
+            .then((g) => {
+              if (active && g === 'true') setIsGuestModeState(true);
+            })
+            .catch(() => {});
+        }
+        return tok;
+      })
       .then(async (token) => {
         if (!token || !active) return;
         const [bizRes, payoutRes] = await Promise.all([
@@ -251,6 +276,8 @@ export const ProviderOnboardingProvider: React.FC<{ children: React.ReactNode }>
         setShowDashboardOverlayAfterReport,
         nameChangedAt,
         setNameChangedAt,
+        isGuestMode,
+        setGuestMode,
         setOwnerProfile,
         setBusinessName,
         setLocation,

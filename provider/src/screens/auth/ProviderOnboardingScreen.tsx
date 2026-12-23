@@ -20,6 +20,8 @@ import Svg, { Path } from 'react-native-svg';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { TactilePressable } from '../../components/ui/TactilePressable';
 import { triggerLightHaptic } from '../../utils/haptics';
+import { useSafeRouter } from '../../utils/safeNavigation';
+import { useProviderOnboarding } from '../../context/ProviderOnboardingContext';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -97,10 +99,12 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
   onSelectRole,
 }) => {
   const router = useRouter();
+  const safeRouter = useSafeRouter();
+  const { setGuestMode } = useProviderOnboarding();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const screenHeight = windowHeight > 0 ? windowHeight : 844;
-  const businessHeroHeight = Math.min(screenHeight * 0.46, 407);
+  const businessHeroHeight = Math.min(screenHeight * 0.42, 365);
   const [activeTab, setActiveTab] = useState<'login' | 'create_account'>(initialTab);
   const [pressedRole, setPressedRole] = useState<'business_owner' | 'staff' | null>(null);
   const [activePressCard, setActivePressCard] = useState<'business_owner' | 'staff' | null>(null);
@@ -157,10 +161,18 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
     if (loadingAction) return;
     if (navTimerRef.current) clearTimeout(navTimerRef.current);
     triggerLightHaptic();
+    setGuestMode(false);
     setLoadingAction(mode);
     navTimerRef.current = setTimeout(() => {
       onSelectRole?.('business_owner', mode);
     }, 450);
+  };
+
+  const handleGuestPress = () => {
+    if (loadingAction) return;
+    triggerLightHaptic();
+    setGuestMode(true);
+    safeRouter.push('/dashboard' as any);
   };
 
   if (businessOwnerOnly) {
@@ -183,14 +195,27 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
             bounces={false}
             showsVerticalScrollIndicator={false}
           >
-            {/* Top-left circular TREND logo + Trend Business */}
+            {/* Top bar: TREND logo + Trend Business on left, subtle Guest outline pill on right */}
             <View style={styles.businessHeaderRow}>
-              <Image
-                source={require('../../../../assets/images/trend-beauty-logo.jpg')}
-                style={styles.businessLogoImage}
-                resizeMode="cover"
-              />
-              <Text style={styles.businessBrandTitle}>Trend Business</Text>
+              <View style={styles.businessBrandGroup}>
+                <Image
+                  source={require('../../../../assets/images/trend-beauty-logo.jpg')}
+                  style={styles.businessLogoImage}
+                  resizeMode="cover"
+                />
+                <Text style={styles.businessBrandTitle}>Trend Business</Text>
+              </View>
+
+              <TouchableOpacity
+                activeOpacity={0.78}
+                style={styles.businessGuestButton}
+                onPress={handleGuestPress}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel="Explore Trend Business as Guest"
+              >
+                <Text style={styles.businessGuestButtonText}>Guest</Text>
+              </TouchableOpacity>
             </View>
 
             {/* Centered Hero Illustration (Figma: 345x406.76px) */}
@@ -458,7 +483,32 @@ const styles = StyleSheet.create({
   businessHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  businessBrandGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
+  },
+  businessGuestButton: {
+    height: 36,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    backgroundColor: '#F5F6F8',
+    borderWidth: 1,
+    borderColor: 'rgba(192, 192, 204, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  businessGuestButtonText: {
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
+    fontWeight: '500',
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.15,
+    color: 'rgba(74, 74, 82, 0.96)',
+    includeFontPadding: false,
   },
   businessLogoImage: {
     width: 24,
@@ -479,21 +529,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 12,
-    minHeight: 260,
+    minHeight: 240,
   },
   businessIllustration: {
-    width: '92%',
-    maxWidth: 345,
+    width: '86%',
+    maxWidth: 312,
   },
   businessActionsSection: {
     width: '100%',
     alignItems: 'center',
-    paddingTop: 24,
+    paddingTop: 20,
   },
   businessButtonsGroup: {
     width: '100%',
     alignItems: 'center',
-    marginBottom: 51,
+    marginBottom: 27,
   },
   businessPrimaryButton: {
     width: '100%',
@@ -522,7 +572,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 358,
     height: 48,
-    marginTop: 48,
+    marginTop: 40,
     borderRadius: 24,
     backgroundColor: 'rgba(247, 247, 247, 0.96)',
     borderWidth: 1,

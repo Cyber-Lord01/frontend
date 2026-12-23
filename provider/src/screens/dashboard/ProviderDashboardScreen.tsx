@@ -466,28 +466,6 @@ export const ProviderDashboardScreen: React.FC = () => {
     handleDismissTrialNotice,
   } = useFirstTime();
 
-  // Show a clean confirmation-style notification pop-up once dashboard is ready (web only, never during tutorial)
-  useEffect(() => {
-    if (Platform.OS !== 'web' || alertPerm !== 'default') return;
-    if (phase !== 'idle' && phase !== 'done') return;
-    if (isDashboardLoading) return;
-    try {
-      const lastDismissed = Number(
-        typeof window !== 'undefined'
-          ? window.localStorage.getItem('trend_provider_alert_prompt_dismissed_at')
-          : 0
-      );
-      const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
-      if (lastDismissed && Date.now() - lastDismissed < THREE_DAYS_MS) return;
-    } catch {
-      // ignore storage errors
-    }
-    const timer = setTimeout(() => {
-      setIsAlertsModalOpen(true);
-    }, 2200);
-    return () => clearTimeout(timer);
-  }, [alertPerm, phase, isDashboardLoading]);
-
   const scrollViewRef = useRef<ScrollView>(null);
   const hasInitiatedSignupTourRef = useRef(false);
 
@@ -507,7 +485,33 @@ export const ProviderDashboardScreen: React.FC = () => {
     setShowDashboardOverlayAfterReport,
     justSignedUp,
     setJustSignedUp,
+    isGuestMode,
+    setGuestMode,
   } = useProviderOnboarding();
+  const [guestGateAction, setGuestGateAction] = useState<string | null>(null);
+
+  // Show a clean confirmation-style notification pop-up once dashboard is ready (web only, never during tutorial or Guest preview)
+  useEffect(() => {
+    if (isGuestMode) return;
+    if (Platform.OS !== 'web' || alertPerm !== 'default') return;
+    if (phase !== 'idle' && phase !== 'done') return;
+    if (isDashboardLoading) return;
+    try {
+      const lastDismissed = Number(
+        typeof window !== 'undefined'
+          ? window.localStorage.getItem('trend_provider_alert_prompt_dismissed_at')
+          : 0
+      );
+      const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+      if (lastDismissed && Date.now() - lastDismissed < THREE_DAYS_MS) return;
+    } catch {
+      // ignore storage errors
+    }
+    const timer = setTimeout(() => {
+      setIsAlertsModalOpen(true);
+    }, 2200);
+    return () => clearTimeout(timer);
+  }, [alertPerm, phase, isDashboardLoading, isGuestMode]);
   const { ownerName: profileOwnerName } = useProviderProfile();
   const unreadMessagesCount = useUnreadMessagesCount();
   const [isPayoutTermsOpen, setIsPayoutTermsOpen] = useState(false);
@@ -623,15 +627,16 @@ export const ProviderDashboardScreen: React.FC = () => {
     }, [hasOverlayReturn, phase, refreshStaff, reloadServices])
   );
 
-  // Trigger tutorial welcome card and spotlight flow ONLY ONCE when arriving from sign-up
+  // Trigger tutorial welcome card and spotlight flow ONLY ONCE when arriving from sign-up (never in Guest mode)
   useEffect(() => {
+    if (isGuestMode) return;
     if (isFromSignup && !hasInitiatedSignupTourRef.current && phase === 'idle') {
       hasInitiatedSignupTourRef.current = true;
       setJustSignedUp(false);
       setIsDashboardLoading(false);
       startFirstTimeFlow(true);
     }
-  }, [isFromSignup, phase, startFirstTimeFlow, setJustSignedUp]);
+  }, [isGuestMode, isFromSignup, phase, startFirstTimeFlow, setJustSignedUp]);
 
   // Android Native Back Button Guard for Root Dashboard:
   // - Closes overlays or modals if open.
@@ -698,7 +703,7 @@ export const ProviderDashboardScreen: React.FC = () => {
 
   const handleAddServicePress = () => {
     if (isNavigatingRef.current) return;
-    if (!payoutMethod && !hasBackendPayout && services.length === 0) {
+    if (!isGuestMode && !payoutMethod && !hasBackendPayout && services.length === 0) {
       triggerConnectPrompt();
       return;
     }
@@ -759,18 +764,24 @@ export const ProviderDashboardScreen: React.FC = () => {
               activeOpacity={0.8}
               style={styles.businessInfoColumn}
               disabled={phase === 'tour'}
-              onPress={handleOpenEditModal}
+              onPress={() => {
+                if (isGuestMode) {
+                  setGuestGateAction('edit your business profile');
+                  return;
+                }
+                handleOpenEditModal();
+              }}
             >
               {/* Luminous Lux (Full dynamic name) */}
               <Text style={styles.businessName} numberOfLines={1}>
-                {business.name}
+                {isGuestMode ? 'Your Salon (Guest Preview)' : business.name}
               </Text>
 
               {/* Business Address Row */}
               <View style={styles.addressRow}>
                 <Location01Icon size={16} color="rgba(96, 96, 102, 0.96)" />
                 <Text style={styles.addressText} numberOfLines={1}>
-                  {formatDisplayLocation(business.address)}
+                  {isGuestMode ? 'Explore mode — Nigeria' : formatDisplayLocation(business.address)}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -779,14 +790,67 @@ export const ProviderDashboardScreen: React.FC = () => {
             <TutorialTarget id="business_status_switch" borderRadius={32}>
               <BusinessStatusSwitch
                 isOpen={business.isOpen}
-                onToggle={toggleIsOpen}
+                onToggle={() => {
+                  if (isGuestMode) {
+                    setGuestGateAction('open or close your salon');
+                    return;
+                  }
+                  toggleIsOpen();
+                }}
                 disabled={phase === 'tour'}
               />
             </TutorialTarget>
           </View>
 
+          {/* ── Business Guest Mode Banner ── */}
+          {isGuestMode && (
+            <View style={styles.noServiceBannerCard}>
+              <View style={styles.noServiceBannerHeader}>
+                <View style={styles.noServiceDot} />
+                <Text style={styles.noServiceBannerBadge}>Guest Preview</Text>
+              </View>
+              <Text style={styles.noServiceBannerTitle}>
+                Explore Trend Business freely
+              </Text>
+              <Text style={styles.noServiceBannerMeta}>
+                Create a business account when you&apos;re ready to publish services, add staff, and accept bookings.
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 2 }}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  style={styles.noServiceBannerBtn}
+                  onPress={() => {
+                    setGuestMode(false);
+                    safeRouter.push('/sign-up' as any);
+                  }}
+                >
+                  <Text style={styles.noServiceBannerBtnText}>Create Account</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  style={[
+                    styles.noServiceBannerBtn,
+                    {
+                      backgroundColor: '#FFFFFF',
+                      borderWidth: 1,
+                      borderColor: 'rgba(192, 192, 204, 0.96)',
+                    },
+                  ]}
+                  onPress={() => {
+                    setGuestMode(false);
+                    safeRouter.push('/login' as any);
+                  }}
+                >
+                  <Text style={[styles.noServiceBannerBtnText, { color: 'rgba(0, 8, 20, 0.96)' }]}>
+                    Sign In
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
           {/* ── 0-Service Go-Live Banner (shown after tutorial until at least 1 service is added) ── */}
-          {!isServicesLoading && services.length === 0 && phase === 'done' && (
+          {!isGuestMode && !isServicesLoading && services.length === 0 && phase === 'done' && (
             <View style={styles.noServiceBannerCard}>
               <View style={styles.noServiceBannerHeader}>
                 <View style={styles.noServiceDot} />
@@ -1372,6 +1436,63 @@ export const ProviderDashboardScreen: React.FC = () => {
                 onPress={handleDismissAlertsModal}
               >
                 <Text style={styles.alertModalSecondaryText}>Not Now</Text>
+              </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* ── Business Guest Auth Prompt Modal ── */}
+      <Modal
+        visible={guestGateAction !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setGuestGateAction(null)}
+      >
+        <TouchableOpacity
+          style={styles.alertModalBackdrop}
+          activeOpacity={1}
+          onPress={() => setGuestGateAction(null)}
+        >
+          <TouchableOpacity activeOpacity={1} style={styles.alertModalCard}>
+            <Text style={styles.alertModalTitle}>Create a Business Account</Text>
+            <Text style={styles.alertModalMessage}>
+              Sign up or sign in to {guestGateAction || 'perform this action'} and manage your salon on Trend.
+            </Text>
+
+            <View style={styles.alertModalButtons}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={styles.alertModalPrimaryBtn}
+                onPress={() => {
+                  setGuestGateAction(null);
+                  setGuestMode(false);
+                  safeRouter.push('/sign-up' as any);
+                }}
+              >
+                <Text style={styles.alertModalPrimaryText}>Create business account</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={styles.alertModalSecondaryBtn}
+                onPress={() => {
+                  setGuestGateAction(null);
+                  setGuestMode(false);
+                  safeRouter.push('/login' as any);
+                }}
+              >
+                <Text style={styles.alertModalSecondaryText}>Sign in</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={{ paddingVertical: 8, alignItems: 'center' }}
+                onPress={() => setGuestGateAction(null)}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '500', color: '#6E717A' }}>
+                  Continue exploring
+                </Text>
               </TouchableOpacity>
             </View>
           </TouchableOpacity>
