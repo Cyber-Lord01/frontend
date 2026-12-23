@@ -76,6 +76,20 @@ export const RoleSelectionScreen: React.FC = () => {
               />
               <Text style={styles.brandText}>Trend</Text>
             </View>
+
+            <TouchableOpacity
+              style={[
+                styles.skipPill,
+                { top: Platform.OS === 'web' ? 48 : Math.max(insets.top + 18, 54) },
+              ]}
+              activeOpacity={0.8}
+              onPress={() => safeRouter.replace('/home' as any)}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel="Skip and browse as guest"
+            >
+              <Text style={styles.skipText}>Skip</Text>
+            </TouchableOpacity>
           </OnboardingHeroVideo>
 
           {/* Lower action controls matching 1:1 Figma */}
@@ -178,6 +192,35 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     letterSpacing: 0.2,
     color: '#000000',
+    includeFontPadding: false,
+  },
+  skipPill: {
+    position: 'absolute',
+    right: 16,
+    height: 36,
+    paddingHorizontal: 18,
+    borderRadius: 18,
+    backgroundColor: 'rgba(0, 8, 20, 0.48)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...(Platform.OS === 'web'
+      ? ({ backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' } as any)
+      : {}),
+  },
+  skipText: {
+    fontFamily: Platform.select({
+      ios: 'SF Pro',
+      android: 'DMSans_500Medium',
+      web: '"DM Sans", sans-serif',
+      default: 'DMSans_500Medium',
+    }),
+    fontWeight: '500',
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.2,
+    color: '#FFFFFF',
     includeFontPadding: false,
   },
   contentSection: {
