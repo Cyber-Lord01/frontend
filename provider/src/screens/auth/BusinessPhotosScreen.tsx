@@ -524,21 +524,46 @@ export const BusinessPhotosScreen: React.FC = () => {
     setShowPhotoUploadSheet(true);
   };
 
-  const applyPickedPhoto = (slotIdx: number, selectedUri: string) => {
-    const isDuplicate = photosRef.current.some(
-      (existing, idx) => idx !== slotIdx && existing === selectedUri
-    );
-    if (isDuplicate) {
-      triggerLightHaptic();
-      setErrors((prev) => ({
-        ...prev,
-        photos: 'Please upload different photos of your salon (duplicate photos are not allowed).',
-      }));
+  const applyPickedPhotos = (startSlot: number, selectedUris: string[]) => {
+    const cleanUris = selectedUris.filter((u) => typeof u === 'string' && u.trim().length > 0);
+    if (cleanUris.length === 0) return;
+
+    const updated = [...photosRef.current];
+    const targetSlots: number[] = [startSlot];
+    for (let i = 0; i < updated.length; i++) {
+      if (i !== startSlot && !updated[i]) {
+        targetSlots.push(i);
+      }
+    }
+
+    const assignedSlots: Array<{ slotIdx: number; uri: string }> = [];
+    let skippedDuplicate = false;
+    let slotCursor = 0;
+
+    for (const uri of cleanUris) {
+      if (slotCursor >= targetSlots.length) break;
+      const slotIdx = targetSlots[slotCursor];
+      const isDuplicate = updated.some((existing, idx) => idx !== slotIdx && existing === uri);
+      if (isDuplicate) {
+        skippedDuplicate = true;
+        continue;
+      }
+      updated[slotIdx] = uri;
+      assignedSlots.push({ slotIdx, uri });
+      slotCursor++;
+    }
+
+    if (assignedSlots.length === 0) {
+      if (skippedDuplicate) {
+        triggerLightHaptic();
+        setErrors((prev) => ({
+          ...prev,
+          photos: 'Please upload different photos of your salon (duplicate photos are not allowed).',
+        }));
+      }
       return;
     }
 
-    const updated = [...photosRef.current];
-    updated[slotIdx] = selectedUri;
     photosRef.current = updated;
     setPhotos(updated);
 
@@ -548,13 +573,21 @@ export const BusinessPhotosScreen: React.FC = () => {
       setErrors((prev) => ({ ...prev, photos: undefined }));
     }
 
-    // Immediately upload & run AI authenticity check for this slot (non-blocking)
-    uploadAndScanSlot(slotIdx, selectedUri);
+    // Immediately upload & run AI authenticity check for each newly picked slot (non-blocking)
+    assignedSlots.forEach(({ slotIdx, uri }) => {
+      uploadAndScanSlot(slotIdx, uri);
+    });
+  };
+
+  const applyPickedPhoto = (slotIdx: number, selectedUri: string) => {
+    applyPickedPhotos(slotIdx, [selectedUri]);
   };
 
   const handleChoosePhotos = async () => {
     if (activeSlotIndex === null) return;
     const targetSlot = activeSlotIndex;
+    const emptyOtherCount = photosRef.current.filter((p, idx) => idx !== targetSlot && !p).length;
+    const maxSelectable = Math.min(6, Math.max(1, 1 + emptyOtherCount));
     try {
       const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permissionResult.granted) {
@@ -563,12 +596,18 @@ export const BusinessPhotosScreen: React.FC = () => {
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
+        allowsMultipleSelection: true,
+        selectionLimit: maxSelectable,
+        allowsEditing: false,
         quality: 0.85,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        applyPickedPhoto(targetSlot, result.assets[0].uri);
+        const pickedUris = result.assets
+          .slice(0, maxSelectable)
+          .map((asset) => asset.uri)
+          .filter(Boolean);
+        applyPickedPhotos(targetSlot, pickedUris);
       }
     } catch (e) {
       // Handled safely
