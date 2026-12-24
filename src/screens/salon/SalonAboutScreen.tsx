@@ -845,6 +845,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 24,
     gap: 40,
+    alignItems: 'stretch',
   },
 
   // ── 1. Salon Profile Card (Figma: width 358px, height 226px, padding 16px, gap 24px, radius 24px) ──
@@ -1007,9 +1008,12 @@ const styles = StyleSheet.create({
 
   // ── Sections Universal ──
   sectionBlock: {
+    width: '100%',
+    alignSelf: 'stretch',
     gap: 16,
   },
   sectionHeaderRow: {
+    width: '100%',
     height: 40,
     flexDirection: 'row',
     alignItems: 'center',
