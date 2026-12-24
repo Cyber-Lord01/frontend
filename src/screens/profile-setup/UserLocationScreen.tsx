@@ -137,7 +137,7 @@ export const UserLocationScreen = ({ navigation }: { navigation?: any }) => {
   const stateItems: PickerItem[] = useMemo(() => {
     if (!selectedCountryCode) return [];
     return StateData.getStatesOfCountry(selectedCountryCode).map((s: any) => ({
-      label: s.name,
+      label: /abuja/i.test(s.name) ? 'Abuja' : s.name,
       value: s.isoCode,
     }));
   }, [selectedCountryCode]);

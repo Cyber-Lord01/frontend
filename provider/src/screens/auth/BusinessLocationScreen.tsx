@@ -213,9 +213,11 @@ export const BusinessLocationScreen: React.FC = () => {
       if (states && states.length > 0) {
         return states.map((s) => ({
           id: s.isoCode,
-          label: s.name.endsWith('State') || s.name.includes('Abuja') || s.name.includes('Territory')
-            ? s.name
-            : `${s.name} State`,
+          label: /abuja/i.test(s.name)
+            ? 'Abuja'
+            : s.name.endsWith('State') || s.name.includes('Territory')
+              ? s.name
+              : `${s.name} State`,
         }));
       }
     } catch {
@@ -223,7 +225,7 @@ export const BusinessLocationScreen: React.FC = () => {
     }
     // Default Nigerian states from Figma spec
     return [
-      { id: 'FC', label: 'F. C.T Abuja' },
+      { id: 'FC', label: 'Abuja' },
       { id: 'ED', label: 'Edo State' },
       { id: 'LA', label: 'Lagos State' },
       { id: 'KN', label: 'Kano State' },
