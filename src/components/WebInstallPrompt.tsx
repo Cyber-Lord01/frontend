@@ -56,6 +56,36 @@ function readDismissRecord(): DismissRecord | null {
 // Capture beforeinstallprompt early at module load so we never miss it before React mounts
 let cachedInstallPrompt: BeforeInstallPromptEvent | null = null;
 const promptListeners = new Set<() => void>();
+const installedListeners = new Set<() => void>();
+
+function notifySystemIfGranted(title: string, body: string) {
+  if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof Notification === 'undefined') {
+    return;
+  }
+  if (Notification.permission !== 'granted') return;
+  try {
+    new Notification(title, {
+      body,
+      icon: '/assets/images/icon.png',
+    });
+  } catch {
+    // Some mobile browsers require ServiceWorkerRegistration.showNotification
+    try {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.ready
+          .then((reg) =>
+            reg.showNotification(title, {
+              body,
+              icon: '/assets/images/icon.png',
+            })
+          )
+          .catch(() => {});
+      }
+    } catch {
+      // ignore
+    }
+  }
+}
 
 if (Platform.OS === 'web' && typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e: Event) => {
@@ -71,6 +101,7 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
     } catch {
       // ignore storage failures in private browsing
     }
+    installedListeners.forEach((fn) => fn());
     promptListeners.forEach((fn) => fn());
   });
 }
@@ -234,14 +265,62 @@ function TrendMonogramBadge() {
   );
 }
 
+type InstallPhase = 'idle' | 'prompting' | 'downloading' | 'installed';
+
 export const WebInstallPrompt: React.FC = () => {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
-  const [installing, setInstalling] = useState(false);
+  const [installPhase, setInstallPhase] = useState<InstallPhase>('idle');
+  const [installProgress, setInstallProgress] = useState(0);
+  const [minimized, setMinimized] = useState(false);
   const [, setPromptTick] = useState(0);
   const slideAnim = useRef(new Animated.Value(120)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
+  const phaseRef = useRef<InstallPhase>('idle');
+  const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    phaseRef.current = installPhase;
+  }, [installPhase]);
+
+  const clearInstallTimers = useCallback(() => {
+    if (progressTimerRef.current) {
+      clearInterval(progressTimerRef.current);
+      progressTimerRef.current = null;
+    }
+    if (fallbackTimerRef.current) {
+      clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+    if (autoHideTimerRef.current) {
+      clearTimeout(autoHideTimerRef.current);
+      autoHideTimerRef.current = null;
+    }
+  }, []);
+
+  const completeInstall = useCallback(() => {
+    if (phaseRef.current === 'installed') return;
+    clearInstallTimers();
+    try {
+      window.localStorage.setItem(INSTALLED_STORAGE_KEY, '1');
+    } catch {
+      // ignore
+    }
+    setInstallProgress(100);
+    setInstallPhase('installed');
+    setVisible(true);
+    notifySystemIfGranted(
+      'TREND is ready on your device',
+      'TREND has finished installing and is now on your home screen.'
+    );
+    autoHideTimerRef.current = setTimeout(() => {
+      setVisible(false);
+      setMinimized(false);
+    }, 6000);
+  }, [clearInstallTimers]);
 
   // Register lightweight service worker once on web
   useEffect(() => {
@@ -251,19 +330,30 @@ export const WebInstallPrompt: React.FC = () => {
     }
     const onPromptChange = () => {
       setPromptTick((t) => t + 1);
-      if (isDismissedOrInstalled()) {
+      if (isDismissedOrInstalled() && phaseRef.current === 'idle') {
         setVisible(false);
       }
     };
+    const onAppInstalled = () => {
+      completeInstall();
+    };
     promptListeners.add(onPromptChange);
+    installedListeners.add(onAppInstalled);
     return () => {
       promptListeners.delete(onPromptChange);
+      installedListeners.delete(onAppInstalled);
+      clearInstallTimers();
     };
-  }, []);
+  }, [completeInstall, clearInstallTimers]);
 
   // Smart timing: wait 4s on eligible mobile web routes; hide cleanly on form/OTP routes
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+
+    // Keep progress pill/card alive across navigation while actively installing or celebrating
+    if (phaseRef.current === 'downloading' || phaseRef.current === 'installed') {
+      return;
+    }
 
     if (!isMobileViewport() || isDismissedOrInstalled() || isSuppressedRoute(pathname || '/')) {
       setVisible(false);
@@ -272,7 +362,11 @@ export const WebInstallPrompt: React.FC = () => {
     }
 
     const timer = setTimeout(() => {
-      if (!isDismissedOrInstalled() && !isSuppressedRoute(pathname || '/')) {
+      if (
+        phaseRef.current === 'idle' &&
+        !isDismissedOrInstalled() &&
+        !isSuppressedRoute(pathname || '/')
+      ) {
         setVisible(true);
       }
     }, SHOW_DELAY_MS);
@@ -303,54 +397,78 @@ export const WebInstallPrompt: React.FC = () => {
   }, [visible, slideAnim, opacityAnim]);
 
   const handleDismiss = useCallback(() => {
-    try {
-      const today = getTodayKey();
-      const prev = readDismissRecord();
-      const nextCount = prev && prev.day === today ? prev.count + 1 : 1;
-      const nextRecord: DismissRecord = {
-        day: today,
-        count: nextCount,
-        lastDismissedAt: Date.now(),
-      };
-      window.localStorage.setItem(DISMISS_STORAGE_KEY, JSON.stringify(nextRecord));
-    } catch {
-      // ignore
+    // While downloading, minimize to compact pill instead of losing progress visibility
+    if (phaseRef.current === 'downloading') {
+      setMinimized(true);
+      return;
+    }
+    clearInstallTimers();
+    if (phaseRef.current === 'idle') {
+      try {
+        const today = getTodayKey();
+        const prev = readDismissRecord();
+        const nextCount = prev && prev.day === today ? prev.count + 1 : 1;
+        const nextRecord: DismissRecord = {
+          day: today,
+          count: nextCount,
+          lastDismissedAt: Date.now(),
+        };
+        window.localStorage.setItem(DISMISS_STORAGE_KEY, JSON.stringify(nextRecord));
+      } catch {
+        // ignore
+      }
     }
     setVisible(false);
     setShowSteps(false);
-  }, []);
+    setMinimized(false);
+  }, [clearInstallTimers]);
+
+  const startDownloadProgress = useCallback(() => {
+    clearInstallTimers();
+    setInstallPhase('downloading');
+    setInstallProgress(12);
+    setMinimized(false);
+
+    progressTimerRef.current = setInterval(() => {
+      setInstallProgress((prev) => {
+        if (prev >= 95) return 95;
+        const step = prev < 50 ? 9 : prev < 80 ? 5 : 2;
+        return Math.min(95, prev + step);
+      });
+    }, 350);
+
+    // Safety fallback for browsers that accept beforeinstallprompt without firing appinstalled
+    fallbackTimerRef.current = setTimeout(() => {
+      completeInstall();
+    }, 10000);
+  }, [clearInstallTimers, completeInstall]);
 
   const handleInstallPress = useCallback(async () => {
-    if (installing) return;
+    if (installPhase !== 'idle') return;
 
     // 1. Android Chrome / Edge / Samsung Internet native 1-tap install prompt
     if (cachedInstallPrompt) {
-      setInstalling(true);
+      setInstallPhase('prompting');
       try {
         await cachedInstallPrompt.prompt();
         const choice = await cachedInstallPrompt.userChoice;
         cachedInstallPrompt = null;
         if (choice?.outcome === 'accepted') {
-          try {
-            window.localStorage.setItem(INSTALLED_STORAGE_KEY, '1');
-          } catch {
-            // ignore
-          }
-          setVisible(false);
+          startDownloadProgress();
         } else {
+          setInstallPhase('idle');
           handleDismiss();
         }
       } catch {
+        setInstallPhase('idle');
         setShowSteps(true);
-      } finally {
-        setInstalling(false);
       }
       return;
     }
 
     // 2. iOS Safari or browser without native prompt yet: expand clean 2-step guide inside card
     setShowSteps(true);
-  }, [installing, handleDismiss]);
+  }, [installPhase, handleDismiss, startDownloadProgress]);
 
   if (Platform.OS !== 'web' || !visible) {
     return null;
@@ -358,6 +476,39 @@ export const WebInstallPrompt: React.FC = () => {
 
   const ios = isIosDevice();
   const bottomOffset = hasBottomTabBar(pathname || '/') ? 86 : 16;
+
+  // Compact floating pill when user minimizes during active install
+  if (minimized && (installPhase === 'downloading' || installPhase === 'installed')) {
+    return (
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.fixedHost,
+          { bottom: bottomOffset },
+          { position: 'fixed' } as any,
+        ]}
+      >
+        <Pressable
+          onPress={() => setMinimized(false)}
+          style={styles.minimizedPill}
+          accessibilityRole="button"
+          accessibilityLabel="Expand TREND install progress"
+        >
+          <View
+            style={[
+              styles.pillDot,
+              installPhase === 'installed' && styles.pillDotSuccess,
+            ]}
+          />
+          <Text style={styles.minimizedPillText}>
+            {installPhase === 'installed'
+              ? 'TREND added to home screen (100%)'
+              : `Installing TREND… ${installProgress}%`}
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <View
@@ -388,9 +539,19 @@ export const WebInstallPrompt: React.FC = () => {
           </View>
 
           <View style={styles.copyCol}>
-            <Text style={styles.title}>Add TREND to your home screen</Text>
+            <Text style={styles.title}>
+              {installPhase === 'installed'
+                ? 'TREND installed!'
+                : installPhase === 'downloading'
+                ? 'Installing TREND...'
+                : 'Add TREND to your home screen'}
+            </Text>
             <Text style={styles.subtitle}>
-              Save your Logins &amp; continue from where you stopped.
+              {installPhase === 'installed'
+                ? 'TREND has been added to your home screen. You can open it anytime.'
+                : installPhase === 'downloading'
+                ? 'Downloading app package to your device. You can keep browsing.'
+                : 'Save your Logins & continue from where you stopped.'}
             </Text>
           </View>
 
@@ -400,14 +561,73 @@ export const WebInstallPrompt: React.FC = () => {
             style={styles.closeBtn}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             accessibilityRole="button"
-            accessibilityLabel="Dismiss install prompt"
+            accessibilityLabel={
+              installPhase === 'downloading'
+                ? 'Minimize install progress'
+                : 'Dismiss install prompt'
+            }
           >
             <CloseIcon size={18} />
           </TouchableOpacity>
         </View>
 
-        {/* Expanded 2-Step Visual Guide (iOS Safari / manual fallback) */}
-        {showSteps ? (
+        {/* Progress / Installed State */}
+        {installPhase === 'downloading' || installPhase === 'installed' ? (
+          <View style={styles.progressSection}>
+            <View style={styles.progressHeaderRow}>
+              <Text style={styles.progressLabel}>
+                {installPhase === 'installed'
+                  ? 'Ready to launch from your home screen'
+                  : 'Downloading & installing...'}
+              </Text>
+              <Text
+                style={[
+                  styles.progressPercent,
+                  installPhase === 'installed' && styles.progressPercentDone,
+                ]}
+              >
+                {installProgress}%
+              </Text>
+            </View>
+
+            <View style={styles.progressTrack}>
+              <View
+                style={[
+                  styles.progressFill,
+                  installPhase === 'installed' && styles.progressFillDone,
+                  { width: `${installProgress}%` as any },
+                ]}
+              />
+            </View>
+
+            {installPhase === 'downloading' ? (
+              <Pressable
+                onPress={() => setMinimized(true)}
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  pressed && styles.ctaButtonPressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Continue browsing while installing"
+              >
+                <Text style={styles.secondaryButtonText}>Keep browsing</Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                onPress={handleDismiss}
+                style={({ pressed }) => [
+                  styles.ctaButton,
+                  styles.ctaButtonSuccess,
+                  pressed && styles.ctaButtonPressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Done"
+              >
+                <Text style={styles.ctaText}>Done</Text>
+              </Pressable>
+            )}
+          </View>
+        ) : showSteps ? (
           <View style={styles.stepsBox}>
             {ios ? (
               <>
@@ -469,17 +689,17 @@ export const WebInstallPrompt: React.FC = () => {
         ) : (
           <Pressable
             onPress={handleInstallPress}
-            disabled={installing}
+            disabled={installPhase !== 'idle'}
             style={({ pressed }) => [
               styles.ctaButton,
               pressed && styles.ctaButtonPressed,
-              installing && { opacity: 0.7 },
+              installPhase !== 'idle' && { opacity: 0.7 },
             ]}
             accessibilityRole="button"
             accessibilityLabel="Add TREND to home screen"
           >
             <Text style={styles.ctaText}>
-              {installing ? 'Installing TREND...' : 'Add to home screen'}
+              {installPhase === 'prompting' ? 'Waiting for confirmation...' : 'Add to home screen'}
             </Text>
           </Pressable>
         )}
@@ -513,6 +733,36 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.16,
     shadowRadius: 28,
     elevation: 12,
+  },
+  minimizedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#000814',
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: 999,
+    shadowColor: '#000814',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  pillDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#38BDF8',
+  },
+  pillDotSuccess: {
+    backgroundColor: '#22C55E',
+  },
+  minimizedPillText: {
+    fontFamily: 'Inter_500Medium',
+    fontWeight: '500',
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#FFFFFF',
   },
   topRow: {
     flexDirection: 'row',
@@ -573,6 +823,66 @@ const styles = StyleSheet.create({
     marginTop: -2,
     marginRight: -4,
   },
+  progressSection: {
+    gap: 10,
+  },
+  progressHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  progressLabel: {
+    flex: 1,
+    fontFamily: 'DMSans_500Medium',
+    fontWeight: '500',
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(0, 8, 20, 0.78)',
+  },
+  progressPercent: {
+    fontFamily: 'Inter_500Medium',
+    fontWeight: '600',
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#000814',
+  },
+  progressPercentDone: {
+    color: '#0C790C',
+  },
+  progressTrack: {
+    width: '100%',
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: 'rgba(0, 8, 20, 0.08)',
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 4,
+    backgroundColor: '#000814',
+  },
+  progressFillDone: {
+    backgroundColor: '#0C790C',
+  },
+  secondaryButton: {
+    width: '100%',
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(247, 247, 249, 0.96)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 8, 20, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  secondaryButtonText: {
+    fontFamily: 'Inter_500Medium',
+    fontWeight: '500',
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#000814',
+  },
   ctaButton: {
     width: '100%',
     height: 46,
@@ -580,6 +890,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#000814',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  ctaButtonSuccess: {
+    backgroundColor: '#0C790C',
+    marginTop: 2,
   },
   ctaButtonPressed: {
     opacity: 0.88,
