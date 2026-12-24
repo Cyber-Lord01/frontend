@@ -28,6 +28,8 @@ import { SuccessToast } from '../../components/reviews/SuccessToast';
 import { useBottomInset } from '../../utils/bottomInset';
 import { useNativeBackExitGuard } from '../../utils/exitAppGuard';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── SVG Icons ──
 function NotificationBellIcon({
   size = 24,
@@ -433,7 +435,7 @@ export function ProviderProfileScreen() {
             {/* Ellipse 1 (109x109px Avatar) */}
             <View style={styles.avatarContainer}>
               {ownerPhoto ? (
-                <Image
+                <SafeImage
                   source={typeof ownerPhoto === 'string' ? { uri: ownerPhoto } : ownerPhoto}
                   style={styles.avatarImage}
                   resizeMode="cover"

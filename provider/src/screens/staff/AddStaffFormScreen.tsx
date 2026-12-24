@@ -45,6 +45,8 @@ import { ExperienceSheet } from '../../components/staff/sheets/ExperienceSheet';
 import { WorkDaysSheet, formatWorkDays } from '../../components/staff/sheets/WorkDaysSheet';
 import { StaffRoleItem } from '../../constants/staffRoles';
 
+import { SafeImage } from '../../components/SafeImage';
+
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
@@ -423,7 +425,7 @@ export const AddStaffFormScreen: React.FC = () => {
             >
               {photoUri ? (
                 <>
-                  <Image source={{ uri: photoUri }} style={styles.uploadedImage} />
+                  <SafeImage source={{ uri: photoUri }} style={styles.uploadedImage} />
                   {/* Round camera badge at bottom-right corner */}
                   <View style={styles.cameraBadge}>
                     <Camera01Icon size={18} color="#141B34" />

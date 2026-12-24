@@ -12,6 +12,8 @@ import {
 import Svg, { Rect, Path, Circle } from 'react-native-svg';
 import { triggerLightHaptic } from '../utils/haptics';
 
+import { SafeImage } from './SafeImage';
+
 export type PhotoSlotStatus = 'idle' | 'scanning' | 'flagged' | 'approved';
 
 export function Camera01Icon({
@@ -118,7 +120,7 @@ export const ImageUploadTile: React.FC<ImageUploadTileProps> = ({
           accessibilityLabel={accessibilityLabel || 'Replace photo'}
           accessibilityRole="button"
         >
-          <Image
+          <SafeImage
             source={{ uri: imageUri }}
             style={[styles.imagePreview, { borderRadius }]}
             resizeMode="cover"

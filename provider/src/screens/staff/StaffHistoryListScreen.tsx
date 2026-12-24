@@ -27,6 +27,8 @@ import { StaffFilterSheet, StaffFilterState } from '../../components/staff/Staff
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { SmoothFadeIn, SmoothListSkeleton } from '../../components/ui/MotionPrimitives';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 
@@ -457,7 +459,7 @@ export function StaffHistoryListScreen({ kind }: StaffHistoryListScreenProps) {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.emptyContainer}>
-            <Image
+            <SafeImage
               source={require('../../../assets/images/appointments/no_recorded_appointments_illustration.png')}
               style={styles.emptyIllustration}
               resizeMode="contain"
@@ -487,7 +489,7 @@ export function StaffHistoryListScreen({ kind }: StaffHistoryListScreenProps) {
                   {/* Image with white frame & shadow */}
                   <View style={styles.imageBox}>
                     {item.service.image ? (
-                      <Image
+                      <SafeImage
                         source={typeof item.service.image === 'string' ? { uri: item.service.image } : item.service.image}
                         style={styles.serviceImage}
                         resizeMode="cover"

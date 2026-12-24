@@ -19,6 +19,8 @@ import Svg, { Path } from 'react-native-svg';
 import { useNotifications } from '../../context/NotificationsContext';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
@@ -141,7 +143,7 @@ export const ImageViewerScreen: React.FC<ImageViewerScreenProps> = ({
           renderItem={({ item: imageUri, index }) => (
             <View style={styles.slide}>
               <View style={styles.imageFrame}>
-                <Image
+                <SafeImage
                   source={{ uri: imageUri }}
                   style={styles.image}
                   resizeMode="contain"

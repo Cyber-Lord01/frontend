@@ -22,6 +22,8 @@ import { useBusinessStore } from '../../store/businessStore';
 import { TutorialIconType, TUTORIAL_STEPS } from '../../constants/tutorialSteps';
 import { typography } from '../../constants/theme';
 
+import { SafeImage } from '../SafeImage';
+
 // Layout & Figma geometry constants
 const BUBBLE_WIDTH = 358;
 const BUBBLE_RADIUS = 16;
@@ -147,7 +149,7 @@ function TutorialBubbleIcon({
   switch (icon) {
     case 'calendar-days':
       return (
-        <Image
+        <SafeImage
           source={require('../../../assets/images/dashboard/appointments_calendar.png')}
           style={styles.bubbleIconImage}
           resizeMode="contain"
@@ -155,7 +157,7 @@ function TutorialBubbleIcon({
       );
     case 'loader':
       return (
-        <Image
+        <SafeImage
           source={require('../../../assets/images/dashboard/in_progress_spinner.png')}
           style={styles.bubbleIconImage}
           resizeMode="contain"
@@ -163,7 +165,7 @@ function TutorialBubbleIcon({
       );
     case 'cancelled-circle':
       return (
-        <Image
+        <SafeImage
           source={require('../../../assets/images/dashboard/cancelled_appointments_x.png')}
           style={styles.bubbleIconImage}
           resizeMode="contain"
@@ -171,7 +173,7 @@ function TutorialBubbleIcon({
       );
     case 'completed-circle':
       return (
-        <Image
+        <SafeImage
           source={require('../../../assets/images/dashboard/completed_appointments_check.png')}
           style={styles.bubbleIconImage}
           resizeMode="contain"
@@ -179,7 +181,7 @@ function TutorialBubbleIcon({
       );
     case 'user-multiple':
       return (
-        <Image
+        <SafeImage
           source={require('../../../assets/images/dashboard/my_staffs_group.png')}
           style={styles.bubbleIconImage}
           resizeMode="contain"
@@ -187,7 +189,7 @@ function TutorialBubbleIcon({
       );
     case 'dashboard-circle':
       return (
-        <Image
+        <SafeImage
           source={require('../../../assets/images/dashboard/categories_grid.png')}
           style={styles.bubbleIconImage}
           resizeMode="contain"
@@ -195,7 +197,7 @@ function TutorialBubbleIcon({
       );
     case 'plus-sign-circle':
       return (
-        <Image
+        <SafeImage
           source={require('../../../assets/images/dashboard/manage_service_add.png')}
           style={styles.bubbleIconImage}
           resizeMode="contain"
@@ -203,7 +205,7 @@ function TutorialBubbleIcon({
       );
     case 'album-02':
       return (
-        <Image
+        <SafeImage
           source={require('../../../assets/images/dashboard/post_photos_camera.png')}
           style={styles.bubbleIconImage}
           resizeMode="contain"
@@ -211,7 +213,7 @@ function TutorialBubbleIcon({
       );
     case 'users-round':
       return (
-        <Image
+        <SafeImage
           source={require('../../../assets/images/dashboard/staff_management_users.png')}
           style={styles.bubbleIconImage}
           resizeMode="contain"
@@ -219,7 +221,7 @@ function TutorialBubbleIcon({
       );
     case 'chat-01':
       return (
-        <Image
+        <SafeImage
           source={require('../../../assets/images/dashboard/reviews_chat_bubbles.png')}
           style={styles.bubbleIconImage}
           resizeMode="contain"
@@ -227,7 +229,7 @@ function TutorialBubbleIcon({
       );
     case 'task-edit-02':
       return (
-        <Image
+        <SafeImage
           source={require('../../../assets/images/dashboard/business_folder.png')}
           style={styles.bubbleIconImage}
           resizeMode="contain"

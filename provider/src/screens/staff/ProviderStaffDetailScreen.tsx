@@ -240,7 +240,7 @@ function CheckmarkCircle02Icon({ size = 20 }: { size?: number }) {
 
 function OpayIcon({ size = 24 }: { size?: number }) {
   return (
-    <Image
+    <SafeImage
       source={require('../../../assets/images/payment/opay.png')}
       style={{ width: size, height: size }}
       resizeMode="contain"
@@ -309,6 +309,8 @@ const DEFAULT_STAFF_DETAIL = {
 };
 
 import { getStaffById } from '../../store/staffStore';
+
+import { SafeImage } from '../../components/SafeImage';
 
 export function ProviderStaffDetailScreen() {
   const insets = useSafeAreaInsets();
@@ -525,7 +527,7 @@ export function ProviderStaffDetailScreen() {
             {/* Image frame (64x64px, radius 56px, border 1px solid #FFFFFF) */}
             <View style={styles.avatarContainer}>
               {staffAvatar ? (
-                <Image
+                <SafeImage
                   source={typeof staffAvatar === 'string' ? { uri: staffAvatar } : staffAvatar}
                   style={styles.avatarImage}
                   resizeMode="cover"
@@ -606,7 +608,7 @@ export function ProviderStaffDetailScreen() {
             <View style={styles.cardItemRow}>
               <View style={styles.serviceImageFrame}>
                 {serviceImage ? (
-                  <Image
+                  <SafeImage
                     source={typeof serviceImage === 'string' ? { uri: serviceImage } : serviceImage}
                     style={styles.cardItemThumb16}
                     resizeMode="cover"
@@ -637,7 +639,7 @@ export function ProviderStaffDetailScreen() {
             {/* Specialist item - Reflects staff member on duty */}
             <View style={styles.cardItemRow}>
               {staffAvatar ? (
-                <Image
+                <SafeImage
                   source={typeof staffAvatar === 'string' ? { uri: staffAvatar } : staffAvatar}
                   style={styles.cardItemThumb24}
                   resizeMode="cover"
@@ -719,7 +721,7 @@ export function ProviderStaffDetailScreen() {
             {/* Top item: Add-on */}
             <View style={styles.cardItemRow}>
               {addOnImage ? (
-                <Image
+                <SafeImage
                   source={typeof addOnImage === 'string' ? { uri: addOnImage } : addOnImage}
                   style={styles.cardItemThumb24}
                   resizeMode="cover"
@@ -749,7 +751,7 @@ export function ProviderStaffDetailScreen() {
             {/* Specialist item */}
             <View style={styles.cardItemRow}>
               {staffAvatar ? (
-                <Image
+                <SafeImage
                   source={typeof staffAvatar === 'string' ? { uri: staffAvatar } : staffAvatar}
                   style={styles.cardItemThumb24}
                   resizeMode="cover"
@@ -797,14 +799,14 @@ export function ProviderStaffDetailScreen() {
             <View style={styles.packageImagesGrid}>
               <View style={styles.packageImageRow}>
                 {packageImages[0] && (
-                  <Image
+                  <SafeImage
                     source={typeof packageImages[0] === 'string' ? { uri: packageImages[0] } : packageImages[0]}
                     style={styles.packageGridImage}
                     resizeMode="cover"
                   />
                 )}
                 {packageImages[1] && (
-                  <Image
+                  <SafeImage
                     source={typeof packageImages[1] === 'string' ? { uri: packageImages[1] } : packageImages[1]}
                     style={styles.packageGridImage}
                     resizeMode="cover"
@@ -813,7 +815,7 @@ export function ProviderStaffDetailScreen() {
               </View>
               <View style={styles.packageImageRow}>
                 {packageImages[2] ? (
-                  <Image
+                  <SafeImage
                     source={typeof packageImages[2] === 'string' ? { uri: packageImages[2] } : packageImages[2]}
                     style={styles.packageGridImage}
                     resizeMode="cover"

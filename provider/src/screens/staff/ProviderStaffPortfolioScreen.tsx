@@ -8,6 +8,8 @@ import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { previewStore } from '../../utils/previewStore';
 import { getSpecialistPortfolio, PortfolioItem } from '../../data/specialistPortfolioData';
 
+import { SafeImage } from '../../components/SafeImage';
+
 function ArrowLeft02Icon({
   size = 24,
   color = 'rgba(0, 8, 20, 0.96)',
@@ -112,7 +114,7 @@ export function ProviderStaffPortfolioScreen() {
                 activeOpacity={0.85}
                 onPress={() => handleImagePress(index * 2)}
               >
-                <Image
+                <SafeImage
                   source={item.image}
                   style={[styles.portfolioImage, { height: item.height }]}
                   resizeMode="cover"
@@ -129,7 +131,7 @@ export function ProviderStaffPortfolioScreen() {
                 activeOpacity={0.85}
                 onPress={() => handleImagePress(index * 2 + 1)}
               >
-                <Image
+                <SafeImage
                   source={item.image}
                   style={[styles.portfolioImage, { height: item.height }]}
                   resizeMode="cover"

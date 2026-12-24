@@ -19,6 +19,8 @@ import {
   BusinessVerifiedBadge,
 } from './ReviewBody';
 
+import { SafeImage } from '../SafeImage';
+
 const FONT_REGULAR = Platform.select({
   ios: 'SF Pro',
   android: 'DMSans_400Regular',
@@ -126,7 +128,7 @@ export const ReviewItem: React.FC<ReviewItemProps> = ({
                 return (
                   <View key={`img-${idx}`} style={styles.thumbnailContainer}>
                     {/* TODO (Asset): Export client review photo thumbnails from Figma */}
-                    <Image
+                    <SafeImage
                       source={source}
                       style={styles.thumbnailImage}
                       resizeMode="cover"

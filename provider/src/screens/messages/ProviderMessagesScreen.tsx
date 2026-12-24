@@ -32,6 +32,8 @@ import { useMessagesSkeleton } from '../../hooks/useMessagesSkeleton';
 import { ProviderMessagesSkeleton } from '../../components/ProviderMessagesSkeleton';
 import { useNativeBackExitGuard } from '../../utils/exitAppGuard';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const EMPTY_MESSAGES_WAVING = require('../../../assets/images/messages/empty_messages_waving.png');
 const TREND_SUPPORT_LOGO = require('../../../../assets/images/trend-beauty-logo.jpg');
 const DEFAULT_AVATAR: any = null;
@@ -333,7 +335,7 @@ export function ProviderMessagesScreen() {
           /* Empty State: Waving Illustration + "No messages yet" + "Start new chat" pill */
           <View style={styles.emptyStateContainer}>
             <View style={styles.emptyStateCard}>
-              <Image
+              <SafeImage
                 source={EMPTY_MESSAGES_WAVING}
                 style={styles.emptyIllustration}
                 resizeMode="contain"
@@ -394,7 +396,7 @@ export function ProviderMessagesScreen() {
                   >
                     {/* Ellipse 194: Avatar 48x48 */}
                     {avatarSource ? (
-                      <Image source={avatarSource} style={styles.avatarImage} />
+                      <SafeImage source={avatarSource} style={styles.avatarImage} />
                     ) : (
                       <DefaultAvatarPlaceholder style={styles.avatarImage} />
                     )}

@@ -23,6 +23,8 @@ import {
   SimpleArrowLeftIcon,
 } from '../../components/messages/MessageIcons';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const NO_STAFF_ILLUSTRATION = require('../../../assets/images/messages/no_staff_illustration.png');
 const DEFAULT_AVATAR: any = null;
 
@@ -99,7 +101,7 @@ export function NewChatScreen() {
 
         {/* Centered Empty State Content */}
         <View style={styles.noStaffContentContainer}>
-          <Image
+          <SafeImage
             source={NO_STAFF_ILLUSTRATION}
             style={styles.noStaffIllustration}
             resizeMode="contain"
@@ -191,7 +193,7 @@ export function NewChatScreen() {
                   onPress={() => handleStaffRowPress(member)}
                 >
                   {avatarSource ? (
-                    <Image source={avatarSource} style={styles.staffAvatar} />
+                    <SafeImage source={avatarSource} style={styles.staffAvatar} />
                   ) : (
                     <DefaultAvatarPlaceholder style={styles.staffAvatar} />
                   )}

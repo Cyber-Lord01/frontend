@@ -15,6 +15,8 @@ import { StatsEmptyState } from '../../../components/stats/StatsEmptyState';
 import { useStaffStats } from '../../../api/statsApi';
 import { formatNaira, formatCount } from '../../../utils/statsFormatters';
 
+import { SafeImage } from '../../../components/SafeImage';
+
 const FONT_HEADER = Platform.select({
   ios: 'SF Pro',
   android: 'DMSans_500Medium',
@@ -61,7 +63,7 @@ function StaffAvatar({
     const source = typeof photo === 'string' ? { uri: photo } : photo;
     return (
       <View style={styles.avatarCircle}>
-        <Image source={source} style={styles.avatarImage} resizeMode="cover" />
+        <SafeImage source={source} style={styles.avatarImage} resizeMode="cover" />
       </View>
     );
   }

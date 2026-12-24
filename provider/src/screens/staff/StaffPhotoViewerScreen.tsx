@@ -20,6 +20,8 @@ import Svg, { Path } from 'react-native-svg';
 import { useStaffMember } from '../../context/StaffContext';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 
@@ -206,7 +208,7 @@ export const StaffPhotoViewerScreen: React.FC = () => {
             return (
               <View style={[styles.photoSlide, { width: windowWidth }]}>
                 {!hasFailed ? (
-                  <Image
+                  <SafeImage
                     source={typeof item.uri === 'string' ? { uri: item.uri } : item.uri}
                     style={[styles.heroImage, { width: windowWidth }]}
                     resizeMode="contain"

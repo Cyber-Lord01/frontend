@@ -43,6 +43,8 @@ import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { AnimatedHourglassLoader } from '../../components/ui/AnimatedHourglassLoader';
 import { trendApi, getAuthToken } from '../../api/trendApi';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const ZENITH_LOGO = require('../../../assets/images/payout/zenith_bank_logo.png');
 const SUCCESS_BADGE = require('../../../assets/images/appointments/glossy_green_success_badge.png');
 const CONFETTI_IMAGE = require('../../../assets/images/appointments/booking_success_confetti.png');
@@ -338,7 +340,7 @@ export const PayTrendScreen: React.FC = () => {
         <StatusBar style="dark" />
         <View style={styles.successContainer}>
           {/* Confetti Background (466x308, top: 71px => 27px below status bar) */}
-          <Image
+          <SafeImage
             source={CONFETTI_IMAGE}
             style={[styles.confettiImage, { top: Math.round(27 * vScale) }]}
             resizeMode="contain"
@@ -346,7 +348,7 @@ export const PayTrendScreen: React.FC = () => {
 
           {/* Glossy Green Checkmark Badge (150x150, top: 143px => 99px below status bar) */}
           <View style={[styles.successBadgeWrapper, { marginTop: Math.round(99 * vScale) }]}>
-            <Image
+            <SafeImage
               source={SUCCESS_BADGE}
               style={styles.successBadgeImage}
               resizeMode="contain"
@@ -428,7 +430,7 @@ export const PayTrendScreen: React.FC = () => {
           <View style={styles.fieldGroup}>
             <Text style={styles.fieldLabel}>Bank</Text>
             <View style={styles.bankRow}>
-              <Image
+              <SafeImage
                 source={ZENITH_LOGO}
                 style={styles.bankLogo}
                 resizeMode="contain"
@@ -537,7 +539,7 @@ export const PayTrendScreen: React.FC = () => {
           ) : (
             <View style={styles.failedPopupCard}>
               <View style={styles.failedIconWrap}>
-                <Image
+                <SafeImage
                   source={RED_CROSS_BADGE}
                   style={styles.failedBadgeImage}
                   resizeMode="contain"

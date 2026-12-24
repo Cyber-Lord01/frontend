@@ -22,6 +22,8 @@ import { previewStore } from '../../utils/previewStore';
 import { shareStore } from '../../utils/shareStore';
 import { DefaultAvatarPlaceholder } from '../../components/ui/DefaultAvatarPlaceholder';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── Typography Mandate (AGENTS.md & Figma) ───────────────────────────────────
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
@@ -628,7 +630,7 @@ export function ProviderStaffProfileScreen() {
               {/* 104x104px Avatar Frame with Shield Check Badge */}
               <View style={styles.avatarWrap}>
                 {avatarSource ? (
-                  <Image
+                  <SafeImage
                     source={typeof avatarSource === 'string' ? { uri: avatarSource } : avatarSource}
                     style={styles.avatarImage}
                     resizeMode="cover"
@@ -763,7 +765,7 @@ export function ProviderStaffProfileScreen() {
                     onPress={() => handlePortfolioThumbPress(index)}
                     style={styles.portfolioCell}
                   >
-                    <Image
+                    <SafeImage
                       source={item.image}
                       style={styles.portfolioThumb}
                       resizeMode="cover"
@@ -780,7 +782,7 @@ export function ProviderStaffProfileScreen() {
                       onPress={() => handlePortfolioThumbPress(index + 3)}
                       style={styles.portfolioCell}
                     >
-                      <Image
+                      <SafeImage
                         source={item.image}
                         style={styles.portfolioThumb}
                         resizeMode="cover"
@@ -841,7 +843,7 @@ export function ProviderStaffProfileScreen() {
                     {idx > 0 && <View style={styles.reviewDivider} />}
                     <View style={styles.reviewCard}>
                       {rev.client_image ? (
-                        <Image source={{ uri: rev.client_image }} style={styles.reviewerAvatar} />
+                        <SafeImage source={{ uri: rev.client_image }} style={styles.reviewerAvatar} />
                       ) : (
                         <DefaultAvatarPlaceholder style={styles.reviewerAvatar} />
                       )}

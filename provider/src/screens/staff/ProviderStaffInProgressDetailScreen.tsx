@@ -19,6 +19,8 @@ import { useStaffStore } from '../../context/StaffContext';
 import { useOngoingAppointments, formatElapsedFromTimestamp } from '../../store/appointmentStore';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
@@ -348,7 +350,7 @@ export function ProviderStaffInProgressDetailScreen() {
           {/* Top Row: Avatar + Name + New Client Tag */}
           <View style={styles.clientTopRow}>
             {clientAvatar ? (
-              <Image source={clientAvatar} style={styles.clientAvatar} resizeMode="cover" />
+              <SafeImage source={clientAvatar} style={styles.clientAvatar} resizeMode="cover" />
             ) : (
               <View
                 style={[
@@ -423,7 +425,7 @@ export function ProviderStaffInProgressDetailScreen() {
           <Text style={styles.sectionTitle}>Specialist</Text>
           <View style={styles.specialistCard}>
             {staffAvatar ? (
-              <Image source={staffAvatar} style={styles.specialistAvatar} resizeMode="cover" />
+              <SafeImage source={staffAvatar} style={styles.specialistAvatar} resizeMode="cover" />
             ) : (
               <View
                 style={[
@@ -473,7 +475,7 @@ export function ProviderStaffInProgressDetailScreen() {
           <Text style={styles.sectionTitle}>Add-Ons</Text>
           <View style={styles.addOnCard}>
             {servicePhoto ? (
-              <Image source={servicePhoto} style={styles.addOnPhoto} resizeMode="cover" />
+              <SafeImage source={servicePhoto} style={styles.addOnPhoto} resizeMode="cover" />
             ) : (
               <View style={[styles.addOnPhoto, { backgroundColor: '#F2F3F7' }]} />
             )}

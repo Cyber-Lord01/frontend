@@ -20,6 +20,8 @@ import { POST_WORK_SUCCESS_REDIRECT_MS } from '../../constants/postWork.config';
 import { STAFF_ROUTES } from '../../constants/staffRoutes';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 
@@ -298,7 +300,7 @@ export const PostWorkSuccessScreen: React.FC<PostWorkSuccessScreenProps> = ({ is
           },
         ]}
       >
-        <Image
+        <SafeImage
           source={CONFETTI_IMAGE}
           style={styles.confettiImage}
           resizeMode="contain"
@@ -320,7 +322,7 @@ export const PostWorkSuccessScreen: React.FC<PostWorkSuccessScreenProps> = ({ is
           },
         ]}
       >
-        <Image
+        <SafeImage
           source={CHARACTERS_IMAGE}
           style={styles.charactersImage}
           resizeMode="contain"

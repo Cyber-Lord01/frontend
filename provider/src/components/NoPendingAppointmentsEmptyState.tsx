@@ -2,6 +2,8 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, Platform } from 'react-native';
 import { useSafeRouter } from '../utils/safeNavigation';
 
+import { SafeImage } from './SafeImage';
+
 export interface NoPendingAppointmentsEmptyStateProps {
   onCheckOngoing?: () => void;
 }
@@ -18,7 +20,7 @@ export function NoPendingAppointmentsEmptyState({
     <View style={styles.emptyStateContainer}>
       {/* 150x150px Illustration (Rectangle 302: Cancelled_appointment_calendar_icon_2K_202608290328) */}
       <View style={styles.illustrationWrapper}>
-        <Image
+        <SafeImage
           source={require('../../assets/images/appointments/no_pending_appointments.png')}
           style={styles.illustrationImage}
           resizeMode="contain"

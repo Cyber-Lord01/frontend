@@ -23,6 +23,8 @@ import { useServices, Service, DEV_SAMPLE_SERVICES } from '../../hooks/useServic
 import { formatServiceDateParts, formatServiceDate } from '../../utils/formatServiceDate';
 import { trendApi, getAuthToken } from '../../api/trendApi';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
@@ -337,7 +339,7 @@ export const AddServiceScreen: React.FC<AddServiceScreenProps> = ({
         {/* Photo Container */}
         <View style={styles.serviceImageFrame}>
           {service.imageUri ? (
-            <Image
+            <SafeImage
               source={
                 typeof service.imageUri === 'number'
                   ? service.imageUri

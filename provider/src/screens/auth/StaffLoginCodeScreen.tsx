@@ -26,6 +26,8 @@ import {
 import { trendApi, getAuthToken } from '../../api/trendApi';
 import { loadFromStorage } from '../../utils/providerStorage';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const STAFF_ONBOARDED_KEYS_STORAGE = '@trend_staff_onboarded_keys';
 const STAFF_WELCOME_ILLUSTRATION = require('../../../assets/images/staff/staff_welcome_illustration.png');
 
@@ -182,7 +184,7 @@ export function StaffLoginCodeScreen() {
           <SmoothFadeIn style={{ width: '100%', alignItems: 'center' }}>
           {/* ── Illustration & Welcome Banner (Frame 1000006405) ── */}
           <View style={styles.bannerContainer}>
-            <Image
+            <SafeImage
               source={STAFF_WELCOME_ILLUSTRATION}
               style={styles.illustration}
               resizeMode="contain"

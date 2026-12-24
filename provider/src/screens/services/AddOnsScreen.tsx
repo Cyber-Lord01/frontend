@@ -26,6 +26,8 @@ import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { useNativeDock } from '../../utils/useNativeDock';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
@@ -447,7 +449,7 @@ export const AddOnsScreen: React.FC = () => {
                     accessibilityLabel="Replace photo"
                   >
                     {/* Ambient blurred backdrop preserving full aspect ratio */}
-                    <Image
+                    <SafeImage
                       source={{ uri: firstBlock.imageUri }}
                       style={StyleSheet.absoluteFill}
                       resizeMode="cover"
@@ -459,7 +461,7 @@ export const AddOnsScreen: React.FC = () => {
                         { backgroundColor: 'rgba(0, 8, 20, 0.25)' },
                       ]}
                     />
-                    <Image
+                    <SafeImage
                       source={{ uri: firstBlock.imageUri }}
                       style={styles.filledImage}
                       resizeMode="contain"
@@ -619,7 +621,7 @@ export const AddOnsScreen: React.FC = () => {
                       accessibilityLabel="Replace photo"
                     >
                       {/* Ambient blurred backdrop preserving full aspect ratio */}
-                      <Image
+                      <SafeImage
                         source={{ uri: block.imageUri }}
                         style={StyleSheet.absoluteFill}
                         resizeMode="cover"
@@ -631,7 +633,7 @@ export const AddOnsScreen: React.FC = () => {
                           { backgroundColor: 'rgba(0, 8, 20, 0.25)' },
                         ]}
                       />
-                      <Image
+                      <SafeImage
                         source={{ uri: block.imageUri }}
                         style={styles.filledImage}
                         resizeMode="contain"

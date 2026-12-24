@@ -11,6 +11,8 @@ import {
 import Svg, { Rect, Path, Circle } from 'react-native-svg';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../SafeImage';
+
 /**
  * 1:1 Vector Camera-01 Icon matching Figma specs
  * - Outer body: rounded rectangular body with top trapezoid bump
@@ -126,7 +128,7 @@ export const DashedPhotoSlot: React.FC<DashedPhotoSlotProps> = ({
           accessibilityLabel={accessibilityLabel || 'Replace photo'}
           accessibilityRole="button"
         >
-          <Image
+          <SafeImage
             source={{ uri: imageUri }}
             style={[styles.image, { borderRadius }]}
             resizeMode="cover"

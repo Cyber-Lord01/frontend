@@ -26,6 +26,8 @@ import {
   DECLINE_REDIRECT_DELAY_MS,
 } from '../../constants/notifications.config';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
@@ -292,7 +294,7 @@ export const NotificationDetailScreen: React.FC<NotificationDetailScreenProps> =
         {/* ── Sender Header Block ── */}
         <View style={isMedia ? styles.mediaSenderBlock : styles.textSenderBlock}>
           {item.senderAvatar ? (
-            <Image
+            <SafeImage
               source={
                 typeof item.senderAvatar === 'string'
                   ? { uri: item.senderAvatar }
@@ -353,7 +355,7 @@ export const NotificationDetailScreen: React.FC<NotificationDetailScreenProps> =
                   onPress={() => handleOpenViewer(idx)}
                   style={styles.thumbnailFrame}
                 >
-                  <Image
+                  <SafeImage
                     source={typeof uri === 'string' ? { uri } : (uri as any)}
                     style={styles.thumbnailImage}
                     resizeMode="cover"
@@ -369,7 +371,7 @@ export const NotificationDetailScreen: React.FC<NotificationDetailScreenProps> =
                 onPress={() => handleOpenViewer(0)}
                 style={styles.heroImageFrame}
               >
-                <Image
+                <SafeImage
                   source={
                     typeof item.images[0] === 'string'
                       ? { uri: item.images[0] }

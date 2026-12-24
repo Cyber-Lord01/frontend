@@ -12,6 +12,8 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { StaffMember } from '../../context/StaffContext';
 import { useSingleFlight } from '../../utils/safeNavigation';
 
+import { SafeImage } from '../SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 
@@ -102,7 +104,7 @@ export const StaffCard: React.FC<StaffCardProps> = ({
       {/* 64x64 Avatar */}
       <View style={styles.avatarWrapper}>
         {photoUri ? (
-          <Image
+          <SafeImage
             source={typeof photoUri === 'string' ? { uri: photoUri } : photoUri}
             style={styles.avatarImage}
             resizeMode="cover"

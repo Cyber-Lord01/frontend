@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, Image, Platform, Animated } from 'react-native'
 import Svg, { Path, Circle } from 'react-native-svg';
 import { Store02Icon } from './StaffIcons';
 
+import { SafeImage } from '../SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 
@@ -77,7 +79,7 @@ export const AdminRow: React.FC<AdminRowProps> = ({
         {/* Avatar */}
         <View style={styles.avatarContainer}>
           {photoUri ? (
-            <Image
+            <SafeImage
               source={{ uri: photoUri }}
               style={styles.avatarImage}
               resizeMode="cover"

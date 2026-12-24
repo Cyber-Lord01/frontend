@@ -21,6 +21,8 @@ import { formatNaira } from '../../utils/staffAppointmentFormatters';
 import { triggerLightHaptic } from '../../utils/haptics';
 import { STAFF_ROUTES } from '../../constants/staffRoutes';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
 function ArrowLeftIcon({ size = 24, color = 'rgba(0, 8, 20, 0.96)' }: { size?: number; color?: string }) {
@@ -313,7 +315,7 @@ export function StaffOngoingDetailScreen() {
           <View style={styles.clientHeaderRow}>
             <View style={styles.clientAvatarBox}>
               {appointment.client.photo ? (
-                <Image
+                <SafeImage
                   source={typeof appointment.client.photo === 'string' ? { uri: appointment.client.photo } : appointment.client.photo}
                   style={styles.clientAvatarImage}
                   resizeMode="cover"
@@ -379,7 +381,7 @@ export function StaffOngoingDetailScreen() {
             <View style={styles.serviceItemRow}>
               <View style={styles.serviceImageBox}>
                 {appointment.service.image ? (
-                  <Image
+                  <SafeImage
                     source={typeof appointment.service.image === 'string' ? { uri: appointment.service.image } : appointment.service.image}
                     style={styles.serviceImage}
                     resizeMode="cover"
@@ -418,7 +420,7 @@ export function StaffOngoingDetailScreen() {
               <Text style={styles.specialistHeaderLabel}>Specialist</Text>
               <View style={styles.specialistRow}>
                 {appointment.specialist.photo ? (
-                  <Image
+                  <SafeImage
                     source={typeof appointment.specialist.photo === 'string' ? { uri: appointment.specialist.photo } : appointment.specialist.photo}
                     style={styles.specialistAvatarImage}
                     resizeMode="cover"
@@ -502,14 +504,14 @@ export function StaffOngoingDetailScreen() {
               <View style={styles.packageImagesGrid}>
                 <View style={styles.packageImageRow}>
                   {pkg.images[0] && (
-                    <Image
+                    <SafeImage
                       source={typeof pkg.images[0] === 'string' ? { uri: pkg.images[0] } : pkg.images[0]}
                       style={styles.packageGridImage}
                       resizeMode="cover"
                     />
                   )}
                   {pkg.images[1] && (
-                    <Image
+                    <SafeImage
                       source={typeof pkg.images[1] === 'string' ? { uri: pkg.images[1] } : pkg.images[1]}
                       style={styles.packageGridImage}
                       resizeMode="cover"
@@ -519,7 +521,7 @@ export function StaffOngoingDetailScreen() {
 
                 {pkg.images[2] && (
                   <View style={styles.packageImageRow}>
-                    <Image
+                    <SafeImage
                       source={typeof pkg.images[2] === 'string' ? { uri: pkg.images[2] } : pkg.images[2]}
                       style={styles.packageGridImage}
                       resizeMode="cover"

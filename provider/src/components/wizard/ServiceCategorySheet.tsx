@@ -23,6 +23,8 @@ import {
 } from '../../constants/serviceCategories';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../SafeImage';
+
 export interface ServiceCategorySheetProps {
   visible: boolean;
   selectedItemId?: string;
@@ -131,7 +133,7 @@ function CategoryGroupIcon({
     );
   }
   return (
-    <Image
+    <SafeImage
       source={iconSource}
       style={{ width: size, height: size, borderRadius: 4 }}
       resizeMode="contain"

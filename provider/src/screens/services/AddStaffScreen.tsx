@@ -22,6 +22,8 @@ import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { useNativeDock } from '../../utils/useNativeDock';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
@@ -141,7 +143,7 @@ const NO_STAFF_IMAGE = require('../../../assets/images/staff/no_staff_illustrati
 // ── 1:1 Empty State Illustration (150x150) ───────────────────────────────────
 function NoStaffIllustration() {
   return (
-    <Image
+    <SafeImage
       source={NO_STAFF_IMAGE}
       style={{ width: 150, height: 150 }}
       resizeMode="contain"
@@ -352,7 +354,7 @@ export const AddStaffScreen: React.FC = () => {
                         {/* Avatar (80x80px, radius 24px) */}
                         <View style={styles.avatarContainer}>
                           {avatarSource ? (
-                            <Image
+                            <SafeImage
                               source={
                                 typeof avatarSource === 'string'
                                   ? { uri: avatarSource }

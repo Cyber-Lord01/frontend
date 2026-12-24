@@ -31,6 +31,8 @@ import { triggerLightHaptic } from '../../utils/haptics';
 import { markStaffSubScreenNavigation } from '../../hooks/useStaffDashboardSkeleton';
 import { STAFF_ROUTES } from '../../constants/staffRoutes';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
@@ -439,7 +441,7 @@ export const PostWorkScreen: React.FC<PostWorkScreenProps> = ({ isStaff = false 
                     : `Photo ${index + 1}`
                 }
               >
-                <Image
+                <SafeImage
                   source={typeof item.uri === 'string' ? { uri: item.uri } : item.uri}
                   style={styles.photoImage}
                   resizeMode="cover"

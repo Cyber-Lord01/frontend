@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import { useSingleFlight } from '../utils/safeNavigation';
 
+import { SafeImage } from './SafeImage';
+
 const WARNING_ICON = require('../../assets/images/payout/warning_triangle.png');
 
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
@@ -73,7 +75,7 @@ export const DeletePostDialog: React.FC<DeletePostDialogProps> = ({
         <View style={styles.dialogCard}>
           {/* Warning Icon (40x40, centered) */}
           <View style={styles.iconContainer}>
-            <Image
+            <SafeImage
               source={WARNING_ICON}
               style={styles.warningIcon}
               resizeMode="contain"

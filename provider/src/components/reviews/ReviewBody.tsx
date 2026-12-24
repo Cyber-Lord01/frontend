@@ -13,6 +13,8 @@ import Svg, { Path, Circle } from 'react-native-svg';
 import { Review } from '../../constants/reviews.config';
 import { formatReviewTimestamp } from '../../utils/reviewFormatters';
 
+import { SafeImage } from '../SafeImage';
+
 const FONT_REGULAR = Platform.select({
   ios: 'SF Pro',
   android: 'DMSans_400Regular',
@@ -77,7 +79,7 @@ export function ClientAvatar({
     const source = typeof photoUri === 'string' ? { uri: photoUri } : photoUri;
     return (
       <View style={styles.avatarCircle}>
-        <Image source={source} style={styles.avatarImage} resizeMode="cover" />
+        <SafeImage source={source} style={styles.avatarImage} resizeMode="cover" />
       </View>
     );
   }
@@ -162,7 +164,7 @@ export const ReviewBody: React.FC<ReviewBodyProps> = ({
               return (
                 <View key={`img-${idx}`} style={styles.photoThumbnail}>
                   {/* TODO (Asset): Client review photo thumbnail */}
-                  <Image
+                  <SafeImage
                     source={source}
                     style={styles.thumbnailImage}
                     resizeMode="cover"

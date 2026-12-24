@@ -12,6 +12,8 @@ import { formatDurationCompact, formatNaira } from '../../utils/servicePricing';
 import { triggerLightHaptic } from '../../utils/haptics';
 import { Time04Icon } from './ReviewIcons';
 
+import { SafeImage } from '../SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 
@@ -93,7 +95,7 @@ export const ReviewAddOnsSection: React.FC<ReviewAddOnsSectionProps> = ({
               {/* Photo */}
               <View style={styles.addOnPhotoContainer}>
                 {addon.imageUri ? (
-                  <Image
+                  <SafeImage
                     source={
                       typeof addon.imageUri === 'number'
                         ? addon.imageUri

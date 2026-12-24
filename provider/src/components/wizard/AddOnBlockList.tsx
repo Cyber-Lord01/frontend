@@ -12,6 +12,8 @@ import Svg, { Path, Circle } from 'react-native-svg';
 import { AddOnItem } from '../../context/ServiceDraftContext';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 
@@ -161,7 +163,7 @@ export const AddOnBlockList: React.FC<AddOnBlockListProps> = ({
                 accessibilityLabel="Replace photo"
               >
                 {/* Ambient blurred backdrop preserving full aspect ratio */}
-                <Image
+                <SafeImage
                   source={{ uri: block.imageUri }}
                   style={StyleSheet.absoluteFill}
                   resizeMode="cover"
@@ -173,7 +175,7 @@ export const AddOnBlockList: React.FC<AddOnBlockListProps> = ({
                     { backgroundColor: 'rgba(0, 8, 20, 0.25)' },
                   ]}
                 />
-                <Image
+                <SafeImage
                   source={{ uri: block.imageUri }}
                   style={styles.filledImage}
                   resizeMode="contain"

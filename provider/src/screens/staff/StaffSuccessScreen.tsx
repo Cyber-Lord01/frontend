@@ -19,6 +19,8 @@ import { useStaffStore } from '../../context/StaffContext';
 import { triggerLightHaptic } from '../../utils/haptics';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
@@ -434,7 +436,7 @@ export const StaffSuccessScreen: React.FC = () => {
             },
           ]}
         >
-          <Image
+          <SafeImage
             source={CONFETTI_ASSET}
             style={styles.confettiImage}
             resizeMode="contain"
@@ -513,7 +515,7 @@ export const StaffSuccessScreen: React.FC = () => {
               },
             ]}
           >
-            <Image
+            <SafeImage
               source={CHARACTERS_ASSET}
               style={styles.charactersImage}
               resizeMode="contain"

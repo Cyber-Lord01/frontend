@@ -13,6 +13,8 @@ import { StaffMember } from '../../hooks/useStaff';
 import { triggerLightHaptic } from '../../utils/haptics';
 import { NoStaffIllustration } from '../staff/NoStaffIllustration';
 
+import { SafeImage } from '../SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
@@ -238,7 +240,7 @@ export const StaffSelectorList: React.FC<StaffSelectorListProps> = ({
                 {/* Staff Avatar / Headshot (80x80px, radius 24px) */}
                 <View style={styles.avatarContainer}>
                   {avatar ? (
-                    <Image
+                    <SafeImage
                       source={typeof avatar === 'string' ? { uri: avatar } : avatar}
                       style={styles.avatarImage}
                     />

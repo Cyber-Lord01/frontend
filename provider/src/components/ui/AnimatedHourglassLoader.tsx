@@ -10,6 +10,8 @@ import {
   ViewStyle,
 } from 'react-native';
 
+import { SafeImage } from '../SafeImage';
+
 const HOURGLASS_IMAGE = require('../../../assets/images/appointments/verifying_hourglass.png');
 
 // Source PNG intrinsic dimensions (176x200, hourglass centered at 88, 100)
@@ -195,7 +197,7 @@ export function AnimatedHourglassLoader({
           },
         ]}
       >
-        <Image
+        <SafeImage
           source={HOURGLASS_IMAGE}
           style={{ width, height }}
           resizeMode="contain"

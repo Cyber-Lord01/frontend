@@ -20,6 +20,8 @@ import { StaffContact, NO_STAFF_ILLUSTRATION } from '../../constants/staffMessag
 import { STAFF_ROUTES } from '../../constants/staffRoutes';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── 1:1 Vector Back Arrow ─────────────────────────────────────────────────────
 function ArrowLeft02Icon({ size = 24, color = 'rgba(0, 8, 20, 0.96)' }: { size?: number; color?: string }) {
   return (
@@ -130,7 +132,7 @@ export function StaffNewChatScreen() {
             style={styles.contactRow}
             onPress={() => handleSelectContact(ownerContact)}
           >
-            <Image source={ownerContact.avatar} style={styles.contactAvatar} />
+            <SafeImage source={ownerContact.avatar} style={styles.contactAvatar} />
             <View style={styles.contactTextCol}>
               <Text style={styles.contactName} numberOfLines={1}>
                 {ownerContact.name}
@@ -155,7 +157,7 @@ export function StaffNewChatScreen() {
                   style={styles.contactRow}
                   onPress={() => handleSelectContact(item)}
                 >
-                  <Image source={item.avatar} style={styles.contactAvatar} />
+                  <SafeImage source={item.avatar} style={styles.contactAvatar} />
                   <View style={styles.contactTextCol}>
                     <Text style={styles.contactName} numberOfLines={1}>
                       {item.name}
@@ -170,7 +172,7 @@ export function StaffNewChatScreen() {
           ) : (
             /* Screen 8: Empty Colleagues State */
             <View style={styles.emptyColleaguesContainer}>
-              <Image
+              <SafeImage
                 source={NO_STAFF_ILLUSTRATION}
                 style={styles.emptyIllustration}
                 resizeMode="contain"

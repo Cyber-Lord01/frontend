@@ -32,6 +32,8 @@ import { trendApi, getAuthToken, clearAuthToken } from '../../api/trendApi';
 import { resetProviderBookingsHydration } from '../../store/appointmentStore';
 import { removeFromStorage, STORAGE_KEYS } from '../../utils/providerStorage';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const WARNING_ICON = require('../../../assets/images/profile/warning_yellow_3d.png');
 
 export const DeleteAccountScreen: React.FC = () => {
@@ -102,7 +104,7 @@ export const DeleteAccountScreen: React.FC = () => {
       <View style={styles.contentContainer}>
         {/* ── Rectangle 296: 150x150 3D Warning Icon (Figma top: 162px => 118px below 44px status bar) ── */}
         <View style={[styles.iconWrapper, { marginTop: Math.round(118 * vScale) }]}>
-          <Image
+          <SafeImage
             source={WARNING_ICON}
             style={styles.warningImage}
             resizeMode="contain"

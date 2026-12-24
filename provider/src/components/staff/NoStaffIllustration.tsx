@@ -1,6 +1,8 @@
 import React from 'react';
 import { Image, ImageStyle, StyleProp } from 'react-native';
 
+import { SafeImage } from '../SafeImage';
+
 interface NoStaffIllustrationProps {
   size?: number;
   style?: StyleProp<ImageStyle>;
@@ -12,7 +14,7 @@ interface NoStaffIllustrationProps {
  */
 export function NoStaffIllustration({ size = 150, style }: NoStaffIllustrationProps) {
   return (
-    <Image
+    <SafeImage
       source={require('../../../assets/images/staff/no_staff_illustration.png')}
       style={[{ width: size, height: size }, style]}
       resizeMode="contain"

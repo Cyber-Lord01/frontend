@@ -11,6 +11,8 @@ import {
 import { fontFamilies } from '../../constants/theme';
 import { useSingleFlight } from '../../utils/safeNavigation';
 
+import { SafeImage } from '../SafeImage';
+
 const WARNING_ICON = require('../../../assets/images/payout/warning_triangle.png');
 
 // 1:1 Figma typography tokens conforming to Master Guidelines
@@ -62,7 +64,7 @@ export const ReplacePayoutDialog: React.FC<ReplacePayoutDialogProps> = ({
         <View style={styles.dialogCard}>
           {/* Warning Icon (40x40, centered) */}
           <View style={styles.iconContainer}>
-            <Image
+            <SafeImage
               source={WARNING_ICON}
               style={styles.warningIcon}
               resizeMode="contain"

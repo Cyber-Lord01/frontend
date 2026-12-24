@@ -18,6 +18,8 @@ import { clearAuthToken } from '../../api/trendApi';
 import { resetProviderBookingsHydration } from '../../store/appointmentStore';
 import { removeFromStorage, STORAGE_KEYS } from '../../utils/providerStorage';
 
+import { SafeImage } from '../../components/SafeImage';
+
 function ArrowLeftIcon({ size = 24 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -90,7 +92,7 @@ export function ProviderLogoutScreen() {
       <View style={styles.contentContainer}>
         {/* ── Illustration (170x170) ── */}
         <View style={styles.illustrationWrapper}>
-          <Image
+          <SafeImage
             source={require('../../../assets/images/profile/Two_people_standing_and_waving_20261002023157.jpg')}
             style={styles.illustrationImage}
             resizeMode="contain"

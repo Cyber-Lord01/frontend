@@ -30,6 +30,8 @@ import {
 import { DeleteSearchConfirmModal } from '../../components/staff/DeleteSearchConfirmModal';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
@@ -539,7 +541,7 @@ export function ProviderStaffSearchScreen() {
                           }
                         }}
                       >
-                        <Image source={item.avatar} style={styles.compactAvatar} resizeMode="cover" />
+                        <SafeImage source={item.avatar} style={styles.compactAvatar} resizeMode="cover" />
                         <View style={styles.compactInfoCol}>
                           <Text style={styles.compactName} numberOfLines={1}>
                             {item.name}
@@ -591,7 +593,7 @@ export function ProviderStaffSearchScreen() {
           ) : (
             // ── EMPTY SEARCH HISTORY STATE ──
             <View style={styles.emptyHistoryContainer}>
-              <Image
+              <SafeImage
                 source={SEARCH_NOT_FOUND_IMAGE}
                 style={styles.emptyIllustration}
                 resizeMode="contain"
@@ -628,7 +630,7 @@ export function ProviderStaffSearchScreen() {
                     >
                       <View style={styles.busyTopRow}>
                         {photo ? (
-                          <Image source={photo} style={styles.busyAvatar} resizeMode="cover" />
+                          <SafeImage source={photo} style={styles.busyAvatar} resizeMode="cover" />
                         ) : (
                           <View style={[styles.busyAvatar, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
                             <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
@@ -652,7 +654,7 @@ export function ProviderStaffSearchScreen() {
                       <View style={styles.cardDivider} />
                       <View style={styles.busyServiceRow}>
                         {serviceInfo.photo ? (
-                          <Image source={serviceInfo.photo} style={styles.servicePhoto} resizeMode="cover" />
+                          <SafeImage source={serviceInfo.photo} style={styles.servicePhoto} resizeMode="cover" />
                         ) : (
                           <View style={[styles.servicePhoto, { backgroundColor: '#F2F3F7' }]} />
                         )}
@@ -689,7 +691,7 @@ export function ProviderStaffSearchScreen() {
                     onPress={() => handleStaffCardPress(member.id, member.name)}
                   >
                     {photo ? (
-                      <Image source={photo} style={styles.compactAvatar} resizeMode="cover" />
+                      <SafeImage source={photo} style={styles.compactAvatar} resizeMode="cover" />
                     ) : (
                       <View style={[styles.compactAvatar, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
                         <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '600' }}>
@@ -759,7 +761,7 @@ export function ProviderStaffSearchScreen() {
           ) : (
             // ── NO RESULTS FOUND ──
             <View style={styles.emptyHistoryContainer}>
-              <Image
+              <SafeImage
                 source={SEARCH_NOT_FOUND_IMAGE}
                 style={styles.emptyIllustration}
                 resizeMode="contain"

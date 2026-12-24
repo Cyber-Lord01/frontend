@@ -65,6 +65,8 @@ import { triggerLightHaptic } from '../../utils/haptics';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import { formatDisplayLocation } from '../../utils/locationFormatter';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
@@ -928,7 +930,7 @@ export const ProviderDashboardScreen: React.FC = () => {
                 count={isSpotlightTarget('appointments_card') ? '0' : pendingAppointmentsCount}
                 label="Pending"
                 icon={
-                  <Image
+                  <SafeImage
                     source={require('../../../assets/images/dashboard/appointments_calendar.png')}
                     style={styles.calendarIconImage}
                     resizeMode="contain"
@@ -955,7 +957,7 @@ export const ProviderDashboardScreen: React.FC = () => {
                 count={isSpotlightTarget('in_progress_card') ? '0' : ongoingAppointmentsCount}
                 label="Ongoing"
                 icon={
-                  <Image
+                  <SafeImage
                     source={require('../../../assets/images/dashboard/in_progress_spinner.png')}
                     style={{ width: 26, height: 26, transform: [{ rotate: '67.75deg' }] }}
                     resizeMode="contain"
@@ -973,7 +975,7 @@ export const ProviderDashboardScreen: React.FC = () => {
                 count={isSpotlightTarget('staff_status_card') ? '0' : onDutyStaffCount}
                 label="On Duty"
                 icon={
-                  <Image
+                  <SafeImage
                     source={require('../../../assets/images/dashboard/my_staffs_group.png')}
                     style={{ width: 32, height: 32 }}
                     resizeMode="contain"
@@ -990,7 +992,7 @@ export const ProviderDashboardScreen: React.FC = () => {
                 title="Appointment History"
                 label="More Options"
                 icon={
-                  <Image
+                  <SafeImage
                     source={require('../../../assets/images/dashboard/categories_grid.png')}
                     style={{ width: 26, height: 26 }}
                     resizeMode="contain"
@@ -1017,7 +1019,7 @@ export const ProviderDashboardScreen: React.FC = () => {
                 count={isSpotlightTarget('add_service_card') ? '0' : services.length}
                 label="Added Services"
                 icon={
-                  <Image
+                  <SafeImage
                     source={require('../../../assets/images/dashboard/manage_service_add.png')}
                     style={{ width: 35, height: 35 }}
                     resizeMode="contain"
@@ -1035,7 +1037,7 @@ export const ProviderDashboardScreen: React.FC = () => {
                 count={isSpotlightTarget('post_work_card') ? '0' : workPhotos.length}
                 label="Posts"
                 icon={
-                  <Image
+                  <SafeImage
                     source={require('../../../assets/images/dashboard/post_photos_camera.png')}
                     style={{ width: 31, height: 22 }}
                     resizeMode="contain"
@@ -1053,7 +1055,7 @@ export const ProviderDashboardScreen: React.FC = () => {
                 count={isSpotlightTarget('staff_management_card') ? '0' : totalStaffCount}
                 label="Hired Staff"
                 icon={
-                  <Image
+                  <SafeImage
                     source={require('../../../assets/images/dashboard/staff_management_users.png')}
                     style={{ width: 32, height: 32 }}
                     resizeMode="contain"
@@ -1087,7 +1089,7 @@ export const ProviderDashboardScreen: React.FC = () => {
                 count={isSpotlightTarget('clients_review_card') ? '0' : reviews.length}
                 label="Reviews"
                 icon={
-                  <Image
+                  <SafeImage
                     source={require('../../../assets/images/dashboard/reviews_chat_bubbles.png')}
                     style={{ width: 32, height: 32 }}
                     resizeMode="contain"
@@ -1104,7 +1106,7 @@ export const ProviderDashboardScreen: React.FC = () => {
                 title="Edit Business Profile"
                 label="Edit Information"
                 icon={
-                  <Image
+                  <SafeImage
                     source={require('../../../assets/images/dashboard/business_folder.png')}
                     style={{ width: 30, height: 30 }}
                     resizeMode="contain"

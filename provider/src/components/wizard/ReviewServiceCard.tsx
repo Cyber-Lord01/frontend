@@ -21,6 +21,8 @@ import {
   CircleXDeleteIcon,
 } from './ReviewIcons';
 
+import { SafeImage } from '../SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 
@@ -140,7 +142,7 @@ export const ReviewServiceCard: React.FC<ReviewServiceCardProps> = ({
           {/* Service Photo with soft shadow */}
           <View style={styles.imageHolder}>
             {resolvedPhotoUri ? (
-              <Image
+              <SafeImage
                 source={
                   typeof resolvedPhotoUri === 'number'
                     ? resolvedPhotoUri
@@ -209,7 +211,7 @@ export const ReviewServiceCard: React.FC<ReviewServiceCardProps> = ({
               >
                 <View style={styles.imageHolder}>
                   {ownerPhoto ? (
-                    <Image
+                    <SafeImage
                       source={typeof ownerPhoto === 'string' ? { uri: ownerPhoto } : ownerPhoto}
                       style={styles.servicePhoto}
                       resizeMode="cover"
@@ -255,7 +257,7 @@ export const ReviewServiceCard: React.FC<ReviewServiceCardProps> = ({
                     {/* Avatar / Photo with soft shadow (exact match to service imageHolder) */}
                     <View style={styles.imageHolder}>
                       {avatar ? (
-                        <Image
+                        <SafeImage
                           source={typeof avatar === 'string' ? { uri: avatar } : avatar}
                           style={styles.servicePhoto}
                           resizeMode="cover"

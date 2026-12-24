@@ -23,6 +23,8 @@ import { triggerLightHaptic } from '../../utils/haptics';
 import { useSafeRouter } from '../../utils/safeNavigation';
 import { useProviderOnboarding } from '../../context/ProviderOnboardingContext';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 /**
@@ -198,7 +200,7 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
             {/* Top bar: TREND logo + Trend Business on left, subtle Guest outline pill on right */}
             <View style={styles.businessHeaderRow}>
               <View style={styles.businessBrandGroup}>
-                <Image
+                <SafeImage
                   source={require('../../../../assets/images/trend-beauty-logo.jpg')}
                   style={styles.businessLogoImage}
                   resizeMode="cover"
@@ -220,7 +222,7 @@ export const ProviderOnboardingScreen: React.FC<ProviderOnboardingScreenProps> =
 
             {/* Centered Hero Illustration (Figma: 345x406.76px) */}
             <View style={styles.businessIllustrationWrap}>
-              <Image
+              <SafeImage
                 source={require('../../../assets/images/trend_business_hero.png')}
                 style={[styles.businessIllustration, { height: businessHeroHeight }]}
                 resizeMode="contain"

@@ -37,6 +37,8 @@ import { useBottomInset } from '../../utils/bottomInset';
 import { useNativeBackExitGuard } from '../../utils/exitAppGuard';
 import { getAlertPermissionState, registerWebPushSubscription } from '../../utils/providerAlerts';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
 function LocationPinIcon({ size = 16, color = 'rgba(96, 96, 102, 0.96)' }: { size?: number; color?: string }) {
@@ -297,7 +299,7 @@ function StaffHomeScreenContent() {
           {/* 40x40 Avatar (Figma: Ellipse 1) */}
           <View style={styles.avatarCircle}>
             {data.avatarUrl ? (
-              <Image
+              <SafeImage
                 source={typeof data.avatarUrl === 'string' ? { uri: data.avatarUrl } : data.avatarUrl}
                 style={styles.avatarImage}
                 resizeMode="cover"
@@ -322,7 +324,7 @@ function StaffHomeScreenContent() {
               count={data.pendingAppointmentsCount ?? 0}
               label="Pending"
               icon={
-                <Image
+                <SafeImage
                   source={require('../../../assets/images/dashboard/appointments_calendar.png')}
                   style={styles.calendarIconImage}
                   resizeMode="contain"
@@ -353,7 +355,7 @@ function StaffHomeScreenContent() {
               count={data.ongoingAppointmentsCount ?? 0}
               label="Ongoing"
               icon={
-                <Image
+                <SafeImage
                   source={require('../../../assets/images/dashboard/in_progress_spinner.png')}
                   style={styles.inProgressIconImage}
                   resizeMode="contain"
@@ -375,7 +377,7 @@ function StaffHomeScreenContent() {
               count={data.cancelledAppointmentsCount ?? 0}
               label="Cancelled"
               icon={
-                <Image
+                <SafeImage
                   source={require('../../../assets/images/dashboard/cancelled_appointments_x.png')}
                   style={styles.cancelledIconImage}
                   resizeMode="contain"
@@ -397,7 +399,7 @@ function StaffHomeScreenContent() {
               count={data.completedAppointmentsCount ?? 0}
               label="Completed"
               icon={
-                <Image
+                <SafeImage
                   source={require('../../../assets/images/dashboard/completed_appointments_check.png')}
                   style={styles.completedIconImage}
                   resizeMode="contain"
@@ -535,7 +537,7 @@ function StaffHomeScreenContent() {
               count={data.photosCount ?? 0}
               label="Photos"
               icon={
-                <Image
+                <SafeImage
                   source={require('../../../assets/images/dashboard/post_photos_camera.png')}
                   style={styles.cameraIconImage}
                   resizeMode="contain"
@@ -588,7 +590,7 @@ function StaffHomeScreenContent() {
               count={data.reviewsCount ?? 0}
               label="Reviews"
               icon={
-                <Image
+                <SafeImage
                   source={require('../../../assets/images/dashboard/reviews_chat_bubbles.png')}
                   style={styles.reviewsIconImage}
                   resizeMode="contain"
