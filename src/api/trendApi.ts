@@ -556,6 +556,12 @@ export const trendApi = {
         auth: true,
       }),
 
+    complete: (id: string) =>
+      apiRequest<any>(`/api/bookings/${encodeURIComponent(id)}/complete`, {
+        method: 'POST',
+        auth: true,
+      }),
+
     approve: (id: string) =>
       apiRequest<any>(`/api/bookings/${encodeURIComponent(id)}/approve`, {
         method: 'POST',

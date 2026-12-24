@@ -285,9 +285,10 @@ export const OngoingAppointmentScreen = () => {
     } as any);
   };
 
-  const completeAndReview = () => {
-    if (targetAppointment) {
-      updateAppointmentStatus(targetAppointment.id, 'completed').catch(() => {});
+  const completeAndReview = async () => {
+    const targetId = targetAppointment?.id || (params.id as string) || '';
+    if (targetId) {
+      await updateAppointmentStatus(targetId, 'completed').catch(() => {});
     }
 
     safeRouter.replace({
