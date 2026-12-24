@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,8 @@ import { useSafeRouter } from '../../utils/safeNavigation';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { bookingStore } from '../../utils/bookingStore';
+import { useBookingContext } from '../../store/BookingContext';
+import { getAuthToken, trendApi } from '../../api/trendApi';
 import { ReportBottomSheet } from '../../components/ReportBottomSheet';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 
