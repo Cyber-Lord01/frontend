@@ -83,6 +83,8 @@ export interface Service {
   audience?: string;
   styleTypes?: string;
   serviceType?: string;
+  homeServicePrice?: number | null;
+  inPersonPrice?: number | null;
   staff?: StaffMember[];
   addOns?: AddOnItem[];
   packages?: ServicePackageItem[];
@@ -191,6 +193,23 @@ export async function addCreatedService(service: Service): Promise<void> {
           service.category?.label ||
           'General';
 
+    // Upload each add-on's own photo (if provided) so Customer Add-Ons modal renders the add-on's real image
+    const addonsPayload = await Promise.all(
+      (service.addOns || []).map(async (a, idx) => {
+        let addonImageUrl = '';
+        if (typeof a.imageUri === 'string' && a.imageUri.trim()) {
+          const uploadedAddon = await uploadImagesBatched([a.imageUri.trim()], `addon_${idx}`, 1);
+          addonImageUrl = uploadedAddon[0] || '';
+        }
+        return {
+          name: a.name,
+          price: Number(a.price || 0),
+          duration: parseDurationToMinutes(a.duration),
+          image: addonImageUrl,
+        };
+      })
+    );
+
     const createRes = await trendApi.business.createService({
       name: service.name,
       category: categoryName,
@@ -200,16 +219,14 @@ export async function addCreatedService(service: Service): Promise<void> {
       audience: service.audience || '',
       style_types: service.styleTypes || '',
       service_type: service.serviceType || 'In-Person',
+      home_service_price: Number(service.homeServicePrice || 0),
+      in_person_price: Number(service.inPersonPrice || 0),
       price: Number(service.price || 0),
       duration: parseDurationToMinutes(service.duration),
       kind: 'service',
       images: uploadedUrls,
-      addons: (service.addOns || []).map((a) => ({
-        name: a.name,
-        price: Number(a.price || 0),
-        duration: parseDurationToMinutes(a.duration),
-      })),
-    });
+      addons: addonsPayload,
+    } as any);
 
     if (!createRes.ok) {
       throw new Error(createRes.error || 'Could not publish service right now. Please try again.');

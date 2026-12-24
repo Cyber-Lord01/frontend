@@ -173,11 +173,8 @@ export const PaymentScreen = ({ navigation }: { navigation?: any }) => {
   const specialistTotal = bookingStore.getSpecialistTotal();
   const subtotal = bookingStore.getSubtotal();
 
-  // Dynamic Discounts
-  const paymentDiscount =
-    selectedPaymentType === 'bank_transfer' || selectedPaymentType === 'card'
-      ? Math.round(subtotal * 0.02)
-      : 0;
+  // Dynamic Discounts (no automatic bank transfer / card slash — total must match exact breakdown)
+  const paymentDiscount = 0;
   const couponDiscount = couponApplied ? Math.round(subtotal * 0.08) : 0;
   const pointsDiscount = usePoints ? 300 : 0;
   const totalDiscount = paymentDiscount + couponDiscount + pointsDiscount;

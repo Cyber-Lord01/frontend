@@ -224,6 +224,9 @@ export const ReviewScreen: React.FC = () => {
       maintenance: draft.maintenance,
       audience: draft.audience || draft.gender || '',
       styleTypes: draft.styleTypes,
+      serviceType: draft.serviceType || 'In-Person',
+      homeServicePrice: draft.homeServicePrice ?? null,
+      inPersonPrice: draft.inPersonPrice ?? null,
       staff: selectedStaffMembers,
       addOns: (draft.addOns || []).filter(
         (item) => item.name?.trim() || (item.price !== null && item.price > 0) || item.imageUri
