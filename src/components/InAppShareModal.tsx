@@ -111,6 +111,7 @@ export const InAppShareModal: React.FC<InAppShareModalProps> = ({
   const [viewMode, setViewMode] = useState<'share' | 'qr'>('share');
   const [copied, setCopied] = useState(false);
   const [qrBusy, setQrBusy] = useState<'download' | 'share' | null>(null);
+  const [qrDownloadProgress, setQrDownloadProgress] = useState<number | null>(null);
   const [qrFeedback, setQrFeedback] = useState<string | null>(null);
 
   useEffect(() => {
@@ -118,6 +119,7 @@ export const InAppShareModal: React.FC<InAppShareModalProps> = ({
       setViewMode('share');
       setCopied(false);
       setQrBusy(null);
+      setQrDownloadProgress(null);
       setQrFeedback(null);
     }
   }, [isVisible]);
@@ -143,9 +145,24 @@ export const InAppShareModal: React.FC<InAppShareModalProps> = ({
     };
   }, [url]);
 
-  const showTemporaryFeedback = (message: string) => {
+  const showTemporaryFeedback = (message: string, durationMs = 3500) => {
     setQrFeedback(message);
-    setTimeout(() => setQrFeedback(null), 2500);
+    setTimeout(() => setQrFeedback(null), durationMs);
+  };
+
+  const notifyQrSavedIfGranted = (filename: string) => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof Notification === 'undefined') {
+      return;
+    }
+    if (Notification.permission !== 'granted') return;
+    try {
+      new Notification('TREND QR code saved', {
+        body: `${filename} has been downloaded to your device.`,
+        icon: '/assets/images/icon.png',
+      });
+    } catch {
+      // ignore
+    }
   };
 
   const handleCopyLink = async () => {
@@ -165,6 +182,8 @@ export const InAppShareModal: React.FC<InAppShareModalProps> = ({
   const handleDownloadQr = async () => {
     if (qrBusy) return;
     setQrBusy('download');
+    setQrFeedback(null);
+    setQrDownloadProgress(25);
     try {
       if (Platform.OS === 'web' && typeof document !== 'undefined') {
         const blob = await renderQrCardToPngBlob({
@@ -172,26 +191,37 @@ export const InAppShareModal: React.FC<InAppShareModalProps> = ({
           title,
           logoAsset: TREND_EMBLEM,
         });
+        setQrDownloadProgress(75);
         if (blob) {
+          const filename = slugifyFilename(title);
           const objectUrl = URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = objectUrl;
-          link.download = slugifyFilename(title);
+          link.download = filename;
           document.body.appendChild(link);
           link.click();
           document.body.removeChild(link);
           setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
-          showTemporaryFeedback('QR saved');
+          setQrDownloadProgress(100);
+          notifyQrSavedIfGranted(filename);
+          showTemporaryFeedback('QR code saved to your device — check Downloads', 4000);
+          setTimeout(() => setQrDownloadProgress(null), 900);
+        } else {
+          setQrDownloadProgress(null);
         }
       } else {
+        setQrDownloadProgress(80);
         await Share.share({
           title: `${title} — TREND QR`,
           message: `Scan or open ${title} on TREND: ${url}`,
           url,
         });
+        setQrDownloadProgress(100);
+        showTemporaryFeedback('QR ready to save or share', 3500);
+        setTimeout(() => setQrDownloadProgress(null), 900);
       }
     } catch {
-      // ignore user cancel
+      setQrDownloadProgress(null);
     } finally {
       setQrBusy(null);
     }
@@ -478,10 +508,30 @@ export const InAppShareModal: React.FC<InAppShareModalProps> = ({
                   </View>
                 </View>
 
-                {qrFeedback ? (
-                  <View style={styles.copiedFeedback}>
-                    <Check size={12} color="#0C790C" strokeWidth={2.5} />
-                    <Text style={styles.copiedFeedbackText}>{qrFeedback}</Text>
+                {qrDownloadProgress !== null ? (
+                  <View style={styles.qrProgressBox}>
+                    <View style={styles.qrProgressHeader}>
+                      <Text style={styles.qrProgressLabel}>
+                        {qrDownloadProgress >= 100
+                          ? 'QR code downloaded'
+                          : 'Saving QR code to device...'}
+                      </Text>
+                      <Text style={styles.qrProgressPercent}>{qrDownloadProgress}%</Text>
+                    </View>
+                    <View style={styles.qrProgressTrack}>
+                      <View
+                        style={[
+                          styles.qrProgressFill,
+                          qrDownloadProgress >= 100 && styles.qrProgressFillDone,
+                          { width: `${qrDownloadProgress}%` as any },
+                        ]}
+                      />
+                    </View>
+                  </View>
+                ) : qrFeedback ? (
+                  <View style={styles.qrToastBanner}>
+                    <Check size={15} color="#0C790C" strokeWidth={2.5} />
+                    <Text style={styles.qrToastText}>{qrFeedback}</Text>
                   </View>
                 ) : (
                   <Text style={styles.qrHintText}>
@@ -824,6 +874,63 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: '#6B7280',
     textAlign: 'center',
+  },
+  qrProgressBox: {
+    width: '100%',
+    gap: 6,
+  },
+  qrProgressHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  qrProgressLabel: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '500',
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#141B34',
+  },
+  qrProgressPercent: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '600',
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#000814',
+  },
+  qrProgressTrack: {
+    width: '100%',
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(0, 8, 20, 0.08)',
+    overflow: 'hidden',
+  },
+  qrProgressFill: {
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: '#000814',
+  },
+  qrProgressFillDone: {
+    backgroundColor: '#0C790C',
+  },
+  qrToastBanner: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(207, 237, 207, 0.96)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  qrToastText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium',
+    fontWeight: '500',
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#0C790C',
+    flexShrink: 1,
   },
   qrActionsRow: {
     width: '100%',
