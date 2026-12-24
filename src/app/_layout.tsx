@@ -15,6 +15,7 @@ import { Stack, router, usePathname } from 'expo-router';
 export { ErrorBoundary } from 'expo-router';
 import { getAuthToken, peekAuthTokenSync } from '../api/trendApi';
 import { initAnalytics, trackScreenView } from '../utils/analytics';
+import { updateWebMetaForPath } from '../utils/webMeta';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
@@ -214,7 +215,10 @@ export default function RootLayout() {
     initAnalytics();
   }, []);
   useEffect(() => {
-    if (pathname) trackScreenView(pathname);
+    if (pathname) {
+      trackScreenView(pathname);
+      updateWebMetaForPath(pathname);
+    }
   }, [pathname]);
 
   const [fontsLoaded] = useFonts({

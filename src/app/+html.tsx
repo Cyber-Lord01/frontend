@@ -25,14 +25,20 @@ export default function Root({ children }: PropsWithChildren) {
           property="og:description"
           content="Discover top salons, barbers, and beauty specialists near you. Book appointments online in seconds on TREND."
         />
-        <meta property="og:image" content="https://trend.org.ng/icon-512.png" />
+        <meta property="og:image" content="https://trend.org.ng/og-image.jpg" />
+        <meta property="og:image:secure_url" content="https://trend.org.ng/og-image.jpg" />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="TREND — Book Top Salons & Beauty Pros Near You" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="TREND — Book Salons & Beauty Professionals" />
         <meta
           name="twitter:description"
           content="Discover top salons, barbers, and beauty specialists near you. Book appointments online in seconds on TREND."
         />
-        <meta name="twitter:image" content="https://trend.org.ng/icon-512.png" />
+        <meta name="twitter:image" content="https://trend.org.ng/og-image.jpg" />
+        <meta name="twitter:image:alt" content="TREND — Book Top Salons & Beauty Pros Near You" />
         <meta name="theme-color" content="#000814" />
         <meta name="application-name" content="TREND" />
         <meta name="mobile-web-app-capable" content="yes" />
