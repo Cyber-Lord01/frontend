@@ -20,6 +20,7 @@ import { ReviewPackageSection } from '../../components/wizard/ReviewPackageSecti
 import { ReviewServiceCard } from '../../components/wizard/ReviewServiceCard';
 import { WizardStepper } from '../../components/wizard/WizardStepper';
 import { useServiceDraft } from '../../context/ServiceDraftContext';
+import { useProviderProfile } from '../../context/ProviderProfileContext';
 import { addCreatedService, Service } from '../../hooks/useServices';
 import { StaffMember, useStaff } from '../../hooks/useStaff';
 import { triggerLightHaptic } from '../../utils/haptics';
@@ -172,6 +173,7 @@ export const ReviewScreen: React.FC = () => {
 
   const { staffList } = useStaff();
 
+  const { ownerName, ownerPhoto } = useProviderProfile();
   const [isLoading, setIsLoading] = useState(false);
 
   // Back button returns to Step 3 (Add-ons) with draft intact per Figma flow
@@ -332,6 +334,8 @@ export const ReviewScreen: React.FC = () => {
           discount={draft.discount}
           staffMembers={selectedStaffMembers}
           providerIsOwner={draft.providerIsOwner}
+          ownerName={ownerName}
+          ownerPhoto={ownerPhoto}
           readOnly={false}
           showDiscountRibbon={pricing.hasDiscount}
           onEditService={() => {
