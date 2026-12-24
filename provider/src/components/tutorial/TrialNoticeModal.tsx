@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { colors, fontFamilies } from '../../constants/theme';
 
+import { SafeImage } from '../SafeImage';
+
 const TRIAL_CLOCK_IMAGE = require('../../../assets/images/dashboard/trial_clock.png');
 
 interface TrialNoticeModalProps {
@@ -33,7 +35,7 @@ export const TrialNoticeModal: React.FC<TrialNoticeModalProps> = ({
       <View style={styles.cardContainer}>
         {/* ── Clock Illustration (Rectangle 306: 198px x 147px) ── */}
         <View style={styles.illustrationWrapper}>
-          <Image
+          <SafeImage
             source={TRIAL_CLOCK_IMAGE}
             style={styles.illustrationImage}
             resizeMode="contain"

@@ -17,6 +17,8 @@ import { useProviderOnboarding } from '../../context/ProviderOnboardingContext';
 import { useFirstTime } from '../../context/FirstTimeContext';
 import { CONGRATS_DURATION_MS } from '../../constants/onboarding.config';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // Typography matching Golden Rules & Provider Platform Typography Mandate
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_SEMIBOLD = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_600SemiBold';
@@ -473,7 +475,7 @@ export const BusinessCongratulationsScreen: React.FC = () => {
         ]}
         pointerEvents="none"
       >
-        <Image
+        <SafeImage
           source={CONFETTI_IMAGE}
           style={styles.confettiImage}
           resizeMode="contain"
@@ -545,7 +547,7 @@ export const BusinessCongratulationsScreen: React.FC = () => {
             },
           ]}
         >
-          <Image
+          <SafeImage
             source={CHARACTERS_IMAGE}
             style={styles.charactersImage}
             resizeMode="contain"

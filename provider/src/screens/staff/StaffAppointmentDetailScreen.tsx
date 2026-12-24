@@ -22,6 +22,8 @@ import { formatNaira } from '../../utils/staffAppointmentFormatters';
 import { triggerLightHaptic } from '../../utils/haptics';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
 function ArrowLeftIcon({ size = 24, color = 'rgba(0, 8, 20, 0.96)' }: { size?: number; color?: string }) {
@@ -284,7 +286,7 @@ export function StaffAppointmentDetailScreen() {
           <View style={styles.clientHeaderRow}>
             <View style={styles.clientAvatarBox}>
               {appointment.client.photo ? (
-                <Image
+                <SafeImage
                   source={typeof appointment.client.photo === 'string' ? { uri: appointment.client.photo } : appointment.client.photo}
                   style={styles.clientAvatarImage}
                   resizeMode="cover"
@@ -350,7 +352,7 @@ export function StaffAppointmentDetailScreen() {
             <View style={styles.serviceItemRow}>
               <View style={styles.serviceImageBox}>
                 {appointment.service.image ? (
-                  <Image
+                  <SafeImage
                     source={typeof appointment.service.image === 'string' ? { uri: appointment.service.image } : appointment.service.image}
                     style={styles.serviceImage}
                     resizeMode="cover"
@@ -389,7 +391,7 @@ export function StaffAppointmentDetailScreen() {
               <Text style={styles.specialistHeaderLabel}>Specialist</Text>
               <View style={styles.specialistRow}>
                 {appointment.specialist.photo ? (
-                  <Image
+                  <SafeImage
                     source={typeof appointment.specialist.photo === 'string' ? { uri: appointment.specialist.photo } : appointment.specialist.photo}
                     style={styles.specialistAvatarImage}
                     resizeMode="cover"

@@ -21,6 +21,8 @@ import { UploadProgressBar } from '../../components/ui/MotionPrimitives';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { ProviderPhotoUploadSheet } from '../../components/ProviderPhotoUploadSheet';
 
+import { SafeImage } from '../../components/SafeImage';
+
 function ArrowLeftIcon({ size = 24 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -218,7 +220,7 @@ export function ProviderChangeProfilePhotoScreen() {
             style={styles.avatarContainer}
           >
             {selectedPhoto ? (
-              <Image
+              <SafeImage
                 source={{ uri: selectedPhoto }}
                 style={styles.avatarImage}
                 resizeMode="cover"

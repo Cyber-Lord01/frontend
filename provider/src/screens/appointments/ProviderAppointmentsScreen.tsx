@@ -31,6 +31,8 @@ import {
   getPendingRemainingSeconds,
 } from '../../store/appointmentStore';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
 function ArrowLeft02Icon({ size = 24, color = 'rgba(0, 8, 20, 0.96)' }: { size?: number; color?: string }) {
@@ -369,7 +371,7 @@ export const ProviderAppointmentsScreen: React.FC = () => {
                 <View style={styles.whiteCard}>
                   {/* 80x80px Image Container with 72x72px inner image */}
                   <View style={styles.imagePlaceholder}>
-                    <Image
+                    <SafeImage
                       source={typeof item.image === 'string' ? { uri: item.image } : item.image}
                       style={styles.thumbnailImage}
                       resizeMode="cover"
@@ -410,7 +412,7 @@ export const ProviderAppointmentsScreen: React.FC = () => {
           ) : (
             <View style={styles.emptyContainer}>
               {/* Rectangle 304 / 305 (150x150) */}
-              <Image
+              <SafeImage
                 source={require('../../../assets/images/appointments/appointment_empty_calendar.png')}
                 style={styles.emptyIllustration}
                 resizeMode="contain"

@@ -31,6 +31,8 @@ import { StaffStatusFilterModal } from '../../components/staff/StaffStatusFilter
 import { NoStaffIllustration } from '../../components/staff/NoStaffIllustration';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── Typography Mandate (AGENTS.md & Figma CSS) ──────────────────────────────
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
@@ -729,7 +731,7 @@ export function ProviderStaffOnDutyScreen({}: ProviderStaffOnDutyScreenProps = {
                     <View style={styles.busyHeaderRow}>
                       <View style={styles.busyUserInfo}>
                         {photo ? (
-                          <Image source={photo} style={styles.busyAvatar} />
+                          <SafeImage source={photo} style={styles.busyAvatar} />
                         ) : (
                           <View style={[styles.busyAvatar, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
                             <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
@@ -767,7 +769,7 @@ export function ProviderStaffOnDutyScreen({}: ProviderStaffOnDutyScreenProps = {
                         {/* Photo frame 80x80 with shadow & 72x72 inner image */}
                         <View style={styles.busyPhotoFrame}>
                           {serviceInfo.photo ? (
-                            <Image
+                            <SafeImage
                               source={serviceInfo.photo}
                               style={styles.busyServiceImage}
                               resizeMode="cover"
@@ -854,7 +856,7 @@ export function ProviderStaffOnDutyScreen({}: ProviderStaffOnDutyScreenProps = {
                 >
                   {/* Photo 80x80 radius 16 */}
                   {photo ? (
-                    <Image source={photo} style={styles.compactPhoto} resizeMode="cover" />
+                    <SafeImage source={photo} style={styles.compactPhoto} resizeMode="cover" />
                   ) : (
                     <View style={[styles.compactPhoto, { backgroundColor: '#000814', alignItems: 'center', justifyContent: 'center' }]}>
                       <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: '600' }}>

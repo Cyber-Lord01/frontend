@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, Image, Platform, TouchableOpacity } from 'react-native';
 
+import { SafeImage } from './SafeImage';
+
 export interface NoRecordedAppointmentsEmptyStateProps {
   message?: string;
   style?: object;
@@ -19,7 +21,7 @@ export function NoRecordedAppointmentsEmptyState({
   return (
     <View style={[styles.container, style]}>
       {/* 150x150px Illustration (Calendar empty state) */}
-      <Image
+      <SafeImage
         source={require('../../assets/images/appointments/appointment_empty_calendar.png')}
         style={styles.illustration}
         resizeMode="contain"

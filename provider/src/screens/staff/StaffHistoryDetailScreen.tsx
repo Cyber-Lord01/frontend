@@ -20,6 +20,8 @@ import { triggerLightHaptic } from '../../utils/haptics';
 import { formatNaira } from '../../utils/staffAppointmentFormatters';
 import { STAFF_ROUTES } from '../../constants/staffRoutes';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 
@@ -333,7 +335,7 @@ export function StaffHistoryDetailScreen() {
             <View style={styles.serviceItemRow}>
               <View style={styles.serviceImageBox}>
                 {appointment.service.image ? (
-                  <Image
+                  <SafeImage
                     source={typeof appointment.service.image === 'string' ? { uri: appointment.service.image } : appointment.service.image}
                     style={styles.serviceImage}
                     resizeMode="cover"
@@ -372,7 +374,7 @@ export function StaffHistoryDetailScreen() {
               <Text style={styles.specialistHeaderLabel}>Specialist</Text>
               <View style={styles.specialistRow}>
                 {appointment.specialist.photo ? (
-                  <Image
+                  <SafeImage
                     source={typeof appointment.specialist.photo === 'string' ? { uri: appointment.specialist.photo } : appointment.specialist.photo}
                     style={styles.specialistAvatarImage}
                     resizeMode="cover"
@@ -461,14 +463,14 @@ export function StaffHistoryDetailScreen() {
               <View style={styles.packageImagesGrid}>
                 <View style={styles.packageImageRow}>
                   {pkg.images[0] && (
-                    <Image
+                    <SafeImage
                       source={pkg.images[0]}
                       style={styles.packageGridImage}
                       resizeMode="cover"
                     />
                   )}
                   {pkg.images[1] && (
-                    <Image
+                    <SafeImage
                       source={pkg.images[1]}
                       style={styles.packageGridImage}
                       resizeMode="cover"
@@ -477,7 +479,7 @@ export function StaffHistoryDetailScreen() {
                 </View>
                 {pkg.images[2] && (
                   <View style={styles.packageImageRow}>
-                    <Image
+                    <SafeImage
                       source={pkg.images[2]}
                       style={styles.packageGridImage}
                       resizeMode="cover"

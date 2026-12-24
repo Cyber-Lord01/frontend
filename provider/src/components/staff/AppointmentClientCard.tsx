@@ -10,6 +10,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { AppointmentClient } from '../../types/staffAppointments';
 
+import { SafeImage } from '../SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 
@@ -129,7 +131,7 @@ export const AppointmentClientCard: React.FC<AppointmentClientCardProps> = ({
       <View style={styles.clientHeaderRow}>
         <View style={styles.avatarWrapper}>
           {client.photo ? (
-            <Image
+            <SafeImage
               source={typeof client.photo === 'string' ? { uri: client.photo } : client.photo}
               style={styles.clientAvatarImage}
               resizeMode="cover"

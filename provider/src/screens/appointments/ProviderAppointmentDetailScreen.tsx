@@ -25,6 +25,8 @@ import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { appointmentStore, awaitingAppointmentStore, ongoingAppointmentStore } from '../../store/appointmentStore';
 import { trendApi } from '../../api/trendApi';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
 function ArrowLeft02Icon({ size = 24, color = 'rgba(0, 8, 20, 0.96)' }: { size?: number; color?: string }) {
@@ -372,7 +374,7 @@ function Chatting01Icon({ size = 24, color = '#FFFFFF' }: { size?: number; color
 
 function OpayIcon({ size = 24 }: { size?: number }) {
   return (
-    <Image
+    <SafeImage
       source={require('../../../assets/images/payment/opay.png')}
       style={{ width: size, height: size }}
       resizeMode="contain"
@@ -977,7 +979,7 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
               <View style={styles.avatarContainer}>
                 <View style={styles.avatarFrame}>
                   {clientAvatarUri ? (
-                    <Image
+                    <SafeImage
                       source={{ uri: clientAvatarUri }}
                       style={styles.avatarImage}
                       resizeMode="cover"
@@ -1080,7 +1082,7 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
               <View style={styles.serviceItemRow}>
                 {/* Image holder (88x88 white with shadow, 80x80 inner image) */}
                 <View style={styles.serviceImageHolder}>
-                  <Image
+                  <SafeImage
                     source={serviceImage}
                     style={styles.serviceThumbnail}
                     resizeMode="cover"
@@ -1111,7 +1113,7 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
                 {/* Specialist Row */}
                 <View style={styles.specialistRow}>
                   {specialistAvatarUri ? (
-                    <Image
+                    <SafeImage
                       source={{ uri: specialistAvatarUri }}
                       style={styles.specialistAvatar}
                       resizeMode="cover"
@@ -1208,7 +1210,7 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
                 {liveAddons.map((addon: any, idx: number) => (
                   <View key={String(addon.id || idx)} style={styles.addOnPackageCard}>
                     {addon.image ? (
-                      <Image
+                      <SafeImage
                         source={{ uri: addon.image }}
                         style={styles.addOnImage}
                         resizeMode="cover"

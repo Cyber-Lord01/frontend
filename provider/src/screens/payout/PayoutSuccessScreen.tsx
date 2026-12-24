@@ -15,6 +15,8 @@ import { useSafeRouter } from '../../utils/safeNavigation';
 import { useProviderOnboarding } from '../../context/ProviderOnboardingContext';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const CONFETTI_IMAGE = require('../../../assets/images/appointments/booking_success_confetti.png');
 const SUCCESS_BADGE_IMAGE = require('../../../assets/images/appointments/glossy_green_success_badge.png');
 
@@ -161,7 +163,7 @@ export const PayoutSuccessScreen: React.FC = () => {
     <SafeAreaView edges={['top']} style={styles.safeArea}>
       <View style={styles.container}>
         {/* ── Confetti Background ── */}
-        <Image
+        <SafeImage
           source={CONFETTI_IMAGE}
           style={styles.confettiImage}
           resizeMode="contain"
@@ -186,7 +188,7 @@ export const PayoutSuccessScreen: React.FC = () => {
             },
           ]}
         >
-          <Image
+          <SafeImage
             source={SUCCESS_BADGE_IMAGE}
             style={styles.charactersImage}
             resizeMode="contain"

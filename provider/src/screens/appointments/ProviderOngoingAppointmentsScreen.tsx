@@ -29,6 +29,8 @@ import {
   hydrateProviderBookingsFromApi,
 } from '../../store/appointmentStore';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
 function ArrowLeft02Icon({ size = 24, color = 'rgba(0, 8, 20, 0.96)' }: { size?: number; color?: string }) {
@@ -361,7 +363,7 @@ export function ProviderOngoingAppointmentsScreen() {
             <Text style={styles.emptyCounterText}>0 Ongoing appointments</Text>
 
             <View style={styles.illustrationWrapper}>
-              <Image
+              <SafeImage
                 source={require('../../../assets/images/appointments/ongoing_empty_chair.png')}
                 style={styles.emptyIllustrationImage}
                 resizeMode="contain"
@@ -430,7 +432,7 @@ export function ProviderOngoingAppointmentsScreen() {
                     <View style={styles.cardContent}>
                       {/* 80x80 Thumbnail Container */}
                       <View style={styles.thumbnailContainer}>
-                        <Image
+                        <SafeImage
                           source={typeof item.image === 'string' ? { uri: item.image } : item.image}
                           style={styles.thumbnailImage}
                           resizeMode="cover"

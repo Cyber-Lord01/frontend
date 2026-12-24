@@ -17,6 +17,8 @@ import { STAFF_ROUTES } from '../../constants/staffRoutes';
 import { useStaffLoginStore } from '../../context/StaffLoginContext';
 import { saveToStorage, removeFromStorage, STORAGE_KEYS } from '../../utils/providerStorage';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const CONFETTI_IMAGE = require('../../../assets/images/custom/booking_success_confetti.png');
 const CHARACTERS_IMAGE = require('../../../assets/images/custom/booking_success_characters.png');
 
@@ -156,7 +158,7 @@ export function StaffLoginSuccessScreen() {
 
       {/* Confetti across top */}
       <View style={styles.confettiWrapper} pointerEvents="none">
-        <Image
+        <SafeImage
           source={CONFETTI_IMAGE}
           style={styles.confettiImage}
           resizeMode="cover"
@@ -177,7 +179,7 @@ export function StaffLoginSuccessScreen() {
             },
           ]}
         >
-          <Image
+          <SafeImage
             source={CHARACTERS_IMAGE}
             style={styles.characterImage}
             resizeMode="contain"

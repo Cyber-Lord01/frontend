@@ -31,6 +31,8 @@ import {
   useUpcomingAppointments,
 } from '../../store/appointmentStore';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── Master Typography Standards ───────────────────────────────────────────────
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
@@ -482,7 +484,7 @@ export default function ProviderUpcomingAppointmentsScreen() {
                 <View style={styles.cardContent}>
                   {/* 80x80px Image Placeholder with 4px padding & Shadow */}
                   <View style={styles.thumbnailContainer}>
-                    <Image source={item.image} style={styles.thumbnailImage} resizeMode="cover" />
+                    <SafeImage source={item.image} style={styles.thumbnailImage} resizeMode="cover" />
                   </View>
 
                   {/* Information Column (132x80px, gap: 8px) */}

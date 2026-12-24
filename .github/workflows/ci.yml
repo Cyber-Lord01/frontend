@@ -1,0 +1,33 @@
+name: TREND CI Verification
+
+on:
+  push:
+    branches: [trend_authentication-auth, production-remediation, main]
+  pull_request:
+
+jobs:
+  typecheck-and-build:
+    name: TypeScript & Admin Build Verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install root dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Install provider dependencies
+        working-directory: provider
+        run: npm ci --legacy-peer-deps
+      - name: Install admin dependencies
+        working-directory: admin
+        run: npm ci
+      - name: Provider TypeScript Check
+        working-directory: provider
+        run: npx tsc --noEmit
+      - name: Admin TypeScript Check & Build
+        working-directory: admin
+        run: npx tsc --noEmit && npm run build
+      - name: Security Dependency Audit (Advisory)
+        run: npm audit --omit=dev --audit-level=critical || true

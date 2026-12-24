@@ -27,6 +27,8 @@ import { useStaffMessagesSkeleton } from '../../hooks/useStaffMessagesSkeleton';
 import { StaffMessagesSkeleton } from '../../components/staff/StaffMessagesSkeleton';
 import { useNativeBackExitGuard } from '../../utils/exitAppGuard';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
 function SearchIcon({ size = 24, color = '#000000' }: { size?: number; color?: string }) {
@@ -272,7 +274,7 @@ export function StaffMessagesScreen() {
                   style={styles.conversationRow}
                   onPress={() => handleOpenConversation(conv)}
                 >
-                  <Image source={conv.participantAvatar} style={styles.avatarImage} />
+                  <SafeImage source={conv.participantAvatar} style={styles.avatarImage} />
 
                   <View style={styles.conversationContent}>
                     <View style={styles.leftCol}>
@@ -302,7 +304,7 @@ export function StaffMessagesScreen() {
             </View>
           ) : (
             <View style={styles.searchEmptyContainer}>
-              <Image
+              <SafeImage
                 source={WAVING_PERSON_ILLUSTRATION}
                 style={styles.searchEmptyImage}
                 resizeMode="contain"
@@ -320,7 +322,7 @@ export function StaffMessagesScreen() {
         /* ── Normal Mode: Screen 1 Empty State ── */
         <View style={styles.emptyContainer}>
           <View style={styles.emptyCardBlock}>
-            <Image
+            <SafeImage
               source={WAVING_PERSON_ILLUSTRATION}
               style={styles.emptyIllustration}
               resizeMode="contain"
@@ -354,7 +356,7 @@ export function StaffMessagesScreen() {
                 style={styles.conversationRow}
                 onPress={() => handleOpenConversation(conv)}
               >
-                <Image source={conv.participantAvatar} style={styles.avatarImage} />
+                <SafeImage source={conv.participantAvatar} style={styles.avatarImage} />
 
                 <View style={styles.conversationContent}>
                   <View style={styles.leftCol}>

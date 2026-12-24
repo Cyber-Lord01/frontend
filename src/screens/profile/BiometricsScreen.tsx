@@ -90,8 +90,21 @@ export const BiometricsScreen: React.FC = () => {
   );
 
   const handleToggle = (val: boolean) => {
-    setIsFaceIdEnabled(val);
-    setBiometricsEnabled(val);
+    if (val) {
+      const msg =
+        'Biometric lock (Face ID / Fingerprint) is not yet enabled on this build. Your account remains protected by your password and OTP verification.';
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+        window.alert(msg);
+      } else {
+        const { Alert } = require('react-native');
+        Alert.alert('Biometrics Unavailable', msg);
+      }
+      setIsFaceIdEnabled(false);
+      setBiometricsEnabled(false);
+      return;
+    }
+    setIsFaceIdEnabled(false);
+    setBiometricsEnabled(false);
   };
 
   const handleGoBack = () => {

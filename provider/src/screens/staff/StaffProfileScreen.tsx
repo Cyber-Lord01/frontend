@@ -41,6 +41,8 @@ import {
   ShieldCheckOutlineIcon,
 } from '../../components/staff/StaffFormIcons';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
 function StaffBadgeIcon({ size = 16, color = 'rgba(12, 121, 12, 0.96)' }: { size?: number; color?: string }) {
@@ -278,7 +280,7 @@ export function StaffProfileScreen() {
               {/* Avatar Circle (109x109) */}
               <View style={styles.avatarWrapper}>
                 {bio.avatar ? (
-                  <Image
+                  <SafeImage
                     source={bio.avatar}
                     style={styles.avatarImage}
                     resizeMode="cover"

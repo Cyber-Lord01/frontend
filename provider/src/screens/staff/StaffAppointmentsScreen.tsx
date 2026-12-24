@@ -26,6 +26,8 @@ import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { SmoothFadeIn, SmoothListSkeleton } from '../../components/ui/MotionPrimitives';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
 function ArrowLeftIcon({ size = 24, color = 'rgba(0, 8, 20, 0.96)' }: { size?: number; color?: string }) {
@@ -153,7 +155,7 @@ export function StaffAppointmentsScreen() {
       ) : visibleAppointments.length === 0 ? (
         /* Empty State */
         <View style={styles.emptyContainer}>
-          <Image
+          <SafeImage
             source={require('../../../assets/images/appointments/appointment_empty_calendar.png')}
             style={styles.emptyIllustration}
             resizeMode="contain"
@@ -204,7 +206,7 @@ export function StaffAppointmentsScreen() {
                   {/* Image with white frame & shadow */}
                   <View style={styles.imageBox}>
                     {item.service.image ? (
-                      <Image
+                      <SafeImage
                         source={typeof item.service.image === 'string' ? { uri: item.service.image } : item.service.image}
                         style={styles.serviceImage}
                         resizeMode="cover"

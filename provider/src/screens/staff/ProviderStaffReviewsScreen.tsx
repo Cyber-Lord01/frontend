@@ -10,6 +10,8 @@ import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { previewStore } from '../../utils/previewStore';
 import { shareStore } from '../../utils/shareStore';
 
+import { SafeImage } from '../../components/SafeImage';
+
 function ArrowLeft02Icon({
   size = 24,
   color = 'rgba(0, 8, 20, 0.96)',
@@ -174,7 +176,7 @@ export function ProviderStaffReviewsScreen() {
             <View key={review.id} style={styles.reviewItem}>
               {/* Avatar */}
               {review.avatar ? (
-                <Image source={review.avatar} style={styles.reviewerAvatar} resizeMode="cover" />
+                <SafeImage source={review.avatar} style={styles.reviewerAvatar} resizeMode="cover" />
               ) : (
                 <View
                   style={[
@@ -219,7 +221,7 @@ export function ProviderStaffReviewsScreen() {
                         style={styles.reviewAttachmentWrapper}
                         onPress={() => handlePreviewAttachment(review.attachments!, attIdx)}
                       >
-                        <Image source={attImg} style={styles.reviewAttachmentImage} resizeMode="cover" />
+                        <SafeImage source={attImg} style={styles.reviewAttachmentImage} resizeMode="cover" />
                       </TouchableOpacity>
                     </React.Fragment>
                   ))}

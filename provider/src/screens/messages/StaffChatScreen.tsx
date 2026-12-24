@@ -32,6 +32,8 @@ import { SmoothListSkeleton, UploadProgressBar } from '../../components/ui/Motio
 import { previewStore } from '../../utils/previewStore';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
 function ArrowLeft02Icon({ size = 24, color = '#141B34' }: { size?: number; color?: string }) {
@@ -282,7 +284,7 @@ export function StaffChatScreen() {
 
           {/* Profile & Name */}
           <View style={styles.profileAndNameRow}>
-            <Image
+            <SafeImage
               source={isSupportChat ? TREND_SUPPORT_LOGO : PROFILE_AVATAR}
               style={styles.headerAvatar}
             />
@@ -329,7 +331,7 @@ export function StaffChatScreen() {
               onPress={handleSendWavingIllustration}
             >
               <Text style={styles.emptyTapToSayHelloText}>Tap to say “Hello”</Text>
-              <Image
+              <SafeImage
                 source={WAVING_PERSON_ILLUSTRATION}
                 style={styles.emptyIllustration}
                 resizeMode="contain"
@@ -355,7 +357,7 @@ export function StaffChatScreen() {
                       activeOpacity={0.9}
                       onPress={() => handleImageTap(msg.image)}
                     >
-                      <Image
+                      <SafeImage
                         source={msg.image}
                         style={styles.messageImageContent}
                         resizeMode="cover"

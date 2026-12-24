@@ -1,6 +1,8 @@
 import React from 'react';
 import { Image, ImageStyle, StyleProp } from 'react-native';
 
+import { SafeImage } from './SafeImage';
+
 interface OpayIconProps {
   size?: number;
   style?: StyleProp<ImageStyle>;
@@ -13,7 +15,7 @@ interface OpayIconProps {
  */
 export const OpayIcon: React.FC<OpayIconProps> = ({ size = 24, style }) => {
   return (
-    <Image
+    <SafeImage
       source={require('../../assets/images/payment/opay.png')}
       style={[{ width: size, height: size }, style]}
       resizeMode="contain"

@@ -19,6 +19,8 @@ import { BankOption, DEFAULT_BANKS } from '../../constants/payout.constants';
 import { NativeDockSpacer } from '../NativeDockSpacer';
 import { useSingleFlight } from '../../utils/safeNavigation';
 
+import { SafeImage } from '../SafeImage';
+
 export interface BankSelectionSheetProps {
   visible: boolean;
   selectedBankId?: string;
@@ -232,7 +234,7 @@ export const BankSelectionSheet: React.FC<BankSelectionSheetProps> = ({
                     onPress={() => handleBankPress(bank)}
                   >
                     <View style={styles.bankItemLeft}>
-                      <Image
+                      <SafeImage
                         source={bank.logo}
                         style={styles.bankLogo}
                         resizeMode="contain"

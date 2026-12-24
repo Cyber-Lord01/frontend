@@ -18,6 +18,8 @@ import { ConfettiBurst } from './ConfettiBurst';
 import { PartyPoppers } from './PartyPopper';
 import { CELEBRATION_CONFIG } from '../../constants/celebration.config';
 
+import { SafeImage } from '../SafeImage';
+
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const BUNTING_IMAGE = require('../../../../provider/assets/images/dashboard/welcome_bunting.png');
 
@@ -345,7 +347,7 @@ export const WelcomeCard: React.FC<WelcomeCardProps> = ({
 
           {/* ── Bunting Header (Clean Cover, Transparent Background, Soft Gradient Blend) ── */}
           <View style={styles.buntingContainer}>
-            <Image
+            <SafeImage
               source={BUNTING_IMAGE}
               style={styles.buntingImage}
               resizeMode="cover"

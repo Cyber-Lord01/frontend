@@ -21,6 +21,8 @@ import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { previewStore } from '../../utils/previewStore';
 import { shareStore } from '../../utils/shareStore';
 
+import { SafeImage } from '../../components/SafeImage';
+
 function ArrowLeft02Icon({
   size = 24,
   color = '#FFFFFF',
@@ -278,7 +280,7 @@ export function ProviderGalleryPreviewScreen() {
                   borderRadius: 0,
                 }}
               >
-                <Image
+                <SafeImage
                   source={item}
                   style={{
                     width: viewerWidth,
@@ -324,7 +326,7 @@ export function ProviderGalleryPreviewScreen() {
         <View style={[styles.bottomMediaCard, { width: viewerWidth }]}>
           {/* Thumbnail Container (88px x 88px) */}
           <View style={styles.bottomMediaThumbContainer}>
-            <Image
+            <SafeImage
               source={images[activeIndex] || images[0]}
               style={styles.bottomMediaThumb}
               resizeMode="cover"

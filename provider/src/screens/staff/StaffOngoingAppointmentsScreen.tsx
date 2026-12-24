@@ -22,6 +22,8 @@ import { markStaffSubScreenNavigation } from '../../hooks/useStaffDashboardSkele
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { SmoothFadeIn, SmoothListSkeleton } from '../../components/ui/MotionPrimitives';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
 function ArrowLeftIcon({ size = 24, color = 'rgba(0, 8, 20, 0.96)' }: { size?: number; color?: string }) {
@@ -194,7 +196,7 @@ export function StaffOngoingAppointmentsScreen() {
                 {/* Image Box */}
                 <View style={styles.imagePlaceholderBox}>
                   {appointment.service.image ? (
-                    <Image
+                    <SafeImage
                       source={
                         typeof appointment.service.image === 'string'
                           ? { uri: appointment.service.image }

@@ -25,6 +25,8 @@ import {
 } from '../../components/AiFlaggedPhotoDialog';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
@@ -166,7 +168,7 @@ export const PostWorkPreviewScreen: React.FC<PostWorkPreviewScreenProps> = ({
       <View style={styles.imageContainer}>
         {uri ? (
           <View style={styles.imageFrame}>
-            <Image
+            <SafeImage
               source={{ uri }}
               style={styles.previewImage}
               resizeMode="contain"

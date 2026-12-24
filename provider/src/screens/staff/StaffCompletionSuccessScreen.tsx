@@ -20,6 +20,8 @@ import { STAFF_ROUTES } from '../../constants/staffRoutes';
 import { markStaffSubScreenNavigation } from '../../hooks/useStaffDashboardSkeleton';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const CONFETTI_IMAGE = require('../../../assets/images/appointments/booking_success_confetti.png');
 const SUCCESS_BADGE_IMAGE = require('../../../assets/images/appointments/glossy_green_success_badge.png');
 
@@ -134,7 +136,7 @@ export function StaffCompletionSuccessScreen({ buttonText = 'Go back to home' }:
       <StatusBar style="dark" />
 
       {/* ── Top Confetti Layer ── */}
-      <Image
+      <SafeImage
         source={CONFETTI_IMAGE}
         style={styles.confettiImage}
         resizeMode="contain"
@@ -157,7 +159,7 @@ export function StaffCompletionSuccessScreen({ buttonText = 'Go back to home' }:
             },
           ]}
         >
-          <Image
+          <SafeImage
             source={SUCCESS_BADGE_IMAGE}
             style={styles.badgeImage}
             resizeMode="contain"

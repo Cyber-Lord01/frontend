@@ -21,6 +21,8 @@ import { AnimatedHourglassLoader } from '../../components/ui/AnimatedHourglassLo
 import { fontFamilies } from '../../constants/theme';
 import { trendApi, getAuthToken } from '../../api/trendApi';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const ZENITH_LOGO = require('../../../assets/images/payout/zenith_bank_logo.png');
 
 // 1:1 Typography Tokens conforming to Golden Rules
@@ -234,7 +236,7 @@ export const PayoutMethodScreen: React.FC = () => {
               {/* Top row: Bank Logo + Bank Name */}
               <View style={styles.bankNameRow}>
                 {activeMethod.bankLogo ? (
-                  <Image
+                  <SafeImage
                     source={activeMethod.bankLogo}
                     style={styles.bankLogo}
                     resizeMode="contain"

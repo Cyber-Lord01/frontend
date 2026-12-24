@@ -24,6 +24,8 @@ import { LoadingOverlay } from '../../components/LoadingOverlay';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { MOCK_SAMPLE_REVIEWS } from '../../constants/reviews.config';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const FONT_MEDIUM = Platform.select({
   ios: 'SF Pro',
   android: 'DMSans_500Medium',
@@ -379,7 +381,7 @@ export const ReportCommentScreen: React.FC = () => {
                 if (isFilled) {
                   return (
                     <View key={`photo-slot-${slotIndex}`} style={styles.photoSlotContainer}>
-                      <Image
+                      <SafeImage
                         source={{ uri: photoUri }}
                         style={styles.photoSlotImage}
                         resizeMode="cover"

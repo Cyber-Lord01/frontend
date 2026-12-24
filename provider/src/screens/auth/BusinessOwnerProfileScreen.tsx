@@ -23,6 +23,8 @@ import { DommyLoader } from '../../components/DommyLoader';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { useProviderOnboarding } from '../../context/ProviderOnboardingContext';
 
+import { SafeImage } from '../../components/SafeImage';
+
 /**
  * Requirement from prompt:
  * Profile photo required or optional is not specified in Figma.
@@ -288,7 +290,7 @@ export const BusinessOwnerProfileScreen: React.FC<BusinessOwnerProfileScreenProp
                 {/* Dashed circular frame (124px x 124px) */}
                 <View style={styles.avatarDashedCircle}>
                   {photoUri ? (
-                    <Image source={{ uri: photoUri }} style={styles.avatarImage} />
+                    <SafeImage source={{ uri: photoUri }} style={styles.avatarImage} />
                   ) : (
                     <UserPlaceholderIcon size={72} color="#C0C0CC" />
                   )}

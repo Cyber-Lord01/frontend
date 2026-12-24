@@ -19,6 +19,8 @@ import Svg, { Path } from 'react-native-svg';
 import { useStaffNotifications } from '../../../context/StaffNotificationsContext';
 import { NativeDockSpacer } from '../../../components/NativeDockSpacer';
 
+import { SafeImage } from '../../../components/SafeImage';
+
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
@@ -121,7 +123,7 @@ export const StaffImageViewerScreen: React.FC<StaffImageViewerScreenProps> = ({
             })}
             renderItem={({ item: imgSource }) => (
               <View style={styles.imageSlide}>
-                <Image
+                <SafeImage
                   source={typeof imgSource === 'string' ? { uri: imgSource } : imgSource}
                   style={styles.fullImage}
                   resizeMode="cover"

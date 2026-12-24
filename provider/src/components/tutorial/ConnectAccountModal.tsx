@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import { colors, fontFamilies } from '../../constants/theme';
 
+import { SafeImage } from '../SafeImage';
+
 const BARBER_ILLUSTRATION = require('../../../assets/images/dashboard/payout_wallet_barber_illustration.png');
 
 interface ConnectAccountModalProps {
@@ -71,7 +73,7 @@ export const ConnectAccountModal: React.FC<ConnectAccountModalProps> = ({
       >
         {/* ── Illustration (Barber in blue apron waving with balloons & confetti: 198px x 147px) ── */}
         <View style={styles.illustrationWrapper}>
-          <Image
+          <SafeImage
             source={BARBER_ILLUSTRATION}
             style={styles.illustrationImage}
             resizeMode="contain"

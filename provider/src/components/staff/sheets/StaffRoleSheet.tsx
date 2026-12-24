@@ -20,6 +20,8 @@ import { getCategoryIcon } from '../../../constants/serviceCategories';
 import { triggerLightHaptic } from '../../../utils/haptics';
 import { useSingleFlight } from '../../../utils/safeNavigation';
 
+import { SafeImage } from '../../SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
@@ -126,7 +128,7 @@ function CategoryGroupIcon({
     );
   }
   return (
-    <Image
+    <SafeImage
       source={iconSource}
       style={{ width: size, height: size, borderRadius: 4 }}
       resizeMode="contain"

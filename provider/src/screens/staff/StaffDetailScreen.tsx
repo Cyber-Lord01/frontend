@@ -70,6 +70,8 @@ const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
 import { SlidingSegmentedControl } from '../../components/ui/MotionPrimitives';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const DEFAULT_STAFF_HEADSHOT: any = null;
 
 export const StaffDetailScreen: React.FC = () => {
@@ -407,7 +409,7 @@ export const StaffDetailScreen: React.FC = () => {
               <View style={styles.avatarSection}>
                 <View style={styles.avatarCircle}>
                   {staffAvatar ? (
-                    <Image
+                    <SafeImage
                       source={typeof staffAvatar === 'string' ? { uri: staffAvatar } : staffAvatar}
                       style={styles.avatarImage}
                       resizeMode="cover"
@@ -509,7 +511,7 @@ export const StaffDetailScreen: React.FC = () => {
               <View style={styles.bannerRightGraphic}>
                 <View style={styles.bannerAvatarCircle}>
                   {staffAvatar ? (
-                    <Image
+                    <SafeImage
                       source={typeof staffAvatar === 'string' ? { uri: staffAvatar } : staffAvatar}
                       style={styles.bannerAvatarImage}
                       resizeMode="cover"

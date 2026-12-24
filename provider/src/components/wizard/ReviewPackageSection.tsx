@@ -12,6 +12,8 @@ import { formatNaira } from '../../utils/servicePricing';
 import { triggerLightHaptic } from '../../utils/haptics';
 import { DarkCheckCircleIcon } from './ReviewIcons';
 
+import { SafeImage } from '../SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 
@@ -108,7 +110,7 @@ export const ReviewPackageSection: React.FC<ReviewPackageSectionProps> = ({
                         pkg.images.length === 1 && styles.packageImageCellSingle,
                       ]}
                     >
-                      <Image
+                      <SafeImage
                         source={typeof uri === 'number' ? uri : { uri }}
                         style={styles.packageImage}
                         resizeMode="cover"

@@ -37,6 +37,8 @@ import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { AnimatedHourglassLoader } from '../../components/ui/AnimatedHourglassLoader';
 import { trendApi, getAuthToken } from '../../api/trendApi';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const RED_CROSS_BADGE = require('../../../assets/images/appointments/red_cross_failed_badge.png');
 
 // SVG Icons
@@ -556,7 +558,7 @@ export const PayoutsFormScreen: React.FC = () => {
 
               {selfieUri ? (
                 <View style={styles.selfieImageContainer}>
-                  <Image
+                  <SafeImage
                     source={{ uri: selfieUri }}
                     style={styles.selfieImage}
                     resizeMode="cover"
@@ -641,7 +643,7 @@ export const PayoutsFormScreen: React.FC = () => {
             >
               {selectedBank ? (
                 <View style={styles.bankFieldContent}>
-                  <Image
+                  <SafeImage
                     source={selectedBank.logo}
                     style={styles.bankFieldLogo}
                     resizeMode="contain"
@@ -779,7 +781,7 @@ export const PayoutsFormScreen: React.FC = () => {
         <View style={styles.modalBackdrop}>
           <View style={styles.failedPopupCard}>
               <View style={styles.failedIconWrap}>
-                <Image
+                <SafeImage
                   source={RED_CROSS_BADGE}
                   style={styles.failedBadgeImage}
                   resizeMode="contain"

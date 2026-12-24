@@ -14,6 +14,8 @@ import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { StaffMember, PortfolioPhoto } from '../../context/StaffContext';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
@@ -221,7 +223,7 @@ export const StaffPortfolioPanel: React.FC<StaffPortfolioPanelProps> = ({
               }
             >
               {/* Photo Image */}
-              <Image
+              <SafeImage
                 source={typeof photo.uri === 'string' ? { uri: photo.uri } : photo.uri}
                 style={styles.photoImage}
                 resizeMode="cover"

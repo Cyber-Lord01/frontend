@@ -19,6 +19,8 @@ import { useStaffProfile } from '../../context/StaffProfileContext';
 import { clearAuthToken } from '../../api/trendApi';
 import { triggerLightHaptic } from '../../utils/haptics';
 
+import { SafeImage } from '../../components/SafeImage';
+
 /**
  * 1:1 Figma Staff Log Out Screen (390x844)
  * Matches Screen 4 in docs/design/staff-profile.txt:
@@ -70,7 +72,7 @@ export function StaffLogoutScreen() {
       <View style={styles.container}>
         {/* Illustration (213x153) */}
         <View style={styles.illustrationWrapper}>
-          <Image
+          <SafeImage
             source={require('../../../assets/images/profile/Two_people_standing_and_waving_20261002023157.jpg')}
             style={styles.illustrationImage}
             resizeMode="contain"

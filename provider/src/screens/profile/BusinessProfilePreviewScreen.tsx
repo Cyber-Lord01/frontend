@@ -30,6 +30,8 @@ import {
 } from '../../hooks/usePreviewProfileData';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── Master Typography Standards ──
 const FONT_MEDIUM = Platform.select({
   ios: 'SF Pro',
@@ -430,7 +432,7 @@ export function BusinessProfilePreviewScreen() {
                   key={`photo-${index}`}
                   style={[styles.imageTileContainer, { width: tileWidth, height: tileWidth }]}
                 >
-                  <Image
+                  <SafeImage
                     source={typeof photoUri === 'string' ? { uri: photoUri } : photoUri}
                     style={styles.imageTile}
                     resizeMode="cover"
@@ -660,7 +662,7 @@ export function BusinessProfilePreviewScreen() {
             filteredServices.map((service) => (
               <View key={service.id} style={styles.serviceRowCard}>
                 <View style={styles.serviceImageContainer}>
-                  <Image
+                  <SafeImage
                     source={
                       typeof service.imageUri === 'string'
                         ? { uri: service.imageUri }

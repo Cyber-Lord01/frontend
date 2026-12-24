@@ -22,6 +22,8 @@ import { OngoingServiceIndicator } from '../../components/OngoingServiceIndicato
 import { ongoingAppointmentStore, formatElapsedFromTimestamp } from '../../store/appointmentStore';
 import { trendApi } from '../../api/trendApi';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── Master Typography Constants ──────────────────────────────────────────────
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
@@ -305,7 +307,7 @@ function CheckmarkBadgeBlueIcon({ size = 20 }: { size?: number }) {
 
 function OpayIcon({ size = 24 }: { size?: number }) {
   return (
-    <Image
+    <SafeImage
       source={require('../../../assets/images/payment/opay.png')}
       style={{ width: size, height: size }}
       resizeMode="contain"
@@ -651,7 +653,7 @@ export function ProviderOngoingAppointmentDetailScreen() {
             {/* Image frame (64x64px, radius 56px, border 1px solid #FFFFFF) */}
             <View style={styles.avatarContainer}>
               <View style={styles.avatarFrame}>
-                <Image
+                <SafeImage
                   source={DEFAULT_ONGOING_DETAIL.client.avatar}
                   style={styles.avatarImage}
                   resizeMode="cover"
@@ -744,7 +746,7 @@ export function ProviderOngoingAppointmentDetailScreen() {
             {/* Top item: Men Brade */}
             <View style={styles.cardItemRow}>
               <View style={styles.serviceImageFrame}>
-                <Image
+                <SafeImage
                   source={appointment?.image || DEFAULT_ONGOING_DETAIL.service.image}
                   style={styles.cardItemThumb16}
                   resizeMode="cover"
@@ -771,7 +773,7 @@ export function ProviderOngoingAppointmentDetailScreen() {
 
             {/* Specialist item */}
             <View style={styles.cardItemRow}>
-              <Image
+              <SafeImage
                 source={{ uri: DEFAULT_ONGOING_DETAIL.service.specialist.avatar }}
                 style={styles.cardItemThumb24}
                 resizeMode="cover"
@@ -845,7 +847,7 @@ export function ProviderOngoingAppointmentDetailScreen() {
               {liveAddons.map((addon: any, idx: number) => (
                 <View key={String(addon.id || idx)} style={styles.cardItemRow}>
                   {addon.image ? (
-                    <Image
+                    <SafeImage
                       source={{ uri: addon.image }}
                       style={styles.cardItemThumb24}
                       resizeMode="cover"

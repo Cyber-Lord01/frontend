@@ -235,9 +235,13 @@ export const BankTransferScreen = ({ navigation }: { navigation?: any }) => {
     };
   }, []);
 
-  // Full Verification Flow: persist booking + payment first, then show success & navigate
+  // Server-backed flow: persist booking + pending transfer submission; never fabricate success
   const handleMakePayment = async () => {
     if (transactionState === 'verifying' || transactionState === 'success') return;
+    if (!accountNumber || accountNumber === '0000000000' || accountNumber === '1234567890') {
+      setTransactionState('error');
+      return;
+    }
 
     setTransactionState('verifying');
 
@@ -252,34 +256,36 @@ export const BankTransferScreen = ({ navigation }: { navigation?: any }) => {
     try {
       const newAppt = await confirmBooking(transferDetails);
       const token = await getAuthToken();
-      if (token && newAppt?.id) {
-        await trendApi.payments
-          .submit({
-            booking_id: newAppt.id,
-            amount: finalTotal || newAppt.totalPrice || 0,
-            method: 'transfer',
-            reference: newAppt.ticketNumber,
-          })
-          .catch(() => null);
+      if (!token || !newAppt?.id) {
+        if (isMountedRef.current) setTransactionState('error');
+        return;
       }
 
+      const submitRes = await trendApi.payments.submit({
+        booking_id: newAppt.id,
+        amount: finalTotal || newAppt.totalPrice || 0,
+        method: 'transfer',
+        reference: newAppt.ticketNumber,
+      });
+
       if (!isMountedRef.current) return;
-      const t1 = setTimeout(() => {
+      if (!submitRes || !submitRes.ok) {
+        setTransactionState('error');
+        return;
+      }
+
+      setTransactionState('success');
+      const t2 = setTimeout(() => {
         if (!isMountedRef.current) return;
-        setTransactionState('success');
-        const t2 = setTimeout(() => {
-          if (!isMountedRef.current) return;
-          safeRouter.push({
-            pathname: '/booking-success',
-            params: { appointmentId: newAppt?.id },
-          });
-        }, 1200);
-        verifyTimersRef.current.push(t2);
-      }, 900);
-      verifyTimersRef.current.push(t1);
+        safeRouter.push({
+          pathname: '/booking-success',
+          params: { appointmentId: newAppt.id, paymentStatus: 'pending_verification' },
+        });
+      }, 1000);
+      verifyTimersRef.current.push(t2);
     } catch {
       if (isMountedRef.current) {
-        setTransactionState('idle');
+        setTransactionState('error');
       }
     }
   };
@@ -330,21 +336,23 @@ export const BankTransferScreen = ({ navigation }: { navigation?: any }) => {
             <OrangeAlertCircleIcon />
             <View style={styles.bannerTextCol}>
               <Text style={styles.bannerTitle}>
-                Error Kindly Check Network or Bank Service
+                Unable to Record Transfer Submission
               </Text>
-              <Text style={styles.bannerSubtitle}>Transaction Denied</Text>
+              <Text style={styles.bannerSubtitle}>Please check your network or try again</Text>
             </View>
           </View>
           </ShakeOnError>
         )}
 
-        {/* ── State 3: Transaction Successful Banner (Figma Screen 4) ── */}
+        {/* ── State 3: Transfer Submitted (Pending Verification) Banner ── */}
         {transactionState === 'success' && (
           <View style={styles.successBanner}>
             <GreenCheckmarkBadge />
             <View style={styles.bannerTextCol}>
-              <Text style={styles.bannerTitle}>Transaction Successful</Text>
-              <Text style={styles.bannerSubtitle}>Booking Successful</Text>
+              <Text style={styles.bannerTitle}>Transfer Submitted — Pending Verification</Text>
+              <Text style={styles.bannerSubtitle}>
+                Your booking is saved. Payment will be confirmed once verified.
+              </Text>
             </View>
           </View>
         )}

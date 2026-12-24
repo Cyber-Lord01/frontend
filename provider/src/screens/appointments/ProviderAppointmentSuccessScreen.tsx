@@ -15,6 +15,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 
+import { SafeImage } from '../../components/SafeImage';
+
 const CONFETTI_IMAGE = require('../../../assets/images/appointments/booking_success_confetti.png');
 const CHARACTERS_IMAGE = require('../../../assets/images/appointments/booking_success_characters.png');
 
@@ -161,7 +163,7 @@ export const ProviderAppointmentSuccessScreen: React.FC = () => {
           },
         ]}
       >
-        <Image
+        <SafeImage
           source={CONFETTI_IMAGE}
           style={styles.confettiImage}
           resizeMode="contain"
@@ -183,7 +185,7 @@ export const ProviderAppointmentSuccessScreen: React.FC = () => {
           },
         ]}
       >
-        <Image
+        <SafeImage
           source={CHARACTERS_IMAGE}
           style={styles.charactersImage}
           resizeMode="contain"

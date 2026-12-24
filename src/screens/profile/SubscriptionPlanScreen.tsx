@@ -38,8 +38,18 @@ export const SubscriptionPlanScreen: React.FC = () => {
   };
 
   const handleSubscribe = () => {
-    // Navigates to payment / success
-    safeRouter.push('/payment' as any);
+    const planLabel = selectedPlan === 'annually' ? 'Annual' : 'Monthly';
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+      window.alert(
+        `TREND Plus (${planLabel}) subscriptions are coming soon once live online payment processing (Paystack/Flutterwave) is activated. Your account remains free to use.`
+      );
+      return;
+    }
+    const { Alert } = require('react-native');
+    Alert.alert(
+      'Subscriptions Coming Soon',
+      `TREND Plus (${planLabel}) subscriptions will open once live online payment processing (Paystack/Flutterwave) is activated. Your account remains free to use.`
+    );
   };
 
   const getButtonText = () => {

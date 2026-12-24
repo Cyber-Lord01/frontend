@@ -28,6 +28,8 @@ import { previewStore } from '../../utils/previewStore';
 import { triggerLightHaptic } from '../../utils/haptics';
 import { UploadProgressBar } from '../../components/ui/MotionPrimitives';
 
+import { SafeImage } from '../../components/SafeImage';
+
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
 
 function ArrowLeft02Icon({ size = 24, color = '#141B34' }: { size?: number; color?: string }) {
@@ -358,7 +360,7 @@ export function ProviderInChatScreen() {
           <View style={styles.profileRow}>
             {/* Ellipse 194 (40x40px avatar) */}
             {safeAvatarSource ? (
-              <Image
+              <SafeImage
                 source={safeAvatarSource}
                 style={styles.avatarImage}
                 resizeMode="cover"
@@ -403,7 +405,7 @@ export function ProviderInChatScreen() {
             /* ── 1:1 Figma Empty Message In-Chat State ── */
             <View style={styles.emptyStateContainer}>
               <View style={styles.illustrationFrame}>
-                <Image
+                <SafeImage
                   source={require('../../../assets/images/messages/empty_chat_bubbles.png')}
                   style={styles.illustrationImage}
                   resizeMode="contain"
@@ -450,7 +452,7 @@ export function ProviderInChatScreen() {
                         onPress={() => handleOpenPreview(imageSrc, 'Photo Reference')}
                         style={styles.photoMessageWrapper}
                       >
-                        <Image
+                        <SafeImage
                           source={imageSrc}
                           style={styles.photoMessage}
                           resizeMode="cover"
@@ -497,7 +499,7 @@ export function ProviderInChatScreen() {
                         activeOpacity={0.9}
                         onPress={() => handleOpenPreview(card.image, card.title)}
                       >
-                        <Image
+                        <SafeImage
                           source={card.image}
                           style={styles.serviceCardImage}
                           resizeMode="cover"

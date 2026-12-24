@@ -33,7 +33,7 @@ export const TermsPolicyScreen: React.FC = () => {
   const handleShare = async () => {
     try {
       await Share.share({
-        message: 'TREND Terms of Service: https://trend-app.com/terms',
+        message: 'TREND Terms of Service & Privacy Policy: https://trend.org.ng/terms-policy',
       });
     } catch (error) {
       // Ignored
@@ -586,7 +586,33 @@ export const TermsPolicyScreen: React.FC = () => {
         <View style={styles.sectionBlock}>
           <Text style={styles.sectionHeading}>10. Contact Us</Text>
           <Text style={styles.bodyText}>
-            For privacy-related questions or requests, please contact us through the in-app support channel.
+            For privacy-related questions or requests, please contact us through the in-app support channel or our Data Protection Officer listed below.
+          </Text>
+        </View>
+
+        {/* NDPA 2023 Compliance Section (Draft — Pending Legal Review) */}
+        <View style={styles.sectionBlock}>
+          <Text style={styles.sectionHeading}>11. Nigeria Data Protection Act (NDPA) 2023 Notice</Text>
+          <Text style={styles.bodyText}>
+            [DRAFT — REQUIRES REVIEW BY A QUALIFIED NIGERIAN DATA-PROTECTION / LEGAL PROFESSIONAL BEFORE PUBLIC LAUNCH]
+          </Text>
+          <Text style={styles.bodyText}>
+            Data Controller: [LEGAL ENTITY NAME & CAC RC NUMBER — TO BE SUPPLIED BY TREND MANAGEMENT], Registered Office: [REGISTERED BUSINESS ADDRESS IN NIGERIA — TO BE SUPPLIED BY TREND MANAGEMENT].
+          </Text>
+          <Text style={styles.bodyText}>
+            Data Protection Officer (DPO): [DPO NAME & PRIVACY EMAIL (e.g. privacy@trend.org.ng) — TO BE SUPPLIED BY TREND MANAGEMENT]. Effective Date: [EFFECTIVE DATE — TO BE SUPPLIED BY TREND MANAGEMENT].
+          </Text>
+          <Text style={styles.bodyText}>
+            Lawful Basis (NDPA 2023 s.25): We process personal data based on contract performance (bookings & salon management), user consent (optional marketing/push notifications), legal obligations, and legitimate interests (fraud prevention & platform security).
+          </Text>
+          <Text style={styles.bodyText}>
+            Data Retention: Account and booking data are retained while your account is active and for [RETENTION PERIOD — TO BE CONFIRMED BY LEGAL COUNSEL] after account deletion where required by Nigerian tax, financial, or dispute-resolution laws. You may request permanent account deletion anytime from Profile → Delete Account.
+          </Text>
+          <Text style={styles.bodyText}>
+            Third-Party Processors & Cross-Border Transfers: To operate TREND (https://trend.org.ng), limited data may be processed by infrastructure providers including Cloudflare (hosting, API, database), Cloudinary (media storage), Google/Firebase (optional Google Sign-In), Termii (SMS OTPs), Brevo (transactional email), and OpenFreeMap/OSRM (maps & routing), subject to appropriate contractual safeguards.
+          </Text>
+          <Text style={styles.bodyText}>
+            Your Rights Under NDPA 2023: You have the right to access, rectify, erase, restrict, object to processing, request data portability, withdraw consent, and lodge a complaint with the Nigeria Data Protection Commission (NDPC).
           </Text>
         </View>
       </ScrollView>

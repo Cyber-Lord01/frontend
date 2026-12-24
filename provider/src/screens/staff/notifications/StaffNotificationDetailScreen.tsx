@@ -21,6 +21,8 @@ import { SuccessToast } from '../../../components/reviews/SuccessToast';
 import { NativeDockSpacer } from '../../../components/NativeDockSpacer';
 import { STAFF_ROUTES } from '../../../constants/staffRoutes';
 
+import { SafeImage } from '../../../components/SafeImage';
+
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
 const FONT_BUTTON = Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium';
@@ -258,7 +260,7 @@ export const StaffNotificationDetailScreen: React.FC<StaffNotificationDetailScre
         {/* ── Sender Row ── */}
         <View style={isMedia ? styles.senderRowMedia : styles.senderRowText}>
           {item.senderAvatar ? (
-            <Image
+            <SafeImage
               source={typeof item.senderAvatar === 'string' ? { uri: item.senderAvatar } : item.senderAvatar}
               style={isMedia ? styles.senderAvatar40 : styles.senderAvatar56}
               resizeMode="cover"
@@ -322,7 +324,7 @@ export const StaffNotificationDetailScreen: React.FC<StaffNotificationDetailScre
                       selectedImageIndex === idx && styles.thumbnailFrameActive,
                     ]}
                   >
-                    <Image
+                    <SafeImage
                       source={typeof imgSource === 'string' ? { uri: imgSource } : imgSource}
                       style={styles.thumbnailImg}
                       resizeMode="cover"
@@ -339,7 +341,7 @@ export const StaffNotificationDetailScreen: React.FC<StaffNotificationDetailScre
                 onPress={() => handleOpenViewer(selectedImageIndex)}
                 style={styles.largeImageCard}
               >
-                <Image
+                <SafeImage
                   source={typeof currentImage === 'string' ? { uri: currentImage } : currentImage}
                   style={styles.largeImage}
                   resizeMode="cover"
