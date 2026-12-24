@@ -37,6 +37,8 @@ export interface ReviewServiceCardProps {
   discount?: number | null;
   staffMembers: StaffMember[];
   providerIsOwner?: boolean;
+  ownerName?: string;
+  ownerPhoto?: string | null;
   /** When true: no Edit pill, no staff ✕ button, no "Add staff" button, no discount ribbon */
   readOnly?: boolean;
   /** Explicit override for discount ribbon; defaults to !readOnly */
@@ -65,6 +67,8 @@ export const ReviewServiceCard: React.FC<ReviewServiceCardProps> = ({
   discount,
   staffMembers = [],
   providerIsOwner = false,
+  ownerName: propOwnerName,
+  ownerPhoto: propOwnerPhoto,
   readOnly = false,
   showDiscountRibbon,
   onEditService,
@@ -74,7 +78,10 @@ export const ReviewServiceCard: React.FC<ReviewServiceCardProps> = ({
 }) => {
   const pricing = getServicePricing(price, discount ?? null);
   const compactDuration = formatDurationCompact(duration);
-  const { ownerName, ownerPhoto, ownerRole } = useProviderProfile();
+  const profile = useProviderProfile();
+  const ownerName = propOwnerName || profile.ownerName;
+  const ownerPhoto = propOwnerPhoto || profile.ownerPhoto;
+  const ownerRole = profile.ownerRole;
 
   // Discount ribbon is shown only in Review (not in Details screen D1) unless explicitly enabled
   const renderRibbon = showDiscountRibbon !== undefined ? showDiscountRibbon : !readOnly;
