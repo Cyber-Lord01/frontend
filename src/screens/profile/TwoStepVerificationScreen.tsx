@@ -130,12 +130,21 @@ export const TwoStepVerificationScreen: React.FC = () => {
   };
 
   const handleToggleChange = (newValue: boolean) => {
-    setIsGmailEnabled(newValue);
-    setTwoStepEnabled(newValue);
     if (newValue) {
-      // Transition to email input step
-      setStep('input');
+      const msg =
+        'Server-enforced Two-Step Verification (2FA) is currently being finalized on the backend and cannot be activated yet.';
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+        window.alert(msg);
+      } else {
+        const { Alert } = require('react-native');
+        Alert.alert('Two-Step Verification Coming Soon', msg);
+      }
+      setIsGmailEnabled(false);
+      setTwoStepEnabled(false);
+      return;
     }
+    setIsGmailEnabled(false);
+    setTwoStepEnabled(false);
   };
 
   const handleEmailChange = (text: string) => {
@@ -153,7 +162,7 @@ export const TwoStepVerificationScreen: React.FC = () => {
     const trimmed = email.trim();
 
     if (!trimmed || !emailRegex.test(trimmed)) {
-      setEmailError('Email is incorrect or dose not exist');
+      setEmailError('Email is incorrect or does not exist');
       return;
     }
 

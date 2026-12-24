@@ -219,30 +219,39 @@ export const PayTrendScreen: React.FC = () => {
       ? params.amount.startsWith('₦')
         ? params.amount
         : `₦${params.amount}`
-      : '₦14,200'
+      : '₦0'
   );
-  const [accountName, setAccountName] = useState('TREND SECURE');
-  const [accountNumber, setAccountNumber] = useState('1234567890');
-  const [bankName, setBankName] = useState('Zenith Bank');
+  const [accountName, setAccountName] = useState('');
+  const [accountNumber, setAccountNumber] = useState('');
+  const [bankName, setBankName] = useState('');
+  const [bankDetailsError, setBankDetailsError] = useState(false);
 
   useEffect(() => {
     let active = true;
     trendApi.payments
       .getBankDetails()
       .then((res) => {
-        if (!active || !res.ok || !res.data) return;
+        if (!active) return;
+        if (!res.ok || !res.data) {
+          setBankDetailsError(true);
+          return;
+        }
         const { account_number, account_name, bank_name } = res.data;
-        if (account_number && account_number !== '0000000000') {
+        const validAcct = account_number && account_number !== '0000000000' && account_number !== '1234567890';
+        const validName = account_name && account_name !== 'Trend Ltd';
+        const validBank = bank_name && bank_name !== 'Your Bank';
+        if (validAcct && validName && validBank) {
           setAccountNumber(account_number);
-        }
-        if (account_name && account_name !== 'Trend Ltd') {
           setAccountName(account_name);
-        }
-        if (bank_name && bank_name !== 'Your Bank') {
           setBankName(bank_name);
+          setBankDetailsError(false);
+        } else {
+          setBankDetailsError(true);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setBankDetailsError(true);
+      });
 
     if (!params.amount) {
       getAuthToken('business')
@@ -252,7 +261,7 @@ export const PayTrendScreen: React.FC = () => {
           const owed = Number(
             res.data.outstanding ?? res.data.owed ?? res.data.balance ?? res.data.amount_owed ?? 0
           );
-          if (Number.isFinite(owed) && owed > 0) {
+          if (Number.isFinite(owed) && owed >= 0) {
             setDisplayAmount(`₦${owed.toLocaleString()}`);
           }
         })
@@ -274,6 +283,7 @@ export const PayTrendScreen: React.FC = () => {
   };
 
   const handleCopyAccountNumber = () => {
+    if (!accountNumber) return;
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(accountNumber).catch(() => {});
     }
@@ -282,7 +292,12 @@ export const PayTrendScreen: React.FC = () => {
   };
 
   const handleConfirmTransfer = async () => {
-    if (txState === 'verifying' || txState === 'success') return;
+    if (txState === 'verifying' || txState === 'success' || bankDetailsError || !accountNumber) return;
+    const numericAmount = Number(displayAmount.replace(/[^0-9.]/g, '')) || 0;
+    if (numericAmount <= 0) {
+      setTxState('failed');
+      return;
+    }
     setTxState('verifying');
 
     try {
@@ -291,7 +306,6 @@ export const PayTrendScreen: React.FC = () => {
         setTxState('failed');
         return;
       }
-      const numericAmount = Number(displayAmount.replace(/[^0-9.]/g, '')) || 0;
       const res = await trendApi.payments.reportBusinessPayment({
         amount: numericAmount,
         reference: `TRF-${Date.now()}`,
@@ -317,7 +331,7 @@ export const PayTrendScreen: React.FC = () => {
   const vScale = windowHeight < 800 ? Math.max(0.75, windowHeight / 844) : 1;
   const contentWidth = Math.min(358, windowWidth - 32);
 
-  // ── Screen 3: Payment Successful Full Celebration View ──
+  // ── Screen 3: Remittance Submitted (Pending Admin Verification) View ──
   if (txState === 'success') {
     return (
       <SafeAreaView edges={['top']} style={styles.safeArea}>
@@ -339,7 +353,6 @@ export const PayTrendScreen: React.FC = () => {
             />
           </View>
 
-          {/* congratulation text (top: 405px => 112px below 150px badge, width: 358px, gap: 16px) */}
           <View
             style={[
               styles.successTextBlock,
@@ -349,9 +362,9 @@ export const PayTrendScreen: React.FC = () => {
               },
             ]}
           >
-            <Text style={styles.successTitle}>Payment successful</Text>
+            <Text style={styles.successTitle}>Remittance submitted</Text>
             <Text style={styles.successSubtitle}>
-              Your transaction to trend was successful, you may continue using trend.
+              Your transfer report has been submitted and is pending verification by TREND.
             </Text>
           </View>
 
