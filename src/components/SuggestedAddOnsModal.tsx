@@ -193,7 +193,12 @@ export function SuggestedAddOnsModal({
           price: Number(a.price || 0),
           duration: durLabel,
           rating: 0,
-          image: a.image || serviceFallbackImage || null,
+          image:
+            typeof a.image === 'string' && a.image.trim()
+              ? { uri: a.image.trim() }
+              : a.image && typeof a.image === 'object'
+                ? a.image
+                : null,
         } as AddOnCatalogItem;
       });
     }
