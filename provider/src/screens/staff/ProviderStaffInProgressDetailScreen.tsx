@@ -271,24 +271,37 @@ export function ProviderStaffInProgressDetailScreen() {
     [ongoingAppointments, currentStaff.id, staffName]
   );
 
-  const [elapsedLabel, setElapsedLabel] = useState<string>(() =>
-    activeStaffAppointment?.startedAt
-      ? formatElapsedFromTimestamp(activeStaffAppointment.startedAt)
-      : activeStaffAppointment?.elapsedTime || '0:00:00'
-  );
+  const computeRemainingLabel = () => {
+    if (!activeStaffAppointment?.startedAt) {
+      return activeStaffAppointment?.elapsedTime || '0:00:00';
+    }
+    const durMatch = String(activeStaffAppointment.duration || '').match(/(\d+)/);
+    const durationMins = durMatch ? Math.max(1, parseInt(durMatch[1], 10)) : 60;
+    const rawStart = activeStaffAppointment.startedAt;
+    const parsedStart =
+      typeof rawStart === 'number'
+        ? rawStart
+        : Date.parse(String(rawStart).includes('T') ? String(rawStart) : `${rawStart}Z`);
+    if (!Number.isFinite(parsedStart)) return '0:00:00';
+    const elapsedSecs = Math.max(0, Math.floor((Date.now() - parsedStart) / 1000));
+    const remainingSecs = Math.max(0, durationMins * 60 - elapsedSecs);
+    const h = Math.floor(remainingSecs / 3600);
+    const m = Math.floor((remainingSecs % 3600) / 60);
+    const s = remainingSecs % 60;
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return `${h}:${pad(m)}:${pad(s)}`;
+  };
+
+  const [elapsedLabel, setElapsedLabel] = useState<string>(() => computeRemainingLabel());
 
   useEffect(() => {
-    const updateElapsed = () => {
-      if (activeStaffAppointment?.startedAt) {
-        setElapsedLabel(formatElapsedFromTimestamp(activeStaffAppointment.startedAt));
-      } else {
-        setElapsedLabel(activeStaffAppointment?.elapsedTime || '0:00:00');
-      }
+    const updateRemaining = () => {
+      setElapsedLabel(computeRemainingLabel());
     };
-    updateElapsed();
-    const interval = setInterval(updateElapsed, 1000);
+    updateRemaining();
+    const interval = setInterval(updateRemaining, 1000);
     return () => clearInterval(interval);
-  }, [activeStaffAppointment?.startedAt, activeStaffAppointment?.elapsedTime]);
+  }, [activeStaffAppointment?.startedAt, activeStaffAppointment?.duration, activeStaffAppointment?.elapsedTime]);
 
   const handleMessageStaff = () => {
     triggerLightHaptic();

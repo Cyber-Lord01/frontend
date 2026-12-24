@@ -795,7 +795,15 @@ export function ProviderOngoingAppointmentDetailScreen() {
             <View style={styles.cardItemRow}>
               <View style={styles.serviceImageFrame}>
                 <SafeImage
-                  source={appointment?.image || DEFAULT_ONGOING_DETAIL.service.image}
+                  source={
+                    (typeof liveBooking?.service_image === 'string' && liveBooking.service_image.trim()
+                      ? { uri: liveBooking.service_image.trim() }
+                      : Array.isArray(liveBooking?.service_images) && liveBooking.service_images[0]
+                        ? { uri: liveBooking.service_images[0] }
+                        : null) ||
+                    appointment?.image ||
+                    DEFAULT_ONGOING_DETAIL.service.image
+                  }
                   style={styles.cardItemThumb16}
                   resizeMode="cover"
                 />
