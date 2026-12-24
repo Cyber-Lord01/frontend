@@ -410,8 +410,9 @@ export const BusinessServicesWizardScreen: React.FC = () => {
   const handleFocusField = useCallback((key: string, innerOffset?: number) => {
     activeFocusedFieldRef.current = key;
     activeFieldOffsetRef.current = innerOffset;
-    // The very moment the user clicks on an input field, scroll immediately to place
-    // the cursor and input in plain sight in front of the user
+    // On mobile Web, the browser natively scrolls focused inputs above the virtual keyboard.
+    // Running manual scrollTo timers on Web fights the browser and pushes inputs (e.g. About the service) off-screen.
+    if (Platform.OS === 'web') return;
     scrollToActiveField(key, innerOffset);
     setTimeout(() => scrollToActiveField(key, innerOffset), 60);
     setTimeout(() => scrollToActiveField(key, innerOffset), 180);
@@ -1069,15 +1070,6 @@ export const BusinessServicesWizardScreen: React.FC = () => {
                 setDraftField('inPersonPriceRaw', cleaned);
                 setDraftField('inPersonPrice', num);
               }
-              // Sync primary draft.price smoothly when primary price is unset or when Both is selected
-              if (isBoth || !draft.price) {
-                const primaryVal =
-                  field === 'in_person'
-                    ? (num ?? draft.homeServicePrice ?? null)
-                    : (draft.inPersonPrice ?? num ?? null);
-                setDraftField('price', primaryVal);
-                setDraftField('priceRaw', primaryVal ? String(primaryVal) : '');
-              }
             };
 
             const formatRawCurrency = (raw?: string) => {
@@ -1156,51 +1148,49 @@ export const BusinessServicesWizardScreen: React.FC = () => {
                   </View>
                 )}
 
-                {!isBoth && (
-                  <View
-                    style={styles.fieldSection}
-                    onLayout={!isHomeOnly && !isInPersonOnly ? setFieldLayout('priceDuration') : undefined}
-                  >
-                    <Text style={styles.sectionHeaderLabel}>Service price</Text>
+                <View
+                  style={styles.fieldSection}
+                  onLayout={!isHomeOnly && !isInPersonOnly && !isBoth ? setFieldLayout('priceDuration') : undefined}
+                >
+                  <Text style={styles.sectionHeaderLabel}>Service price</Text>
 
-                    <View style={styles.inputSupportWrap}>
-                      <View
-                        style={[
-                          styles.priceInputField,
-                          showPriceError && styles.errorBorder,
-                        ]}
-                      >
-                        <View style={styles.currencyPrefixContainer}>
-                          <Text style={styles.currencyPrefixText}>NGN</Text>
-                        </View>
-                        <View style={styles.priceDivider} />
-                        <Text style={styles.nairaSymbol}>₦</Text>
-                        <TextInput
-                          style={styles.priceTextInput}
-                          placeholder="0.00"
-                          placeholderTextColor="rgba(192, 192, 204, 0.96)"
-                          value={displayPrice}
-                          onChangeText={handlePriceChange}
-                          onBlur={handlePriceBlur}
-                          onFocus={() => {
-                            handlePriceFocus();
-                            handleFocusField('priceDuration');
-                          }}
-                          keyboardType="numeric"
-                          multiline={false}
-                          numberOfLines={1}
-                          scrollEnabled={true}
-                        />
+                  <View style={styles.inputSupportWrap}>
+                    <View
+                      style={[
+                        styles.priceInputField,
+                        showPriceError && styles.errorBorder,
+                      ]}
+                    >
+                      <View style={styles.currencyPrefixContainer}>
+                        <Text style={styles.currencyPrefixText}>NGN</Text>
                       </View>
-
-                      <Text style={styles.helperText}>
-                        {isHomeOnly || isInPersonOnly
-                          ? 'How much do you charge for this service?'
-                          : 'What is the cost of this service?'}
-                      </Text>
+                      <View style={styles.priceDivider} />
+                      <Text style={styles.nairaSymbol}>₦</Text>
+                      <TextInput
+                        style={styles.priceTextInput}
+                        placeholder="0.00"
+                        placeholderTextColor="rgba(192, 192, 204, 0.96)"
+                        value={displayPrice}
+                        onChangeText={handlePriceChange}
+                        onBlur={handlePriceBlur}
+                        onFocus={() => {
+                          handlePriceFocus();
+                          handleFocusField('priceDuration');
+                        }}
+                        keyboardType="numeric"
+                        multiline={false}
+                        numberOfLines={1}
+                        scrollEnabled={true}
+                      />
                     </View>
+
+                    <Text style={styles.helperText}>
+                      {isHomeOnly || isInPersonOnly || isBoth
+                        ? 'How much do you charge for this service?'
+                        : 'What is the cost of this service?'}
+                    </Text>
                   </View>
-                )}
+                </View>
               </>
             );
           })()}
