@@ -21,7 +21,7 @@ export function buildLiveMapHtml(channel: string): string {
 <style>
   html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #F7F7F5; overflow: hidden; }
   body { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-  .maplibregl-ctrl-attrib { font-size: 9px !important; line-height: 12px !important; background: rgba(255,255,255,0.75) !important; border-radius: 6px 0 0 0 !important; }
+  .maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib-button { display: none !important; }
   .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { transition: bottom 0.15s ease; }
   .pin { display: flex; flex-direction: column; align-items: center; cursor: pointer; white-space: nowrap; user-select: none; }
   .pin .bub { padding: 6px 12px; background: #FFFFFF; border: 1px solid rgba(0,8,20,0.08); border-radius: 999px; box-shadow: 0 3px 10px rgba(0,8,20,0.16), 0 1px 2px rgba(0,8,20,0.08); font-size: 13px; line-height: 16px; letter-spacing: 0.1px; color: rgba(0,8,20,0.96); font-weight: 600; max-width: 160px; overflow: hidden; text-overflow: ellipsis; transition: transform 0.12s ease, background 0.12s ease; }
@@ -74,7 +74,7 @@ if (!window.maplibregl) {
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
-      attributionControl: { compact: true }
+      attributionControl: false
     });
   } catch (err) {
     post({ type: 'error', reason: 'webgl' });

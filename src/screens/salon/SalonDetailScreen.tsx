@@ -571,7 +571,12 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
           ? liveMatch.workDays
           : 'Daily';
 
-      const gallery: string[] = Array.isArray(liveBusiness.gallery) ? liveBusiness.gallery : [];
+      const signupPhotos: string[] =
+        Array.isArray(liveBusiness.photos) && liveBusiness.photos.length > 0
+          ? liveBusiness.photos
+          : Array.isArray(liveBusiness.gallery)
+            ? liveBusiness.gallery
+            : [];
       return {
         id: String(liveBusiness.id || resolvedId),
         ownerId: liveBusiness.owner_id ? String(liveBusiness.owner_id) : liveMatch?.ownerId,
@@ -592,7 +597,7 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
         promoText: bizServices[0]?.name ? String(bizServices[0].name).toUpperCase() : '',
         isVerified: Boolean(liveBusiness.verified_badge),
         amenities: Array.isArray(liveBusiness.amenities) ? liveBusiness.amenities : [],
-        images: gallery,
+        images: signupPhotos,
       };
     }
     if (liveMatch) return liveMatch;
@@ -716,8 +721,11 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
   });
 
   const realGalleryPhotos: string[] = useMemo(() => {
+    if (liveBusiness && Array.isArray(liveBusiness.photos) && liveBusiness.photos.length > 0) {
+      return liveBusiness.photos.filter(Boolean);
+    }
     if (liveBusiness && Array.isArray(liveBusiness.gallery) && liveBusiness.gallery.length > 0) {
-      return liveBusiness.gallery;
+      return liveBusiness.gallery.filter(Boolean);
     }
     return (salon.images || []).filter(Boolean);
   }, [liveBusiness, salon.images]);

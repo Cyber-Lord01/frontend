@@ -449,14 +449,11 @@ class BookingStore {
     );
   }
 
-  getDiscountAmount(couponApplied: boolean = this.couponApplied, paymentType: string | null = this.paymentType): number {
+  getDiscountAmount(couponApplied: boolean = this.couponApplied, _paymentType: string | null = this.paymentType): number {
     const sub = this.getSubtotal();
     let discount = 0;
     if (couponApplied) {
       discount += Math.round(sub * 0.08);
-    }
-    if (paymentType === 'bank_transfer' || paymentType === 'card') {
-      discount += Math.round(sub * 0.02);
     }
     return discount;
   }

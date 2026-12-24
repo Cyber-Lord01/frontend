@@ -13,6 +13,7 @@ import { useSafeRouter } from '../../utils/safeNavigation';
 import Svg, { Path, Circle } from 'react-native-svg';
 
 import { useServiceDetails } from '../../hooks/useServiceDetails';
+import { useProviderProfile } from '../../context/ProviderProfileContext';
 import { EditHeader } from '../../components/wizard/EditHeader';
 import { ServiceSuccessBanner } from '../../components/wizard/ServiceSuccessBanner';
 import { ReviewServiceCard } from '../../components/wizard/ReviewServiceCard';
@@ -69,6 +70,7 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = (props)
 
   // Load service details from hook stub
   const { service, isNotFound } = useServiceDetails(serviceId);
+  const { ownerName, ownerPhoto } = useProviderProfile();
 
   const handleBack = () => {
     triggerLightHaptic();
@@ -148,6 +150,9 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = (props)
           duration={service.duration}
           discount={service.discount}
           staffMembers={service.staff}
+          providerIsOwner={service.staff.length === 0}
+          ownerName={ownerName}
+          ownerPhoto={ownerPhoto}
           readOnly={true}
           showDiscountRibbon={false}
         />

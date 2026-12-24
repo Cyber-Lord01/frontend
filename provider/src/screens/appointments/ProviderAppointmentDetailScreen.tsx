@@ -24,6 +24,7 @@ import { CancelAppointmentWarningModal } from '../../components/CancelAppointmen
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { appointmentStore, awaitingAppointmentStore, ongoingAppointmentStore } from '../../store/appointmentStore';
 import { trendApi } from '../../api/trendApi';
+import { useProviderProfile } from '../../context/ProviderProfileContext';
 
 import { SafeImage } from '../../components/SafeImage';
 
@@ -542,11 +543,14 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
     : 'Not set';
 
   const clientVisits = Math.max(1, Number(liveBooking?.client_visits || 1));
+  const { ownerName, ownerPhoto } = useProviderProfile();
   const clientAvatarUri =
     (typeof liveBooking?.client_image === 'string' && liveBooking.client_image.trim()) ||
     '';
   const specialistAvatarUri =
     (typeof liveBooking?.staff_image === 'string' && liveBooking.staff_image.trim()) ||
+    (typeof liveBooking?.owner_image === 'string' && liveBooking.owner_image.trim()) ||
+    (typeof ownerPhoto === 'string' && ownerPhoto.trim()) ||
     '';
 
   const liveFormattedPrice =
@@ -582,12 +586,16 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
     appointment?.image ||
     null;
 
-  const specialistName =
+  const rawSpecialistName =
     liveBooking?.staff_name ||
     params.staff ||
     params.specialist ||
     appointment?.staff ||
-    'Business Owner';
+    '';
+  const specialistName =
+    rawSpecialistName && rawSpecialistName.toLowerCase() !== 'business owner'
+      ? rawSpecialistName
+      : ownerName || 'Business Owner';
 
   const specialistRole =
     liveBooking?.staff_title ||
@@ -1112,28 +1120,12 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
 
                 {/* Specialist Row */}
                 <View style={styles.specialistRow}>
-                  {specialistAvatarUri ? (
-                    <SafeImage
-                      source={{ uri: specialistAvatarUri }}
-                      style={styles.specialistAvatar}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <View
-                      style={[
-                        styles.specialistAvatar,
-                        {
-                          backgroundColor: '#000814',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        },
-                      ]}
-                    >
-                      <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '600' }}>
-                        {(specialistName || 'S').trim().charAt(0).toUpperCase()}
-                      </Text>
-                    </View>
-                  )}
+                  <SafeImage
+                    source={specialistAvatarUri ? { uri: specialistAvatarUri } : null}
+                    fallbackType="avatar"
+                    style={styles.specialistAvatar}
+                    resizeMode="cover"
+                  />
                   <View style={styles.specialistInfoGroup}>
                     <Text style={styles.specialistNameText}>
                       {specialistName}
