@@ -549,13 +549,15 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       });
       await persistAppointments(updated);
       if (status === 'ongoing') {
-        getAuthToken()
-          .then((token) => (token ? trendApi.bookings.start(id) : null))
-          .catch(() => {});
+        const token = await getAuthToken().catch(() => null);
+        if (token) {
+          await trendApi.bookings.start(id).catch(() => {});
+        }
       } else if (status === 'completed') {
-        getAuthToken()
-          .then((token) => (token ? trendApi.bookings.approve(id) : null))
-          .catch(() => {});
+        const token = await getAuthToken().catch(() => null);
+        if (token) {
+          await trendApi.bookings.complete(id).catch(() => {});
+        }
       }
     },
     [appointments, persistAppointments]
