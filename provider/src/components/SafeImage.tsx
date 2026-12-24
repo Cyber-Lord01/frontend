@@ -11,12 +11,13 @@ function isUsableUri(uri?: string | null): boolean {
   if (!uri || typeof uri !== 'string') return false;
   const trimmed = uri.trim();
   if (!trimmed) return false;
-  // Reject ephemeral web blob: URIs when rendered as persistent remote media
-  if (trimmed.startsWith('blob:')) return false;
-  // Allow valid remote URLs, bundled web asset paths, data URIs, and native local file/content URIs
+  // Allow valid remote URLs, bundled web asset paths, data URIs, live web blob: previews
+  // (expired blobs from past sessions still fall back gracefully via Image onError),
+  // and native local file/content URIs.
   return (
     trimmed.startsWith('https://') ||
     trimmed.startsWith('http://') ||
+    trimmed.startsWith('blob:') ||
     trimmed.startsWith('/assets/') ||
     trimmed.startsWith('/_expo/') ||
     trimmed.startsWith('/static/') ||
