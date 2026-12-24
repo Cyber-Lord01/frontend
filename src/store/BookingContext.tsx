@@ -68,12 +68,24 @@ function mapRemoteBooking(row: any): Appointment {
     rating: row.rating ? String(row.rating) : '5.0',
     styleName: row.style_name || serviceName,
     specialist: {
-      id: String(row.staff_id || row.staff?.id || 'sp-1'),
-      name: row.staff_name || row.staff?.name || 'Specialist',
-      role: row.staff_title || row.staff?.title || 'Specialist',
+      id: String(row.staff_id || row.staff?.id || row.owner_id || 'sp-1'),
+      name: row.staff_name || row.staff?.name || row.owner_name || 'Specialist',
+      role: row.staff_title || row.staff?.title || (!row.staff_name && row.owner_name ? 'Business Owner' : 'Specialist'),
       rating: '5.0',
-      avatarUri: row.staff_image || row.staff?.image,
+      avatarUri: row.staff_image || row.staff?.image || row.owner_image || row.business_logo,
     },
+    paymentMethod: (() => {
+      const pm = String(row.payment_method || '').toLowerCase();
+      if (pm.includes('cash')) return 'cash';
+      if (pm.includes('card')) return 'card';
+      return 'bank_transfer';
+    })(),
+    paymentOption: (() => {
+      const pm = String(row.payment_method || '').toLowerCase();
+      if (pm.includes('cash')) return 'Cash';
+      if (pm.includes('card')) return 'Card Payment';
+      return 'Inter-Bank Transfer';
+    })(),
     date: row.date || new Date().toISOString().slice(0, 10),
     time: row.start_time || row.start || row.time || '10:00',
     basePrice: Number(row.price ?? row.base_price ?? row.total_price ?? 0),
