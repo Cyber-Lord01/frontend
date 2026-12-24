@@ -533,13 +533,44 @@ export function ProviderOngoingAppointmentDetailScreen() {
     appointment?.appointmentType ||
     DEFAULT_ONGOING_DETAIL.appointmentInfo.type;
 
-  const initialElapsedTime =
-    (liveBooking?.started_at || appointment?.startedAt
-      ? formatElapsedFromTimestamp(liveBooking?.started_at || appointment?.startedAt)
-      : undefined) ||
-    params.elapsedTime ||
-    appointment?.elapsedTime ||
-    '0:00:00';
+  const clientAvatarUri =
+    (typeof liveBooking?.client_image === 'string' && liveBooking.client_image.trim()) ||
+    '';
+
+  const isCompletedBooking =
+    String(liveBooking?.status || '').toLowerCase() === 'completed';
+
+  const durationMinutes = (() => {
+    if (liveBooking?.duration && Number(liveBooking.duration) > 0) {
+      return Number(liveBooking.duration);
+    }
+    const match = String(serviceDuration || '').match(/(\d+)/);
+    return match ? Math.max(1, parseInt(match[1], 10)) : 60;
+  })();
+
+  const remainingSeconds = (() => {
+    if (isCompletedBooking) return 0;
+    const rawStart = liveBooking?.started_at || appointment?.startedAt;
+    if (!rawStart) return durationMinutes * 60;
+    const parsedStart =
+      typeof rawStart === 'number'
+        ? rawStart
+        : Date.parse(String(rawStart).includes('T') ? String(rawStart) : `${rawStart}Z`);
+    if (!Number.isFinite(parsedStart)) return durationMinutes * 60;
+    const elapsedSecs = Math.max(0, Math.floor((Date.now() - parsedStart) / 1000));
+    return Math.max(0, durationMinutes * 60 - elapsedSecs);
+  })();
+
+  const formatCountdown = (totalSecs: number) => {
+    const h = Math.floor(totalSecs / 3600);
+    const m = Math.floor((totalSecs % 3600) / 60);
+    const s = totalSecs % 60;
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return `${h}:${pad(m)}:${pad(s)}`;
+  };
+
+  const initialElapsedTime = formatCountdown(remainingSeconds);
+  const isTimerFinished = isCompletedBooking || remainingSeconds <= 0;
 
   const [noteText, setNoteText] = useState(
     params.note || appointment?.note || DEFAULT_ONGOING_DETAIL.note.text
@@ -641,7 +672,11 @@ export function ProviderOngoingAppointmentDetailScreen() {
           <OngoingServiceIndicator
             initialTime={initialElapsedTime}
             title="Ongoing Appointment"
-            subtitle="This appointment is currently in progress"
+            subtitle={
+              isTimerFinished
+                ? 'This appointment is completed'
+                : 'This appointment is currently in progress'
+            }
           />
         </View>
 
@@ -666,7 +701,8 @@ export function ProviderOngoingAppointmentDetailScreen() {
             <View style={styles.avatarContainer}>
               <View style={styles.avatarFrame}>
                 <SafeImage
-                  source={DEFAULT_ONGOING_DETAIL.client.avatar}
+                  source={clientAvatarUri ? { uri: clientAvatarUri } : null}
+                  fallbackType="avatar"
                   style={styles.avatarImage}
                   resizeMode="cover"
                 />

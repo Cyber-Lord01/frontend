@@ -157,16 +157,24 @@ export const CustomerReviewScreen = () => {
     remoteBooking?.business_name ||
     matchedBooking?.salonName ||
     'TREND Salon';
+  const rawParamSpecName = String(params.specialistName || '').trim();
+  const isGenericSpecParam =
+    !rawParamSpecName ||
+    rawParamSpecName.toLowerCase() === 'specialist' ||
+    rawParamSpecName.toLowerCase() === 'business owner';
+
   const specialistName =
-    (params.specialistName as string) ||
+    (!isGenericSpecParam ? rawParamSpecName : '') ||
     remoteBooking?.staff_name ||
     remoteBooking?.staff?.name ||
+    remoteBooking?.owner_name ||
     matchedBooking?.specialist?.name ||
     'Business Owner';
   const specialistRole =
     (params.specialistRole as string) ||
     remoteBooking?.staff_title ||
     remoteBooking?.staff?.title ||
+    (!remoteBooking?.staff_name && remoteBooking?.owner_name ? 'Business Owner' : '') ||
     matchedBooking?.specialist?.role ||
     'Specialist';
 
@@ -176,6 +184,8 @@ export const CustomerReviewScreen = () => {
       : params.specialistImage) ||
     (remoteBooking?.staff_image ? { uri: String(remoteBooking.staff_image) } : null) ||
     (remoteBooking?.staff?.image ? { uri: String(remoteBooking.staff.image) } : null) ||
+    (remoteBooking?.owner_image ? { uri: String(remoteBooking.owner_image) } : null) ||
+    (remoteBooking?.business_logo ? { uri: String(remoteBooking.business_logo) } : null) ||
     (matchedBooking?.specialist?.avatarUri ? { uri: matchedBooking.specialist.avatarUri } : null) ||
     (typeof matchedBooking?.specialist?.image === 'string' && matchedBooking.specialist.image
       ? { uri: matchedBooking.specialist.image }
