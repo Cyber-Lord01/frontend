@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   Platform,
   StatusBar,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeRouter } from '../../utils/safeNavigation';
@@ -215,6 +216,19 @@ export default function ProviderCategoryScreen() {
   const { upcomingAppointments } = useUpcomingAppointments();
   const { awaitingAppointments } = useAwaitingAppointments();
 
+  const SEEN_COMPLETED_KEY = '@trend_provider_seen_completed_ids';
+  const [seenCompletedIds, setSeenCompletedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    AsyncStorage.getItem(SEEN_COMPLETED_KEY)
+      .then((raw) => {
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setSeenCompletedIds(parsed);
+      })
+      .catch(() => {});
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       hydrateProviderBookingsFromApi(true);
@@ -226,7 +240,18 @@ export default function ProviderCategoryScreen() {
   const upcomingCount = upcomingAppointments.length;
   const awaitingCount = awaitingAppointments.length;
 
+  const unseenCompletedCount = completedAppointments.filter(
+    (item) => !seenCompletedIds.includes(String(item.id))
+  ).length;
+
   const handleCategoryPress = (targetRoute: string) => {
+    if (targetRoute === '/completed-appointments' && completedAppointments.length > 0) {
+      const nextSeen = Array.from(
+        new Set([...seenCompletedIds, ...completedAppointments.map((a) => String(a.id))])
+      );
+      setSeenCompletedIds(nextSeen);
+      AsyncStorage.setItem(SEEN_COMPLETED_KEY, JSON.stringify(nextSeen)).catch(() => {});
+    }
     setIsActionLoading(true);
     setTimeout(() => {
       safeRouter.push(targetRoute as any);
@@ -326,11 +351,11 @@ export default function ProviderCategoryScreen() {
               </View>
             </View>
 
-            {/* Right Group with Badge Indicator */}
+            {/* Right Group with Badge Indicator (unseen only) */}
             <View style={styles.nextButtonWithBadge}>
-              {completedCount > 0 && (
+              {unseenCompletedCount > 0 && (
                 <View style={styles.badgeIndicator}>
-                  <Text style={styles.badgeText}>{completedCount}</Text>
+                  <Text style={styles.badgeText}>{unseenCompletedCount}</Text>
                 </View>
               )}
               <ArrowRight01Icon />
