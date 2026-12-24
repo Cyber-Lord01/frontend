@@ -16,6 +16,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeRouter } from '../../utils/safeNavigation';
+import { setPageMeta } from '../../utils/webMeta';
 import {
   ArrowLeft,
   Search,
@@ -796,6 +797,18 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
       return true;
     });
   }, [activeCategory, searchQuery, sortFilters, liveMappedServices]);
+
+  React.useEffect(() => {
+    if (!salon?.name) return;
+    const loc = salon.location ? ` in ${salon.location}` : '';
+    setPageMeta(
+      {
+        title: `${salon.name} — Book on TREND`,
+        description: `Book appointments online at ${salon.name}${loc}. View salon photos, verified reviews, and service prices on TREND.`,
+      },
+      salon.id ? `/salon/${salon.id}` : undefined
+    );
+  }, [salon?.id, salon?.name, salon?.location]);
 
   const handleShare = () => {
     shareStore.openShare({
