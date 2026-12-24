@@ -134,6 +134,7 @@ export const CustomerReviewScreen = () => {
   }, [appointments, paramBookingId]);
 
   const [remoteBooking, setRemoteBooking] = useState<any>(null);
+  const [ownerFallback, setOwnerFallback] = useState<{ name?: string; image?: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -152,6 +153,30 @@ export const CustomerReviewScreen = () => {
     };
   }, [paramBookingId, matchedBooking?.id]);
 
+  // Hydrate Business Owner's real name & photo when no separate staff is assigned
+  useEffect(() => {
+    let active = true;
+    const bizId = String(
+      remoteBooking?.business_id || params.salonId || matchedBooking?.salonId || ''
+    ).trim();
+    if (!bizId) return;
+    if (remoteBooking?.staff_name && remoteBooking?.staff_image) return;
+    trendApi.businesses
+      .getById(bizId)
+      .then((res) => {
+        if (!active || !res?.ok || !res.data) return;
+        const biz = (res.data as any).business || res.data;
+        setOwnerFallback({
+          name: biz?.owner_name || biz?.name || '',
+          image: biz?.owner_image || biz?.logo || '',
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [remoteBooking?.business_id, remoteBooking?.staff_name, remoteBooking?.staff_image, params.salonId, matchedBooking?.salonId]);
+
   const salonName =
     (params.salonName as string) ||
     remoteBooking?.business_name ||
@@ -168,13 +193,14 @@ export const CustomerReviewScreen = () => {
     remoteBooking?.staff_name ||
     remoteBooking?.staff?.name ||
     remoteBooking?.owner_name ||
+    ownerFallback?.name ||
     matchedBooking?.specialist?.name ||
     'Business Owner';
   const specialistRole =
     (params.specialistRole as string) ||
     remoteBooking?.staff_title ||
     remoteBooking?.staff?.title ||
-    (!remoteBooking?.staff_name && remoteBooking?.owner_name ? 'Business Owner' : '') ||
+    (!remoteBooking?.staff_name && (remoteBooking?.owner_name || ownerFallback?.name) ? 'Business Owner' : '') ||
     matchedBooking?.specialist?.role ||
     'Specialist';
 
@@ -185,6 +211,7 @@ export const CustomerReviewScreen = () => {
     (remoteBooking?.staff_image ? { uri: String(remoteBooking.staff_image) } : null) ||
     (remoteBooking?.staff?.image ? { uri: String(remoteBooking.staff.image) } : null) ||
     (remoteBooking?.owner_image ? { uri: String(remoteBooking.owner_image) } : null) ||
+    (ownerFallback?.image ? { uri: String(ownerFallback.image) } : null) ||
     (remoteBooking?.business_logo ? { uri: String(remoteBooking.business_logo) } : null) ||
     (matchedBooking?.specialist?.avatarUri ? { uri: matchedBooking.specialist.avatarUri } : null) ||
     (typeof matchedBooking?.specialist?.image === 'string' && matchedBooking.specialist.image

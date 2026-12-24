@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,8 @@ import { useSafeRouter } from '../../utils/safeNavigation';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { bookingStore } from '../../utils/bookingStore';
+import { useBookingContext } from '../../store/BookingContext';
+import { getAuthToken, trendApi } from '../../api/trendApi';
 import { ReportBottomSheet } from '../../components/ReportBottomSheet';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 
@@ -155,18 +157,82 @@ export const SuccessfulBookingDetailScreen = () => {
   const bottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, 56) : Math.max(insets.bottom, 16);
   const params = useLocalSearchParams();
 
+  const { appointments } = useBookingContext();
   const [showReportModal, setShowReportModal] = useState(false);
+  const [remoteBooking, setRemoteBooking] = useState<any>(null);
 
-  // Dynamic parameters with fallback to Figma specs
-  const serviceName = (params.name || params.serviceName || params.title || 'Service') as string;
-  const price = (params.price || '₦0') as string;
-  const duration = (params.duration || '') as string;
-  const rating = (params.rating || 'New') as string;
-  const bookedDate = (params.date || '') as string;
-  const bookedTime = (params.time || '') as string;
-  const completionTimestamp = (params.completionTimestamp || '') as string;
-  const ticketNumber = (params.ticketNumber || '') as string;
-  const locationAddress = (params.location || '') as string;
+  const paramId = String(params.id || params.bookingId || params.appointmentId || '');
+  const matchedBooking = useMemo(() => {
+    if (paramId) {
+      const found = appointments.find((a) => a.id === paramId);
+      if (found) return found;
+    }
+    return appointments.find((a) => a.status === 'completed') || null;
+  }, [appointments, paramId]);
+
+  useEffect(() => {
+    let active = true;
+    const idToFetch = paramId || matchedBooking?.id;
+    if (!idToFetch) return;
+    getAuthToken()
+      .then((token) => (token ? trendApi.bookings.getById(idToFetch) : null))
+      .then((res) => {
+        if (active && res?.ok && res.data) {
+          setRemoteBooking(res.data.booking || res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [paramId, matchedBooking?.id]);
+
+  // Dynamic parameters hydrated from route params -> live API -> BookingContext
+  const serviceName = String(
+    params.name ||
+      params.serviceName ||
+      params.title ||
+      remoteBooking?.service_name ||
+      matchedBooking?.serviceName ||
+      'Service'
+  );
+  const price = String(
+    params.price ||
+      (remoteBooking?.price != null ? `₦${Number(remoteBooking.price).toLocaleString()}` : '') ||
+      matchedBooking?.price ||
+      '₦0'
+  );
+  const duration = String(
+    params.duration ||
+      (remoteBooking?.duration ? `${remoteBooking.duration}min` : '') ||
+      matchedBooking?.duration ||
+      ''
+  );
+  const rating = String(params.rating || matchedBooking?.rating || 'New');
+  const bookedDate = String(
+    params.date || remoteBooking?.date || matchedBooking?.date || ''
+  );
+  const bookedTime = String(
+    params.time || remoteBooking?.start_time || matchedBooking?.time || ''
+  );
+  const completionTimestamp = String(
+    params.completionTimestamp || remoteBooking?.completed_at || ''
+  );
+  const ticketNumber = String(
+    params.ticketNumber ||
+      remoteBooking?.ticket_number ||
+      matchedBooking?.ticketNumber ||
+      (paramId ? `TR-${paramId.slice(-5).toUpperCase()}` : '')
+  );
+  const locationAddress = String(
+    params.location ||
+      params.address ||
+      remoteBooking?.business_address ||
+      remoteBooking?.business_city ||
+      matchedBooking?.location ||
+      matchedBooking?.salonAddress ||
+      ''
+  );
 
   const handleGoBack = () => {
     safeRouter.replace('/home/bookings' as any);
