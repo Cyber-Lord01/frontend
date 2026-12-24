@@ -21,6 +21,7 @@ import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { OngoingServiceIndicator } from '../../components/OngoingServiceIndicator';
 import { ongoingAppointmentStore, formatElapsedFromTimestamp } from '../../store/appointmentStore';
 import { trendApi } from '../../api/trendApi';
+import { useProviderProfile } from '../../context/ProviderProfileContext';
 
 import { SafeImage } from '../../components/SafeImage';
 
@@ -481,11 +482,22 @@ export function ProviderOngoingAppointmentDetailScreen() {
     appointment?.rating ||
     DEFAULT_ONGOING_DETAIL.service.rating;
 
-  const specialistName =
+  const { ownerName, ownerPhoto } = useProviderProfile();
+  const rawSpecialistName =
     liveBooking?.staff_name ||
     params.specialist ||
     appointment?.specialist ||
-    DEFAULT_ONGOING_DETAIL.service.specialist.name;
+    '';
+  const specialistName =
+    rawSpecialistName && rawSpecialistName.toLowerCase() !== 'business owner'
+      ? rawSpecialistName
+      : ownerName || DEFAULT_ONGOING_DETAIL.service.specialist.name;
+
+  const specialistAvatarUri =
+    (typeof liveBooking?.staff_image === 'string' && liveBooking.staff_image.trim()) ||
+    (typeof liveBooking?.owner_image === 'string' && liveBooking.owner_image.trim()) ||
+    (typeof ownerPhoto === 'string' && ownerPhoto.trim()) ||
+    '';
 
   const specialistRole =
     liveBooking?.staff_title ||
@@ -774,7 +786,8 @@ export function ProviderOngoingAppointmentDetailScreen() {
             {/* Specialist item */}
             <View style={styles.cardItemRow}>
               <SafeImage
-                source={{ uri: DEFAULT_ONGOING_DETAIL.service.specialist.avatar }}
+                source={specialistAvatarUri ? { uri: specialistAvatarUri } : null}
+                fallbackType="avatar"
                 style={styles.cardItemThumb24}
                 resizeMode="cover"
               />
