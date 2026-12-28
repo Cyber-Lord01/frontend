@@ -1447,9 +1447,11 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
       {/* ── 1:1 Figma 5-Second Reschedule Request Sent Toast + Undo ── */}
       {showRescheduleToast && (
         <View style={styles.rescheduleToast}>
-          <View style={styles.rescheduleToastIcon}>
-            <Text style={styles.rescheduleToastIconText}>✈</Text>
-          </View>
+          <Image
+            source={require('../../../assets/icons/reschedule-sent.png')}
+            style={styles.rescheduleToastIcon}
+            resizeMode="contain"
+          />
           <View style={styles.rescheduleToastBody}>
             <Text style={styles.rescheduleToastTitle}>Reschedule request sent</Text>
             <Text style={styles.rescheduleToastSub}>Awaiting client response</Text>

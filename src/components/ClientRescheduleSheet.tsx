@@ -166,9 +166,15 @@ export function ReschedulePopupToast({
 
   return (
     <View style={styles.popupCard}>
-      <View style={[styles.popupIconCircle, isDeclined ? styles.popupIconRed : styles.popupIconGreen]}>
-        <Text style={styles.popupIconText}>{isDeclined ? '✕' : '✓'}</Text>
-      </View>
+      <Image
+        source={
+          isDeclined
+            ? require('../assets/icons/reschedule-declined.png')
+            : require('../assets/icons/reschedule-accepted.png')
+        }
+        style={styles.popupIconCircle}
+        resizeMode="contain"
+      />
       <View style={styles.popupTextCol}>
         <Text style={styles.popupTitle}>{title}</Text>
         <Text style={styles.popupBody}>{body}</Text>
