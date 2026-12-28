@@ -286,9 +286,9 @@ export default function TabsLayout() {
           },
         })}
         options={{
-          title: 'Bookings',
+          title: 'Appointments',
           tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color} label="Bookings">
+            <AnimatedTabIcon focused={focused} color={color} label="Appointments">
               <Calendar03Icon
                 size={24}
                 color={focused ? '#000814' : 'rgba(96, 96, 102, 0.96)'}

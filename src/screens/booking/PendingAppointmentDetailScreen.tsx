@@ -749,6 +749,26 @@ export const PendingAppointmentDetailScreen = () => {
               <LaurelWreathRightIcon size={20} color="#FFFFFF" />
             </TouchableOpacity>
 
+            {/* Middle: Send Notice Button (pushes "on my way" to BO & Staff) */}
+            <TouchableOpacity
+              style={[styles.cancelApprovedButton, { borderColor: 'rgba(0, 8, 20, 0.2)' }]}
+              activeOpacity={0.8}
+              onPress={async () => {
+                if (bookingIdForReschedule) {
+                  try {
+                    await trendApi.bookings.sendNotice(bookingIdForReschedule, 'Hello am on my way');
+                  } catch {
+                    // best-effort
+                  }
+                }
+                Alert.alert('Notice Sent', 'Your beautician and staff have been notified that you are on your way.');
+              }}
+            >
+              <Text style={[styles.cancelApprovedText, { color: 'rgba(0, 8, 20, 0.96)' }]}>
+                Send notice
+              </Text>
+            </TouchableOpacity>
+
             {/* Right: 3:00 Reschedule Countdown Pill OR Cancel Button */}
             {pendingReschedule && rescheduleSecondsLeft > 0 ? (
               <TouchableOpacity
