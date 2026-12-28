@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { DefaultAvatarPlaceholder } from '../../components/ui/DefaultAvatarPlaceholder';
 import {
   View,
@@ -8,6 +8,7 @@ import {
   Image,
   TouchableOpacity,
   Platform,
+  Linking,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,10 +22,60 @@ import { STAFF_ROUTES } from '../../constants/staffRoutes';
 import { formatNaira } from '../../utils/staffAppointmentFormatters';
 import { triggerLightHaptic } from '../../utils/haptics';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
+import { trendApi } from '../../api/trendApi';
 
 import { SafeImage } from '../../components/SafeImage';
 
 // ── 1:1 Vector Icons ──────────────────────────────────────────────────────────
+
+function BellNotifyIcon({ size = 20, color = '#FFFFFF' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M18 8C18 6.4087 17.3679 4.88258 16.2426 3.75736C15.1174 2.63214 13.5913 2 12 2C10.4087 2 8.88258 2.63214 7.75736 3.75736C6.63214 4.88258 6 6.4087 6 8C6 15 3 17 3 17H21C21 17 18 15 18 8Z"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M13.73 21C13.5542 21.3031 13.3019 21.5547 12.9982 21.7295C12.6946 21.9044 12.3504 21.9965 12 21.9965C11.6496 21.9965 11.3054 21.9044 11.0018 21.7295C10.6982 21.5547 10.4458 21.3031 10.27 21"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function DirectionArrowIcon({ size = 20, color = '#FFFFFF' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M3 11L22 2L13 21L11 13L3 11Z"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function ChatMessageIcon({ size = 20, color = 'rgba(0, 8, 20, 0.96)' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M21 11.5C21.0034 12.8199 20.6951 14.1219 20.1 15.3C19.3944 16.7118 18.3098 17.8992 16.9674 18.7293C15.6251 19.5594 14.0782 19.9994 12.5 20C11.1801 20.0035 9.87812 19.6951 8.7 19.1L3 21L4.9 15.3C4.30493 14.1219 3.99656 12.8199 4 11.5C4.00061 9.92179 4.44061 8.37488 5.27072 7.03258C6.10083 5.69028 7.28825 4.6056 8.7 3.90003C9.87812 3.30496 11.1801 2.99659 12.5 3.00003H13C15.0843 3.11502 17.053 3.99479 18.5291 5.47089C20.0052 6.94699 20.885 8.91568 21 11V11.5Z"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
 
 function ArrowLeftIcon({ size = 24, color = 'rgba(0, 8, 20, 0.96)' }: { size?: number; color?: string }) {
   return (
@@ -206,10 +257,68 @@ export function StaffAppointmentDetailScreen() {
 
   const isWaiting = appointment.status === 'waiting';
   const isInProgress = appointment.status === 'in-progress';
+  const isHomeService = Boolean(
+    (appointment as any).bookingType?.toLowerCase?.().includes('home') ||
+      (appointment as any).serviceType?.toLowerCase?.().includes('home')
+  );
+  const [notifying, setNotifying] = useState(false);
+  const [showArrivalToast, setShowArrivalToast] = useState(false);
+
+  const handleNotifyClient = async () => {
+    if (notifying) return;
+    triggerLightHaptic();
+    setNotifying(true);
+    try {
+      await trendApi.bookings.sendNotice(
+        appointment.id,
+        'Your specialist is ready — please arrive at the salon to begin your appointment.',
+        'staff'
+      );
+    } catch {
+      // best-effort
+    } finally {
+      setNotifying(false);
+      setShowArrivalToast(true);
+      setTimeout(() => setShowArrivalToast(false), 4500);
+    }
+  };
+
+  const handleOpenDirection = () => {
+    triggerLightHaptic();
+    const addr = String((appointment as any).location || (appointment as any).address || '').trim();
+    const url = addr
+      ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr)}`
+      : 'https://www.google.com/maps';
+    Linking.openURL(url).catch(() => {});
+  };
+
+  const handleOpenMessage = () => {
+    triggerLightHaptic();
+    safeRouter.push({
+      pathname: STAFF_ROUTES.CHAT as any,
+      params: {
+        id: appointment.id,
+        name: appointment.client.name || 'Client',
+      },
+    } as any);
+  };
 
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
+
+      {/* ── Arrival Notification Sent Toast (1:1 Figma node 5991-30433) ── */}
+      {showArrivalToast && (
+        <View style={styles.arrivalToast}>
+          <View style={styles.arrivalToastIcon}>
+            <BellNotifyIcon size={18} color="#F59E0B" />
+          </View>
+          <View style={styles.arrivalToastTextCol}>
+            <Text style={styles.arrivalToastTitle}>Arrival notification sent</Text>
+            <Text style={styles.arrivalToastBody}>A reminder has been sent to the client</Text>
+          </View>
+        </View>
+      )}
 
       {/* ── 1. Page Header (Category title e.g. "Haircut" / "Hair cut") ── */}
       <View style={[styles.headerContainer, { paddingTop: insets.top }]}>
@@ -242,16 +351,52 @@ export function StaffAppointmentDetailScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── 2. Top Banner (Waiting amber banner OR In-progress green banner with Open button) ── */}
+        {/* ── 2. Top Banner (Waiting amber banner OR In-progress green banner with View button) ── */}
         {isWaiting && (
-          <View style={styles.waitingBanner}>
-            <View style={styles.bannerIconCircle}>
-              <WarningTriangleIcon size={20} />
+          <>
+            <View style={styles.staffActionRow}>
+              {isHomeService ? (
+                <TouchableOpacity
+                  style={styles.staffPrimaryActionBtn}
+                  activeOpacity={0.85}
+                  onPress={handleOpenDirection}
+                >
+                  <DirectionArrowIcon size={18} color="#FFFFFF" />
+                  <Text style={styles.staffPrimaryActionText}>Direction</Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={styles.staffPrimaryActionBtn}
+                  disabled={notifying}
+                  activeOpacity={0.85}
+                  onPress={handleNotifyClient}
+                >
+                  <BellNotifyIcon size={18} color="#FFFFFF" />
+                  <Text style={styles.staffPrimaryActionText}>
+                    {notifying ? 'Sending...' : 'Notify client'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              <TouchableOpacity
+                style={styles.staffSecondaryActionBtn}
+                activeOpacity={0.8}
+                onPress={handleOpenMessage}
+              >
+                <ChatMessageIcon size={18} color="rgba(0, 8, 20, 0.96)" />
+                <Text style={styles.staffSecondaryActionText}>Message</Text>
+              </TouchableOpacity>
             </View>
-            <Text style={styles.waitingBannerText}>
-              Waiting for client to arrive at the location and start the appointment.
-            </Text>
-          </View>
+
+            <View style={styles.waitingBanner}>
+              <View style={styles.bannerIconCircle}>
+                <WarningTriangleIcon size={20} />
+              </View>
+              <Text style={styles.waitingBannerText}>
+                Waiting for clients arrival at your salon to begin the appointment
+              </Text>
+            </View>
+          </>
         )}
 
         {isInProgress && (
@@ -271,7 +416,7 @@ export function StaffAppointmentDetailScreen() {
                 });
               }}
             >
-              <Text style={styles.openPillText}>Open</Text>
+              <Text style={styles.openPillText}>View</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -937,5 +1082,103 @@ const styles = StyleSheet.create({
   backHomeButtonText: {
     color: '#FFFFFF',
     fontWeight: '500',
+  },
+  // ── Staff Notify client / Direction + Message Action Row (1:1 Figma node 5991-30433) ──
+  staffActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 4,
+  },
+  staffPrimaryActionBtn: {
+    flex: 1.2,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(0, 8, 20, 0.96)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  staffPrimaryActionText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontWeight: '500',
+    fontSize: 15,
+    lineHeight: 22,
+    color: '#FFFFFF',
+  },
+  staffSecondaryActionBtn: {
+    flex: 1,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(235, 235, 245, 0.96)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  staffSecondaryActionText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontWeight: '500',
+    fontSize: 15,
+    lineHeight: 22,
+    color: 'rgba(0, 8, 20, 0.96)',
+  },
+  // ── Arrival Notification Sent Toast ──
+  arrivalToast: {
+    position: 'absolute',
+    top: 56,
+    left: 16,
+    right: 16,
+    zIndex: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(235, 235, 245, 0.96)',
+    borderRadius: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000814',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.12,
+        shadowRadius: 16,
+      },
+      android: {
+        elevation: 6,
+      },
+    }),
+  },
+  arrivalToastIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  arrivalToastTextCol: {
+    flex: 1,
+    gap: 2,
+  },
+  arrivalToastTitle: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontWeight: '500',
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.5,
+    color: 'rgba(0, 8, 20, 0.96)',
+  },
+  arrivalToastBody: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(96, 96, 102, 0.96)',
   },
 });
