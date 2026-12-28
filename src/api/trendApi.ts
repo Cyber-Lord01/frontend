@@ -562,6 +562,20 @@ export const trendApi = {
         auth: true,
       }),
 
+    rescheduleRespond: (id: string, accept: boolean) =>
+      apiRequest<any>(`/api/bookings/${encodeURIComponent(id)}/reschedule-respond`, {
+        method: 'POST',
+        auth: true,
+        body: { accept },
+      }),
+
+    sendNotice: (id: string, message?: string) =>
+      apiRequest<any>(`/api/bookings/${encodeURIComponent(id)}/send-notice`, {
+        method: 'POST',
+        auth: true,
+        body: { message: message || 'Hello am on my way' },
+      }),
+
     approve: (id: string) =>
       apiRequest<any>(`/api/bookings/${encodeURIComponent(id)}/approve`, {
         method: 'POST',

@@ -967,6 +967,34 @@ export const trendApi = {
         body: payload,
       }),
 
+    rescheduleRequest: (
+      id: string,
+      payload: { date?: string; start?: string },
+      role?: ProviderAuthRole
+    ) =>
+      apiRequest<any>(`/api/bookings/${encodeURIComponent(id)}/reschedule-request`, {
+        method: 'POST',
+        auth: true,
+        role,
+        body: payload,
+      }),
+
+    rescheduleUndo: (id: string, role?: ProviderAuthRole) =>
+      apiRequest<any>(`/api/bookings/${encodeURIComponent(id)}/reschedule-undo`, {
+        method: 'POST',
+        auth: true,
+        role,
+        body: {},
+      }),
+
+    sendNotice: (id: string, message?: string, role?: ProviderAuthRole) =>
+      apiRequest<any>(`/api/bookings/${encodeURIComponent(id)}/send-notice`, {
+        method: 'POST',
+        auth: true,
+        role,
+        body: { message: message || '' },
+      }),
+
     updateStatus: (
       id: string,
       status: 'awaiting_arrival' | 'in_progress' | 'cancelled',
