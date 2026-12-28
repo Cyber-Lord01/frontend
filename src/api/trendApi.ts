@@ -68,8 +68,19 @@ export async function setAuthToken(token: string | null): Promise<void> {
   try {
     if (token) {
       await AsyncStorage.setItem(CUSTOMER_TOKEN_KEY, token);
+      await AsyncStorage.setItem('trend_last_active_role', 'client');
+      if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+        window.localStorage.setItem(CUSTOMER_TOKEN_KEY, token);
+        window.localStorage.setItem('trend_last_active_role', 'client');
+      }
     } else {
       await AsyncStorage.removeItem(CUSTOMER_TOKEN_KEY);
+      if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+        window.localStorage.removeItem(CUSTOMER_TOKEN_KEY);
+        if (window.localStorage.getItem('trend_last_active_role') === 'client') {
+          window.localStorage.removeItem('trend_last_active_role');
+        }
+      }
     }
   } catch {
     // Non-fatal storage error
