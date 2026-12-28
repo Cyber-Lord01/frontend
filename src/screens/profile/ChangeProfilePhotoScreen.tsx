@@ -29,8 +29,7 @@ const StarLoadingIcon = ({ size = 72, color = 'rgba(0, 8, 20, 0.96)' }: { size?:
   </Svg>
 );
 
-const DEFAULT_AVATAR =
-  require('../../../assets/images/profile/05fc2d4379598a2d970225e7fdac24e129516033.jpg');
+import { SafeImage } from '../../components/ui/SafeImage';
 
 export function ChangeProfilePhotoScreen() {
   const safeRouter = useSafeRouter();
@@ -142,11 +141,7 @@ export function ChangeProfilePhotoScreen() {
   const hasNewPhoto = !!selectedPhoto && selectedPhoto !== existingAvatar;
   const isButtonEnabled = hasNewPhoto && !isSaving;
 
-  const displayAvatarSource = selectedPhoto
-    ? { uri: selectedPhoto }
-    : existingAvatar
-    ? { uri: existingAvatar }
-    : DEFAULT_AVATAR;
+
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -176,8 +171,9 @@ export function ChangeProfilePhotoScreen() {
         >
           {/* Inner Circle with existing profile picture (124x124px) */}
           <View style={styles.avatarCircle}>
-            <Image
-              source={displayAvatarSource}
+            <SafeImage
+              source={selectedPhoto || existingAvatar}
+              category="avatar"
               style={styles.avatarImage}
               resizeMode="cover"
             />
