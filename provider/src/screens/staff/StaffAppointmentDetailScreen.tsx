@@ -310,9 +310,11 @@ export function StaffAppointmentDetailScreen() {
       {/* ── Arrival Notification Sent Toast (1:1 Figma node 5991-30433) ── */}
       {showArrivalToast && (
         <View style={styles.arrivalToast}>
-          <View style={styles.arrivalToastIcon}>
-            <BellNotifyIcon size={18} color="#F59E0B" />
-          </View>
+          <Image
+            source={require('../../../assets/icons/arrival-bell.png')}
+            style={styles.arrivalToastIcon}
+            resizeMode="contain"
+          />
           <View style={styles.arrivalToastTextCol}>
             <Text style={styles.arrivalToastTitle}>Arrival notification sent</Text>
             <Text style={styles.arrivalToastBody}>A reminder has been sent to the client</Text>
