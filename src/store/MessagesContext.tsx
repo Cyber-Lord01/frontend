@@ -96,29 +96,8 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     const loadStorage = async () => {
       try {
-        const storedConvs = await AsyncStorage.getItem(CONVERSATIONS_STORAGE_KEY);
-        const storedMsgs = await AsyncStorage.getItem(MESSAGES_STORAGE_KEY);
-
-        if (storedConvs) {
-          const parsed = JSON.parse(storedConvs);
-          const legacyIds = new Set(['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']);
-          const cleaned = Array.isArray(parsed)
-            ? parsed.filter((c: any) => !legacyIds.has(String(c?.id || '')))
-            : [];
-          setConversations(cleaned);
-        } else {
-          setConversations([]);
-        }
-        if (storedMsgs) {
-          const parsedMsgs = JSON.parse(storedMsgs);
-          if (parsedMsgs && typeof parsedMsgs === 'object') {
-            delete parsedMsgs.c1;
-            delete parsedMsgs.c2;
-          }
-          setMessagesMap(parsedMsgs || {});
-        } else {
-          setMessagesMap({});
-        }
+        setConversations([]);
+        setMessagesMap({});
 
         const token = await getAuthToken();
         if (token) {
