@@ -20,7 +20,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Check, ChevronDown, Eye, EyeOff } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import { SearchablePicker } from '../../components/SearchablePicker';
-import { setPendingAuthDraft, clearAuthToken, trendApi } from '../../api/trendApi';
+import { setPendingAuthDraft, clearPendingAuthDraft, clearAuthToken, trendApi } from '../../api/trendApi';
 import { signInWithGoogle, consumeGoogleRedirectResult } from '../../api/firebaseAuth';
 import { isPhoneValid, isPasswordValid } from '../../constants/validation';
 import { useUserContext } from '../../store/UserContext';
@@ -164,6 +164,7 @@ export const SignUpScreen = ({ navigation }: { navigation?: any }) => {
       }
 
       await clearAuthToken();
+      clearPendingAuthDraft();
       setPendingAuthDraft({
         phone: normalizedPhone,
         password,
@@ -180,7 +181,7 @@ export const SignUpScreen = ({ navigation }: { navigation?: any }) => {
         }
       } catch {}
 
-      await updateProfile({ phone: formattedPhone, signupMethod: 'phone' });
+      await updateProfile({ phone: formattedPhone, email: null, signupMethod: 'phone' });
 
       safeRouter.push('/user-location');
     } finally {
