@@ -28,6 +28,7 @@ import {
   ReschedulePopupToast,
   PendingRescheduleData,
 } from '../../components/ClientRescheduleSheet';
+import { RescheduleAppointmentModal } from '../../../provider/src/components/RescheduleAppointmentModal';
 
 // ── Exact Figma Vector Icons ──
 
@@ -400,6 +401,7 @@ export const PendingAppointmentDetailScreen = () => {
 
   const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
   const [isOptionSheetOpen, setIsOptionSheetOpen] = useState<boolean>(false);
+  const [clientRescheduleOpen, setClientRescheduleOpen] = useState<boolean>(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState<boolean>(false);
   const { salons: liveSalons } = useLiveCatalog();
 
@@ -907,10 +909,55 @@ export const PendingAppointmentDetailScreen = () => {
                   </Svg>
                 </View>
               </TouchableOpacity>
+
+              {/* Option 3: Reschedule appointment */}
+              <TouchableOpacity
+                style={styles.optionCard}
+                activeOpacity={0.82}
+                onPress={() => {
+                  setIsOptionSheetOpen(false);
+                  setClientRescheduleOpen(true);
+                }}
+              >
+                <View style={styles.optionCardTextCol}>
+                  <Text style={styles.optionCardTitle}>Reschedule appointment</Text>
+                  <Text style={styles.optionCardSubtitle}>
+                    Pick a new date or time for your appointment
+                  </Text>
+                </View>
+                <View style={styles.optionCardArrowBtn}>
+                  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+                    <Path
+                      d="M5 12H19M19 12L13 6M19 12L13 18"
+                      stroke="rgba(0, 8, 20, 0.96)"
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </Svg>
+                </View>
+              </TouchableOpacity>
             </View>
           </TouchableOpacity>
         </TouchableOpacity>
       </Modal>
+
+      {/* ── Client-Initiated Reschedule Modal ── */}
+      <RescheduleAppointmentModal
+        visible={clientRescheduleOpen}
+        onClose={() => setClientRescheduleOpen(false)}
+        onSendRequest={async ({ date, start }) => {
+          if (bookingIdForReschedule && date && start) {
+            const res = await trendApi.bookings.reschedule(bookingIdForReschedule, { date, start });
+            if (!res.ok) {
+              Alert.alert('Could Not Reschedule', res.error || 'That time slot is not available.');
+              return;
+            }
+          }
+          setClientRescheduleOpen(false);
+          Alert.alert('Appointment Rescheduled', 'Your appointment has been updated and the salon has been notified.');
+        }}
+      />
 
       {/* ── Cancel Appointment Confirmation Pop-up (1:1 Figma converter tokens) ── */}
       <Modal
