@@ -136,8 +136,19 @@ export async function setAuthToken(
   try {
     if (token) {
       await AsyncStorage.setItem(key, token);
+      await AsyncStorage.setItem('trend_last_active_role', role);
+      if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+        window.localStorage.setItem(key, token);
+        window.localStorage.setItem('trend_last_active_role', role);
+      }
     } else {
       await AsyncStorage.removeItem(key);
+      if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+        window.localStorage.removeItem(key);
+        if (window.localStorage.getItem('trend_last_active_role') === role) {
+          window.localStorage.removeItem('trend_last_active_role');
+        }
+      }
     }
   } catch {
     // Non-fatal storage error

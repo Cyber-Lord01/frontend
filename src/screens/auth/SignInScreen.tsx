@@ -245,6 +245,16 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
         avatarUri: user.image || null,
       });
 
+      if (
+        Platform.OS === 'web' &&
+        typeof Notification !== 'undefined' &&
+        Notification.permission === 'granted'
+      ) {
+        import('../../utils/webPush')
+          .then(({ registerCustomerWebPush }) => registerCustomerWebPush())
+          .catch(() => {});
+      }
+
       if (navigation?.navigate) {
         navigation.navigate('Home');
       } else {
