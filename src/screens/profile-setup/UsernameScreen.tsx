@@ -153,10 +153,11 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
     setIsSubmitting(true);
     try {
       const draft = getPendingAuthDraft();
-      const rawPhone = (draft.phone || profileData?.phone || '').replace(/\s+/g, '');
+      const rawPhone = (draft.phone || (!draft.email ? profileData?.phone : '') || '').replace(/\s+/g, '');
+      const rawEmail = (draft.email || (!draft.phone ? profileData?.email : '') || '').trim();
       const isGoogleSignup = !draft.password && profileData?.signupMethod === 'email';
 
-      if (draft.password && (rawPhone || draft.email || profileData?.email)) {
+      if (draft.password && (rawPhone || rawEmail)) {
         const locParts = String(profileData?.location || '')
           .split(',')
           .map((p) => p.trim())
@@ -169,7 +170,7 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
           role: 'client',
           name: trimmed,
           phone: rawPhone || undefined,
-          email: draft.email || profileData?.email || undefined,
+          email: rawEmail || undefined,
           password: draft.password,
           gender: profileData?.gender || undefined,
           country: parsedCountry || undefined,
