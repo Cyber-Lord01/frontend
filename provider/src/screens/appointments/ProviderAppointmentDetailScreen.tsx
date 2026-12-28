@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { AcceptAppointmentLoader } from '../../components/AcceptAppointmentLoader';
 import { CancelAppointmentWarningModal } from '../../components/CancelAppointmentWarningModal';
+import { RescheduleAppointmentModal } from '../../components/RescheduleAppointmentModal';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { appointmentStore, awaitingAppointmentStore, ongoingAppointmentStore } from '../../store/appointmentStore';
 import { trendApi } from '../../api/trendApi';
@@ -689,6 +690,59 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
   const [isCancelling, setIsCancelling] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelStep, setCancelStep] = useState<1 | 2>(1);
+
+  // Reschedule request state (3:00 countdown + 5s Undo toast)
+  const [showRescheduleModal, setShowRescheduleModal] = useState(false);
+  const [rescheduleSecondsLeft, setRescheduleSecondsLeft] = useState(0);
+  const [showRescheduleToast, setShowRescheduleToast] = useState(false);
+
+  useEffect(() => {
+    if (rescheduleSecondsLeft <= 0) return;
+    const id = setInterval(() => {
+      setRescheduleSecondsLeft((s) => (s <= 1 ? 0 : s - 1));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [rescheduleSecondsLeft > 0]);
+
+  useEffect(() => {
+    if (!showRescheduleToast) return;
+    const t = setTimeout(() => setShowRescheduleToast(false), 5000);
+    return () => clearTimeout(t);
+  }, [showRescheduleToast]);
+
+  const rescheduleTimerFormatted = `${Math.floor(rescheduleSecondsLeft / 60)}:${String(
+    rescheduleSecondsLeft % 60
+  ).padStart(2, '0')}`;
+
+  const handleSendRescheduleRequest = async (payload: {
+    date?: string;
+    start?: string;
+    pattern: 'date' | 'time' | 'both';
+  }) => {
+    const bookingId = String(params.id || '');
+    if (bookingId) {
+      await trendApi.bookings.rescheduleRequest(bookingId, {
+        date: payload.date,
+        start: payload.start,
+      });
+    }
+    setShowRescheduleModal(false);
+    setRescheduleSecondsLeft(180);
+    setShowRescheduleToast(true);
+  };
+
+  const handleUndoReschedule = async () => {
+    setShowRescheduleToast(false);
+    setRescheduleSecondsLeft(0);
+    const bookingId = String(params.id || '');
+    if (bookingId) {
+      try {
+        await trendApi.bookings.rescheduleUndo(bookingId);
+      } catch {
+        // best-effort
+      }
+    }
+  };
   const [countdownSeconds, setCountdownSeconds] = useState(() => {
     if (
       (params as any).timerUp === 'true' ||
@@ -966,24 +1020,9 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
             </View>
           )}
 
-          {/* ── Section 1: User Profile Card (358x224px, 1:1 Figma) ── */}
-          <LinearGradient
-            colors={
-              isReturningClient
-                ? ['rgba(209, 164, 230, 0.9216)', 'rgba(255, 255, 255, 0.96)']
-                : ['rgba(203, 230, 164, 0.9216)', 'rgba(255, 255, 255, 0.96)']
-            }
-            locations={[0, 0.82]}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
-            style={[
-              styles.userProfileCard,
-              { borderColor: isReturningClient ? '#D1A4E6' : '#CBE6A4' },
-            ]}
-          >
-            {/* Top Row: User Details (326x64px, gap: 24px) */}
+          {/* ── Section 1: Revamped Client Card + Reschedule (1:1 Figma UPDATE HERE) ── */}
+          <View style={styles.revampedClientCard}>
             <View style={styles.userDetailsRow}>
-              {/* Image frame (64x64px, radius 56px, border 1px solid #FFFFFF) */}
               <View style={styles.avatarContainer}>
                 <View style={styles.avatarFrame}>
                   {clientAvatarUri ? (
@@ -998,75 +1037,40 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
                 </View>
               </View>
 
-              {/* Client name and status */}
               <View style={styles.clientInfoBlock}>
                 <Text style={styles.clientNameText}>{clientName}</Text>
-                <View style={styles.clientBadgeRow}>
-                  {isReturningClient ? (
-                    <>
-                      <HeartHandshakeIcon size={20} color="rgba(97, 21, 132, 0.96)" />
-                      <Text style={[styles.clientBadgeText, { color: 'rgba(97, 21, 132, 0.96)' }]}>
-                        Returning Client
-                      </Text>
-                    </>
-                  ) : (
-                    <>
-                      <AddMaleIcon size={20} color="rgba(10, 95, 10, 0.8)" />
-                      <Text style={[styles.clientBadgeText, { color: 'rgba(10, 95, 10, 0.8)' }]}>
-                        New Client
-                      </Text>
-                    </>
-                  )}
-                </View>
+                <Text style={styles.revampedClientMeta}>
+                  {`${isReturningClient ? 'Returning client' : 'New client'} | ${clientGender || 'Client'}`}
+                </Text>
               </View>
             </View>
 
-            {/* Bottom Activities Row (3 real stat columns: Gender | Visits | Client Type) */}
-            <View style={styles.activitiesRow}>
-              {/* Col 1: Gender */}
-              <View style={styles.activityColumnCol1}>
-                <View style={styles.activityIconCircle}>
-                  <VenusAndMarsIcon size={20} color="#141B34" />
-                </View>
-                <View style={styles.activityTextGroupCol1}>
-                  <Text style={styles.activityLabel}>Gender</Text>
-                  <Text style={styles.activityValueGender}>{clientGender}</Text>
-                </View>
-              </View>
-
-              {/* Vertical Divider */}
-              <View style={styles.verticalDivider} />
-
-              {/* Col 2: Visits */}
-              <View style={styles.activityColumnCol2}>
-                <View style={styles.activityIconCircle}>
-                  <Calendar03Icon size={20} color="#141B34" />
-                </View>
-                <View style={styles.activityTextGroupCol2}>
-                  <Text style={styles.activityLabel}>Visits</Text>
-                  <Text style={styles.activityValueBadge}>
-                    {`${clientVisits} ${clientVisits === 1 ? 'Booking' : 'Bookings'}`}
+            {!isCompleted && appointmentStatus !== 'cancelled' && !isAwaiting && (
+              <View style={styles.rescheduleActionRow}>
+                {rescheduleSecondsLeft > 0 && (
+                  <Text style={styles.rescheduleTimerText}>{rescheduleTimerFormatted}</Text>
+                )}
+                <TouchableOpacity
+                  style={[
+                    styles.reschedulePillButton,
+                    rescheduleSecondsLeft > 0 && styles.reschedulePillButtonDisabled,
+                  ]}
+                  disabled={rescheduleSecondsLeft > 0}
+                  activeOpacity={0.85}
+                  onPress={() => setShowRescheduleModal(true)}
+                >
+                  <Text
+                    style={[
+                      styles.reschedulePillButtonText,
+                      rescheduleSecondsLeft > 0 && styles.reschedulePillButtonTextDisabled,
+                    ]}
+                  >
+                    {rescheduleSecondsLeft > 0 ? 'Request sent' : 'Reschedule Appointment'}
                   </Text>
-                </View>
+                </TouchableOpacity>
               </View>
-
-              {/* Vertical Divider */}
-              <View style={styles.verticalDivider} />
-
-              {/* Col 3: Client Type */}
-              <View style={styles.activityColumnCol3}>
-                <View style={styles.activityIconCircle}>
-                  <User03Icon size={20} color="#141B34" />
-                </View>
-                <View style={styles.activityTextGroupCol3}>
-                  <Text style={styles.activityLabel}>Client Type</Text>
-                  <Text style={styles.activityValueMembership}>
-                    {isReturningClient ? 'Returning' : 'New Client'}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </LinearGradient>
+            )}
+          </View>
 
           {/* ── Awaiting Client Arrival Note Block (1:1 Figma) ── */}
           {isAwaiting && (
@@ -1252,46 +1256,72 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
             </View>
           )}
 
-          {/* ── Section 7: Summary (358x236px) ── */}
-          <View style={styles.sectionBlock}>
-            <Text style={styles.sectionHeadingDark}>Summary</Text>
-            <View style={styles.summaryCard}>
-              {/* Appointment cost */}
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Appointment cost</Text>
-                <Text style={styles.summaryValueBlack}>
-                  {appointmentCost}
-                </Text>
-              </View>
+          {/* ── Section 7: Payment Summary (1:1 Figma UPDATE HERE) ── */}
+          {(() => {
+            const numericTotal = Number(String(totalAmount || '0').replace(/[^0-9.]/g, '')) || 0;
+            const trendFee = Math.round(numericTotal * 0.05);
+            const balanceAmount = Math.max(0, numericTotal - trendFee);
+            const isCashPayment = paymentType?.toLowerCase().includes('cash');
+            const displayPaymentType = isCashPayment
+              ? 'Cash Payment'
+              : paymentType?.toLowerCase().includes('transfer') || paymentType?.toLowerCase().includes('opay')
+                ? 'Bank Transfer to Trend'
+                : paymentType || 'Payment to Trend';
+            return (
+              <View style={styles.sectionBlock}>
+                <Text style={styles.sectionHeadingDark}>Payment Summary</Text>
+                <View style={styles.summaryCard}>
+                  <View style={styles.summaryRow}>
+                    <Text style={styles.summaryLabel}>Appointment Cost</Text>
+                    <Text style={styles.summaryValueBlack}>{appointmentCost}</Text>
+                  </View>
 
-              {/* Payment type (1:1 Figma Design Specifications) */}
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Payment type</Text>
-                <View style={styles.paymentTypeRow}>
-                  {paymentType?.toLowerCase().includes('opay') && <OpayIcon size={24} />}
-                  <Text style={styles.paymentTypeText}>{paymentType}</Text>
+                  <View style={styles.summaryRow}>
+                    <Text style={styles.summaryLabel}>Payment Type</Text>
+                    <View style={styles.paymentTypeRow}>
+                      {paymentType?.toLowerCase().includes('opay') && <OpayIcon size={24} />}
+                      <Text style={styles.paymentTypeText}>{displayPaymentType}</Text>
+                    </View>
+                  </View>
+
+                  {!isAwaiting && (
+                    <View style={styles.summaryRow}>
+                      <Text style={styles.summaryLabel}>Appointment Ticket</Text>
+                      <Text style={styles.ticketNumberText}>{ticketNumber}</Text>
+                    </View>
+                  )}
+
+                  <View style={styles.summaryRow}>
+                    <Text style={styles.summaryLabel}>Total</Text>
+                    <Text style={styles.summaryValueBlack}>{totalAmount}</Text>
+                  </View>
+
+                  <View style={styles.trendFeeGroup}>
+                    <View style={styles.summaryRow}>
+                      <Text style={styles.summaryLabel}>Trend Fees</Text>
+                      <Text style={styles.summaryValueBlack}>
+                        {`₦${trendFee.toLocaleString()}`}
+                      </Text>
+                    </View>
+                    {isCashPayment && trendFee > 0 && (
+                      <Text style={styles.cashFeeHelperText}>
+                        {`₦${trendFee.toLocaleString()}, added to your balance to trend.`}
+                      </Text>
+                    )}
+                  </View>
+
+                  <View style={styles.dashedDivider} />
+
+                  <View style={styles.summaryRow}>
+                    <Text style={styles.summaryLabel}>Balance</Text>
+                    <Text style={styles.summaryValueBlack}>
+                      {`₦${balanceAmount.toLocaleString()}`}
+                    </Text>
+                  </View>
                 </View>
               </View>
-
-              {/* Appointment Ticket */}
-              {!isAwaiting && (
-                <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>Appointment Ticket</Text>
-                  <Text style={styles.ticketNumberText}>
-                    {ticketNumber}
-                  </Text>
-                </View>
-              )}
-
-              {/* Total */}
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Total</Text>
-                <Text style={styles.summaryValueBlack}>
-                  {totalAmount}
-                </Text>
-              </View>
-            </View>
-          </View>
+            );
+          })()}
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -1406,6 +1436,33 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
         onProceedToStep2={handleProceedToStep2}
         onConfirmCancel={handleConfirmCancel}
       />
+
+      {/* ── 1:1 Figma Reschedule Appointment Modal ── */}
+      <RescheduleAppointmentModal
+        visible={showRescheduleModal}
+        onClose={() => setShowRescheduleModal(false)}
+        onSendRequest={handleSendRescheduleRequest}
+      />
+
+      {/* ── 1:1 Figma 5-Second Reschedule Request Sent Toast + Undo ── */}
+      {showRescheduleToast && (
+        <View style={styles.rescheduleToast}>
+          <View style={styles.rescheduleToastIcon}>
+            <Text style={styles.rescheduleToastIconText}>✈</Text>
+          </View>
+          <View style={styles.rescheduleToastBody}>
+            <Text style={styles.rescheduleToastTitle}>Reschedule request sent</Text>
+            <Text style={styles.rescheduleToastSub}>Awaiting client response</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.undoPillBtn}
+            activeOpacity={0.8}
+            onPress={handleUndoReschedule}
+          >
+            <Text style={styles.undoPillBtnText}>Undo</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 };
@@ -2442,5 +2499,144 @@ const styles = StyleSheet.create({
     letterSpacing: 0.15,
     color: '#FFFFFF',
     includeFontPadding: false,
+  },
+  // ── Revamped Client Card & Reschedule (1:1 Figma UPDATE HERE) ──
+  revampedClientCard: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(235, 235, 245, 0.96)',
+    borderRadius: 16,
+    padding: 16,
+    gap: 16,
+  },
+  revampedClientMeta: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontSize: 14,
+    lineHeight: 20,
+    color: 'rgba(96, 96, 102, 0.96)',
+  },
+  rescheduleActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  rescheduleTimerText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontWeight: '600',
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#E53935',
+  },
+  reschedulePillButton: {
+    flex: 1,
+    height: 44,
+    borderRadius: 24,
+    backgroundColor: 'rgba(0, 8, 20, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  reschedulePillButtonDisabled: {
+    backgroundColor: 'rgba(235, 235, 245, 0.96)',
+  },
+  reschedulePillButtonText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontWeight: '500',
+    fontSize: 15,
+    lineHeight: 22,
+    color: '#FFFFFF',
+  },
+  reschedulePillButtonTextDisabled: {
+    color: 'rgba(96, 96, 102, 0.7)',
+  },
+  // ── Revamped Payment Summary ──
+  trendFeeGroup: {
+    gap: 4,
+  },
+  cashFeeHelperText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#E53935',
+  },
+  dashedDivider: {
+    width: '100%',
+    height: 1,
+    borderBottomWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(235, 235, 245, 0.96)',
+    marginVertical: 4,
+  },
+  // ── 5-Second Reschedule Request Sent Toast + Undo ──
+  rescheduleToast: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 96,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(235, 235, 245, 0.96)',
+    borderRadius: 16,
+    padding: 14,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000814',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.12,
+        shadowRadius: 16,
+      },
+      android: {
+        elevation: 6,
+      },
+    }),
+  },
+  rescheduleToastIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(26, 130, 255, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rescheduleToastIconText: {
+    fontSize: 16,
+    color: 'rgba(26, 130, 255, 0.9)',
+  },
+  rescheduleToastBody: {
+    flex: 1,
+    gap: 2,
+  },
+  rescheduleToastTitle: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontWeight: '500',
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.5,
+    color: 'rgba(0, 8, 20, 0.96)',
+  },
+  rescheduleToastSub: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(96, 96, 102, 0.96)',
+  },
+  undoPillBtn: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(235, 235, 245, 0.96)',
+  },
+  undoPillBtnText: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontWeight: '600',
+    fontSize: 14,
+    color: 'rgba(0, 8, 20, 0.96)',
   },
 });
