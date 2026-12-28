@@ -496,9 +496,9 @@ export const safeRouter = {
 
     destinationHref = resolveProviderHref(destinationHref);
 
-    // 3. Dismiss any presented modals or sub-screens
+    // 3. Dismiss any presented modals or sub-screens (native only — on web, dismissAll queues an async history popstate that races with router.replace and redirects back to /role-selection)
     try {
-      if (router.canDismiss?.()) {
+      if (typeof window === 'undefined' && router.canDismiss?.()) {
         router.dismissAll?.();
       }
     } catch {}
