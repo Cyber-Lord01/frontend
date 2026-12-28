@@ -21,18 +21,42 @@ interface CustomerAuthDraft {
   resetIdentifier?: string;
 }
 
+const PENDING_DRAFT_KEY = 'trend_pending_auth_draft_v1';
 let pendingAuthDraft: CustomerAuthDraft = {};
 
 export function setPendingAuthDraft(partial: Partial<CustomerAuthDraft>): void {
-  pendingAuthDraft = { ...pendingAuthDraft, ...partial };
+  pendingAuthDraft = { ...getPendingAuthDraft(), ...partial };
+  try {
+    if (typeof window !== 'undefined' && typeof window.sessionStorage !== 'undefined') {
+      window.sessionStorage.setItem(PENDING_DRAFT_KEY, JSON.stringify(pendingAuthDraft));
+    }
+  } catch {}
 }
 
 export function getPendingAuthDraft(): CustomerAuthDraft {
+  if (Object.keys(pendingAuthDraft).length === 0) {
+    try {
+      if (typeof window !== 'undefined' && typeof window.sessionStorage !== 'undefined') {
+        const raw = window.sessionStorage.getItem(PENDING_DRAFT_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            pendingAuthDraft = parsed;
+          }
+        }
+      }
+    } catch {}
+  }
   return pendingAuthDraft;
 }
 
 export function clearPendingAuthDraft(): void {
   pendingAuthDraft = {};
+  try {
+    if (typeof window !== 'undefined' && typeof window.sessionStorage !== 'undefined') {
+      window.sessionStorage.removeItem(PENDING_DRAFT_KEY);
+    }
+  } catch {}
 }
 
 export function peekAuthTokenSync(): string | null | undefined {

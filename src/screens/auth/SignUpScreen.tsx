@@ -163,6 +163,7 @@ export const SignUpScreen = ({ navigation }: { navigation?: any }) => {
         return;
       }
 
+      await clearAuthToken();
       setPendingAuthDraft({
         phone: normalizedPhone,
         password,

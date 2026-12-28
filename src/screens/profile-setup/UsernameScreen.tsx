@@ -200,6 +200,9 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
         }
       } else if (isGoogleSignup) {
         await trendApi.profile.update({ name: trimmed }).catch(() => null);
+      } else {
+        setUsernameError('Your signup session expired. Please go back to Sign Up and try again.');
+        return;
       }
 
       const success = await onCreateAccount(trimmed);
