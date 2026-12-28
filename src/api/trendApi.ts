@@ -64,8 +64,17 @@ export async function getAuthToken(): Promise<string | null> {
 }
 
 export async function setAuthToken(token: string | null): Promise<void> {
+  const prevToken = cachedToken;
   cachedToken = token || null;
+  const tokenChanged = prevToken !== cachedToken;
   try {
+    if (tokenChanged) {
+      await AsyncStorage.multiRemove(['@trend_conversations_v2', '@trend_messages_v2']).catch(() => {});
+      if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+        window.localStorage.removeItem('@trend_conversations_v2');
+        window.localStorage.removeItem('@trend_messages_v2');
+      }
+    }
     if (token) {
       await AsyncStorage.setItem(CUSTOMER_TOKEN_KEY, token);
       await AsyncStorage.setItem('trend_last_active_role', 'client');
