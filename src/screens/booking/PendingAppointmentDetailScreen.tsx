@@ -22,6 +22,12 @@ import { getServiceByIdOrName } from '../../constants/serviceCatalog';
 import { typography } from '../../constants/theme';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
 import { useLiveCatalog } from '../../hooks/useLiveCatalog';
+import { trendApi } from '../../api/trendApi';
+import {
+  ClientRescheduleSheet,
+  ReschedulePopupToast,
+  PendingRescheduleData,
+} from '../../components/ClientRescheduleSheet';
 
 // ── Exact Figma Vector Icons ──
 
@@ -308,6 +314,89 @@ export const PendingAppointmentDetailScreen = () => {
     targetAppointment?.status === 'approved' || (!targetAppointment && (params.status as string) === 'approved')
       ? 'approved'
       : 'pending';
+
+  // Client-side Appointment Reschedule Request state (1:1 Figma node 7294-15175)
+  const bookingIdForReschedule = String(targetAppointment?.id || params.id || '');
+  const [pendingReschedule, setPendingReschedule] = useState<PendingRescheduleData | null>(null);
+  const [rescheduleSheetOpen, setRescheduleSheetOpen] = useState(false);
+  const [rescheduleSecondsLeft, setRescheduleSecondsLeft] = useState(0);
+  const [rescheduleSubmitting, setRescheduleSubmitting] = useState(false);
+  const [rescheduleToast, setRescheduleToast] = useState<'accepted_updating' | 'accepted_done' | 'declined' | null>(null);
+  const [lastReschedulePattern, setLastReschedulePattern] = useState<'date' | 'time' | 'both'>('date');
+
+  useEffect(() => {
+    if (!bookingIdForReschedule) return;
+    let mounted = true;
+    const checkReschedule = async () => {
+      try {
+        const res = await trendApi.bookings.getById(bookingIdForReschedule);
+        const raw = res?.data?.booking?.reschedule_request ?? res?.data?.reschedule_request;
+        if (!mounted) return;
+        const parsed: PendingRescheduleData | null =
+          typeof raw === 'string' ? JSON.parse(raw) : raw || null;
+        if (parsed && Number(parsed.expires_at) > Date.now()) {
+          const secs = Math.max(0, Math.floor((Number(parsed.expires_at) - Date.now()) / 1000));
+          setPendingReschedule((prev) => {
+            if (!prev) setRescheduleSheetOpen(true);
+            return parsed;
+          });
+          setLastReschedulePattern(parsed.pattern || 'date');
+          setRescheduleSecondsLeft(secs);
+        } else {
+          setPendingReschedule(null);
+          setRescheduleSecondsLeft(0);
+        }
+      } catch {
+        // non-fatal
+      }
+    };
+    checkReschedule();
+    const poll = setInterval(checkReschedule, 15000);
+    return () => {
+      mounted = false;
+      clearInterval(poll);
+    };
+  }, [bookingIdForReschedule]);
+
+  useEffect(() => {
+    if (rescheduleSecondsLeft <= 0) return;
+    const t = setInterval(() => {
+      setRescheduleSecondsLeft((s) => {
+        if (s <= 1) {
+          setPendingReschedule(null);
+          setRescheduleSheetOpen(false);
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [rescheduleSecondsLeft > 0]);
+
+  const rescheduleTimerText = `${Math.floor(rescheduleSecondsLeft / 60)}:${String(
+    rescheduleSecondsLeft % 60
+  ).padStart(2, '0')}`;
+
+  const handleRespondReschedule = async (accept: boolean) => {
+    if (!bookingIdForReschedule || rescheduleSubmitting) return;
+    setRescheduleSubmitting(true);
+    try {
+      await trendApi.bookings.rescheduleRespond(bookingIdForReschedule, accept);
+      setRescheduleSheetOpen(false);
+      setPendingReschedule(null);
+      setRescheduleSecondsLeft(0);
+      if (accept) {
+        setRescheduleToast('accepted_updating');
+        setTimeout(() => setRescheduleToast('accepted_done'), 1400);
+        setTimeout(() => setRescheduleToast(null), 5000);
+      } else {
+        setRescheduleToast('declined');
+        setTimeout(() => setRescheduleToast(null), 4500);
+      }
+    } finally {
+      setRescheduleSubmitting(false);
+    }
+  };
 
   const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
   const [isOptionSheetOpen, setIsOptionSheetOpen] = useState<boolean>(false);
@@ -614,24 +703,38 @@ export const PendingAppointmentDetailScreen = () => {
       <View style={[styles.bottomActionBar, { paddingBottom: bottomInset }]}>
         {appointmentState === 'pending' ? (
           <>
-            {/* Left: Message Button */}
+            {/* Left: Message provider Button */}
             <TouchableOpacity
               style={styles.contactProviderButton}
               activeOpacity={0.85}
               onPress={handleMessage}
             >
               <MessageMultipleIcon size={20} color="#FFFFFF" />
-              <Text style={styles.contactProviderText}>Message</Text>
+              <Text style={styles.contactProviderText}>
+                {pendingReschedule ? 'Message provider' : 'Message'}
+              </Text>
             </TouchableOpacity>
 
-            {/* Right: Cancel Button (opens Select Option sheet: Cancel appointment or Book alternative salons) */}
-            <TouchableOpacity
-              style={styles.cancelApprovedButton}
-              activeOpacity={0.8}
-              onPress={() => setIsOptionSheetOpen(true)}
-            >
-              <Text style={styles.cancelApprovedText}>Cancel</Text>
-            </TouchableOpacity>
+            {/* Right: 3:00 Reschedule Countdown Pill (when request pending) OR Cancel Button */}
+            {pendingReschedule && rescheduleSecondsLeft > 0 ? (
+              <TouchableOpacity
+                style={styles.cancelApprovedButton}
+                activeOpacity={0.8}
+                onPress={() => setRescheduleSheetOpen(true)}
+              >
+                <Text style={[styles.cancelApprovedText, { color: '#E53935' }]}>
+                  {rescheduleTimerText}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={styles.cancelApprovedButton}
+                activeOpacity={0.8}
+                onPress={() => setIsOptionSheetOpen(true)}
+              >
+                <Text style={styles.cancelApprovedText}>Cancel</Text>
+              </TouchableOpacity>
+            )}
           </>
         ) : (
           <>
@@ -646,17 +749,48 @@ export const PendingAppointmentDetailScreen = () => {
               <LaurelWreathRightIcon size={20} color="#FFFFFF" />
             </TouchableOpacity>
 
-            {/* Right: Cancel Button */}
-            <TouchableOpacity
-              style={styles.cancelApprovedButton}
-              activeOpacity={0.8}
-              onPress={() => setIsOptionSheetOpen(true)}
-            >
-              <Text style={styles.cancelApprovedText}>Cancel</Text>
-            </TouchableOpacity>
+            {/* Right: 3:00 Reschedule Countdown Pill OR Cancel Button */}
+            {pendingReschedule && rescheduleSecondsLeft > 0 ? (
+              <TouchableOpacity
+                style={styles.cancelApprovedButton}
+                activeOpacity={0.8}
+                onPress={() => setRescheduleSheetOpen(true)}
+              >
+                <Text style={[styles.cancelApprovedText, { color: '#E53935' }]}>
+                  {rescheduleTimerText}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={styles.cancelApprovedButton}
+                activeOpacity={0.8}
+                onPress={() => setIsOptionSheetOpen(true)}
+              >
+                <Text style={styles.cancelApprovedText}>Cancel</Text>
+              </TouchableOpacity>
+            )}
           </>
         )}
       </View>
+
+      <ReschedulePopupToast
+        type={rescheduleToast}
+        businessName={targetAppointment?.salonName || String(params.salonName || 'Salon')}
+        pattern={lastReschedulePattern}
+      />
+
+      <ClientRescheduleSheet
+        visible={rescheduleSheetOpen}
+        businessName={targetAppointment?.salonName || String(params.salonName || 'Salon')}
+        serviceImage={targetAppointment?.serviceImage || null}
+        oldDate={targetAppointment?.date || String(params.date || '')}
+        oldTime={targetAppointment?.time || String(params.time || '')}
+        request={pendingReschedule}
+        submitting={rescheduleSubmitting}
+        onDecline={() => handleRespondReschedule(false)}
+        onAccept={() => handleRespondReschedule(true)}
+        onClose={() => setRescheduleSheetOpen(false)}
+      />
 
       <NativeDockSpacer />
 
