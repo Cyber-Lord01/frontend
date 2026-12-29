@@ -221,6 +221,33 @@ export default function RootLayout() {
     }
   }, [pathname]);
 
+  // Global Web Push sync on every page load/refresh + service worker subscription rotation
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const syncPush = () => {
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+      import('../utils/webPush')
+        .then(({ registerCustomerWebPush }) => registerCustomerWebPush())
+        .catch(() => {});
+      import('../../provider/src/utils/providerAlerts')
+        .then(({ registerWebPushSubscription }) => {
+          registerWebPushSubscription('business').catch(() => {});
+          registerWebPushSubscription('staff').catch(() => {});
+        })
+        .catch(() => {});
+    };
+    syncPush();
+    const onSwMessage = (event: MessageEvent) => {
+      if (event?.data?.type === 'TREND_PUSH_SUBSCRIPTION_CHANGED') {
+        syncPush();
+      }
+    };
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', onSwMessage);
+      return () => navigator.serviceWorker.removeEventListener('message', onSwMessage);
+    }
+  }, [pathname]);
+
   const [fontsLoaded] = useFonts({
     DMSans_400Regular,
     DMSans_500Medium,
