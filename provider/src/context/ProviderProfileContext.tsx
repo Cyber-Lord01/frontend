@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { usePathname } from 'expo-router';
 import { trendApi, getAuthToken } from '../api/trendApi';
 import { normalizeImageUrl } from '../../../src/utils/imageUrl';
 
@@ -65,10 +66,14 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
   const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState<boolean>(defaultProfile.emailNotificationsEnabled);
   const [nameChangedAt, setNameChangedAt] = useState<number | null>(defaultProfile.nameChangedAt);
 
+  const pathname = usePathname();
+  const lastHydratedTokenRef = useRef<string | null>(null);
+
   const refreshProfile = useCallback(async () => {
     try {
       const token = await getAuthToken('business');
       if (!token) return;
+      lastHydratedTokenRef.current = token;
       const [meRes, bizRes] = await Promise.all([
         trendApi.auth.me('business').catch(() => ({ ok: false, data: null } as any)),
         trendApi.business.getMe().catch(() => ({ ok: false, data: null } as any)),
@@ -78,9 +83,11 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
       const resolvedName = String(u.name || u.full_name || bz.owner_name || bz.name || '').trim();
       const resolvedEmail = String(u.email || bz.email || '').trim();
       const resolvedPhone = String(u.phone || bz.phone || '').trim();
-      const resolvedPhoto =
-        String(u.image || u.avatar || u.photo || bz.owner_image || '').trim() ||
+      const rawPhoto =
+        String(u.image || u.avatar || u.photo || bz.owner_image || bz.logo || '').trim() ||
+        (Array.isArray(bz.photos) && bz.photos[0] ? String(bz.photos[0]) : '') ||
         (Array.isArray(bz.images) && bz.images[0] ? String(bz.images[0]) : '');
+      const resolvedPhoto = normalizeImageUrl(rawPhoto, { rejectBlob: true });
 
       const updates: Record<string, any> = {};
       if (resolvedName) {
@@ -144,6 +151,31 @@ export const ProviderProfileProvider: React.FC<{ children: React.ReactNode }> = 
       await refreshProfile();
     })();
   }, [refreshProfile]);
+
+  // Re-hydrate automatically after login, signup, account switch, or whenever owner photo/name is still missing
+  useEffect(() => {
+    let active = true;
+    getAuthToken('business')
+      .then((token) => {
+        if (!active) return;
+        if (!token) {
+          lastHydratedTokenRef.current = null;
+          return;
+        }
+        const tokenChanged = token !== lastHydratedTokenRef.current;
+        if (tokenChanged) {
+          setOwnerName('');
+          setOwnerPhoto(null);
+        }
+        if (tokenChanged || !ownerName || !ownerPhoto) {
+          refreshProfile();
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [pathname, ownerName, ownerPhoto, refreshProfile]);
 
   const persistState = useCallback(async (updated: Record<string, any>) => {
     try {
