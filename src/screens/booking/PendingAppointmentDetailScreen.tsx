@@ -352,7 +352,7 @@ export const PendingAppointmentDetailScreen = () => {
       }
     };
     checkReschedule();
-    const poll = setInterval(checkReschedule, 15000);
+    const poll = setInterval(checkReschedule, 5000);
     return () => {
       mounted = false;
       clearInterval(poll);
@@ -382,7 +382,11 @@ export const PendingAppointmentDetailScreen = () => {
     if (!bookingIdForReschedule || rescheduleSubmitting) return;
     setRescheduleSubmitting(true);
     try {
-      await trendApi.bookings.rescheduleRespond(bookingIdForReschedule, accept);
+      const res = await trendApi.bookings.rescheduleRespond(bookingIdForReschedule, accept);
+      if (!res.ok) {
+        Alert.alert('Reschedule Update Failed', res.error || 'Please try again.');
+        return;
+      }
       setRescheduleSheetOpen(false);
       setPendingReschedule(null);
       setRescheduleSecondsLeft(0);

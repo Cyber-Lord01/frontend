@@ -714,17 +714,40 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
     rescheduleSecondsLeft % 60
   ).padStart(2, '0')}`;
 
+  // Hydrate existing pending reschedule countdown from liveBooking so refresh preserves the 3:00 timer
+  useEffect(() => {
+    const raw = (liveBooking as any)?.reschedule_request;
+    if (!raw) return;
+    try {
+      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (parsed && Number(parsed.expires_at) > Date.now()) {
+        const secs = Math.max(0, Math.floor((Number(parsed.expires_at) - Date.now()) / 1000));
+        setRescheduleSecondsLeft(secs);
+      }
+    } catch {}
+  }, [(liveBooking as any)?.reschedule_request]);
+
   const handleSendRescheduleRequest = async (payload: {
     date?: string;
     start?: string;
     pattern: 'date' | 'time' | 'both';
   }) => {
-    const bookingId = String(params.id || '');
-    if (bookingId) {
-      await trendApi.bookings.rescheduleRequest(bookingId, {
-        date: payload.date,
-        start: payload.start,
-      });
+    const bookingId = String((liveBooking as any)?.id || params.id || '');
+    if (!bookingId) {
+      Alert.alert('Unable to Reschedule', 'Missing appointment ID. Please go back and open this booking again.');
+      return;
+    }
+    const res = await trendApi.bookings.rescheduleRequest(
+      bookingId,
+      {
+        date: payload.date || (liveBooking as any)?.date,
+        start: payload.start || (liveBooking as any)?.start_time,
+      },
+      'business'
+    );
+    if (!res.ok) {
+      Alert.alert('Could Not Send Request', res.error || 'Unable to send reschedule request right now.');
+      return;
     }
     setShowRescheduleModal(false);
     setRescheduleSecondsLeft(180);
@@ -734,10 +757,10 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
   const handleUndoReschedule = async () => {
     setShowRescheduleToast(false);
     setRescheduleSecondsLeft(0);
-    const bookingId = String(params.id || '');
+    const bookingId = String((liveBooking as any)?.id || params.id || '');
     if (bookingId) {
       try {
-        await trendApi.bookings.rescheduleUndo(bookingId);
+        await trendApi.bookings.rescheduleUndo(bookingId, 'business');
       } catch {
         // best-effort
       }
@@ -1440,6 +1463,8 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
       {/* ── 1:1 Figma Reschedule Appointment Modal ── */}
       <RescheduleAppointmentModal
         visible={showRescheduleModal}
+        currentDate={(liveBooking as any)?.date || undefined}
+        currentStart={(liveBooking as any)?.start_time || undefined}
         onClose={() => setShowRescheduleModal(false)}
         onSendRequest={handleSendRescheduleRequest}
       />
