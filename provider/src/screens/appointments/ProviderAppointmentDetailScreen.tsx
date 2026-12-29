@@ -1499,17 +1499,21 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
         onSendRequest={handleSendRescheduleRequest}
       />
 
-      {/* ── 1:1 Figma 5-Second Reschedule Request Sent Toast + Undo ── */}
+      {/* ── 1:1 Figma 5-Second Reschedule Request Sent Toast + Undo (L13182) ── */}
       {showRescheduleToast && (
-        <View style={styles.rescheduleToast}>
-          <Image
-            source={require('../../../assets/icons/reschedule-sent.png')}
-            style={styles.rescheduleToastIcon}
-            resizeMode="contain"
-          />
-          <View style={styles.rescheduleToastBody}>
-            <Text style={styles.rescheduleToastTitle}>Reschedule request sent</Text>
-            <Text style={styles.rescheduleToastSub}>Awaiting client response</Text>
+        <View style={[styles.rescheduleToast, { top: insets.top + 12 }]}>
+          <View style={styles.rescheduleToastTopRow}>
+            <View style={styles.rescheduleToastIconHolder}>
+              <Image
+                source={require('../../../assets/icons/reschedule-sent.png')}
+                style={styles.rescheduleToastIcon}
+                resizeMode="contain"
+              />
+            </View>
+            <View style={styles.rescheduleToastBody}>
+              <Text style={styles.rescheduleToastTitle}>Reschedule request sent</Text>
+              <Text style={styles.rescheduleToastSub}>Awaiting client response</Text>
+            </View>
           </View>
           <TouchableOpacity
             style={styles.undoPillBtn}
@@ -2689,47 +2693,56 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(235, 235, 245, 0.96)',
     marginVertical: 4,
   },
-  // ── 5-Second Reschedule Request Sent Toast + Undo ──
+  // ── 5-Second Reschedule Request Sent Toast + Undo (1:1 Figma L13182) ──
   rescheduleToast: {
     position: 'absolute',
     left: 16,
     right: 16,
-    bottom: 96,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+    zIndex: 100,
+    minHeight: 165,
+    flexDirection: 'column',
+    justifyContent: 'space-between',
+    gap: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: 'rgba(235, 235, 245, 0.96)',
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 24,
+    paddingVertical: 16,
+    paddingHorizontal: 24,
     ...Platform.select({
       ios: {
-        shadowColor: '#000814',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.12,
-        shadowRadius: 16,
+        shadowColor: 'rgba(133, 139, 148, 0.16)',
+        shadowOffset: { width: 8, height: 16 },
+        shadowOpacity: 1,
+        shadowRadius: 24,
       },
       android: {
-        elevation: 6,
+        elevation: 8,
       },
     }),
   },
-  rescheduleToastIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(26, 130, 255, 0.12)',
+  rescheduleToastTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 24,
+  },
+  rescheduleToastIconHolder: {
+    width: 48,
+    height: 48,
+    borderRadius: 31,
+    padding: 8,
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
-  rescheduleToastIconText: {
-    fontSize: 16,
-    color: 'rgba(26, 130, 255, 0.9)',
+  rescheduleToastIcon: {
+    width: 32,
+    height: 32,
   },
   rescheduleToastBody: {
     flex: 1,
-    gap: 2,
+    gap: 4,
   },
   rescheduleToastTitle: {
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
@@ -2741,22 +2754,28 @@ const styles = StyleSheet.create({
   },
   rescheduleToastSub: {
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
-    fontSize: 13,
-    lineHeight: 18,
+    fontWeight: '400',
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.4,
     color: 'rgba(96, 96, 102, 0.96)',
   },
   undoPillBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    width: '100%',
+    height: 40,
+    borderRadius: 24,
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
     borderWidth: 1,
-    borderColor: 'rgba(235, 235, 245, 0.96)',
+    borderColor: 'rgba(192, 192, 204, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   undoPillBtnText: {
-    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
-    fontWeight: '600',
-    fontSize: 14,
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
+    fontWeight: '500',
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.15,
     color: 'rgba(0, 8, 20, 0.96)',
   },
 });

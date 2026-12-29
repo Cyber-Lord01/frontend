@@ -307,14 +307,16 @@ export function StaffAppointmentDetailScreen() {
     <View style={styles.container}>
       <StatusBar style="dark" />
 
-      {/* ── Arrival Notification Sent Toast (1:1 Figma node 5991-30433) ── */}
+      {/* ── Arrival Notification Sent Toast (1:1 Figma L9024 popu notification) ── */}
       {showArrivalToast && (
-        <View style={styles.arrivalToast}>
-          <Image
-            source={require('../../../assets/icons/arrival-bell.png')}
-            style={styles.arrivalToastIcon}
-            resizeMode="contain"
-          />
+        <View style={[styles.arrivalToast, { top: insets.top + 12 }]}>
+          <View style={styles.arrivalToastIconHolder}>
+            <Image
+              source={require('../../../assets/icons/arrival-bell.png')}
+              style={styles.arrivalToastIcon}
+              resizeMode="contain"
+            />
+          </View>
           <View style={styles.arrivalToastTextCol}>
             <Text style={styles.arrivalToastTitle}>Arrival notification sent</Text>
             <Text style={styles.arrivalToastBody}>A reminder has been sent to the client</Text>
@@ -1085,89 +1087,113 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '500',
   },
-  // ── Staff Notify client / Direction + Message Action Row (1:1 Figma node 5991-30433) ──
+  // ── Staff Notify client / Direction + Message Action Row (1:1 Figma L6465: height 40, gap 26, Inter 500 16/24) ──
   staffActionRow: {
+    width: '100%',
+    maxWidth: 358,
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    justifyContent: 'space-between',
+    gap: 16,
+    height: 40,
     marginBottom: 4,
   },
   staffPrimaryActionBtn: {
-    flex: 1.2,
-    height: 48,
+    flex: 1,
+    height: 40,
     borderRadius: 24,
     backgroundColor: 'rgba(0, 8, 20, 0.96)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 10,
     paddingHorizontal: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: 'rgba(133, 139, 148, 0.16)',
+        shadowOffset: { width: 8, height: 16 },
+        shadowOpacity: 1,
+        shadowRadius: 24,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
   },
   staffPrimaryActionText: {
-    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
     fontWeight: '500',
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.15,
     color: '#FFFFFF',
   },
   staffSecondaryActionBtn: {
     flex: 1,
-    height: 48,
+    height: 40,
     borderRadius: 24,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
     borderWidth: 1,
-    borderColor: 'rgba(235, 235, 245, 0.96)',
+    borderColor: 'rgba(192, 192, 204, 0.96)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 10,
     paddingHorizontal: 16,
   },
   staffSecondaryActionText: {
-    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
     fontWeight: '500',
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.15,
     color: 'rgba(0, 8, 20, 0.96)',
   },
-  // ── Arrival Notification Sent Toast ──
+  // ── Arrival Notification Sent Toast (1:1 Figma L9024 popu notification: radius 24, minHeight 106, gap 24, 48x48 holder) ──
   arrivalToast: {
     position: 'absolute',
-    top: 56,
     left: 16,
     right: 16,
     zIndex: 50,
+    minHeight: 106,
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    gap: 12,
+    gap: 24,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: 'rgba(235, 235, 245, 0.96)',
-    borderRadius: 16,
+    borderRadius: 24,
     ...Platform.select({
       ios: {
-        shadowColor: '#000814',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.12,
-        shadowRadius: 16,
+        shadowColor: 'rgba(133, 139, 148, 0.16)',
+        shadowOffset: { width: 8, height: 16 },
+        shadowOpacity: 1,
+        shadowRadius: 24,
       },
       android: {
-        elevation: 6,
+        elevation: 8,
       },
     }),
   },
-  arrivalToastIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+  arrivalToastIconHolder: {
+    width: 48,
+    height: 48,
+    borderRadius: 31,
+    padding: 4,
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+  },
+  arrivalToastIcon: {
+    width: 40,
+    height: 40,
   },
   arrivalToastTextCol: {
     flex: 1,
-    gap: 2,
+    gap: 8,
   },
   arrivalToastTitle: {
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
@@ -1179,8 +1205,10 @@ const styles = StyleSheet.create({
   },
   arrivalToastBody: {
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
-    fontSize: 13,
-    lineHeight: 18,
+    fontWeight: '400',
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.4,
     color: 'rgba(96, 96, 102, 0.96)',
   },
 });

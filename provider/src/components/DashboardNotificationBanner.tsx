@@ -87,21 +87,23 @@ export function DashboardNotificationBanner() {
       activeOpacity={0.9}
       onPress={() => setBanner(null)}
     >
-      {isAccepted ? (
-        <View style={[styles.iconCircle, styles.iconGreen]}>
-          <Text style={styles.iconGlyph}>✓</Text>
-        </View>
-      ) : isDeclined ? (
-        <View style={[styles.iconCircle, styles.iconRed]}>
-          <Text style={styles.iconGlyph}>✕</Text>
-        </View>
-      ) : (
-        <Image
-          source={require('../../assets/icons/reschedule-sent.png')}
-          style={styles.iconImg}
-          resizeMode="contain"
-        />
-      )}
+      <View style={styles.iconHolder}>
+        {isAccepted ? (
+          <View style={[styles.iconCircle, styles.iconGreen]}>
+            <Text style={styles.iconGlyph}>✓</Text>
+          </View>
+        ) : isDeclined ? (
+          <View style={[styles.iconCircle, styles.iconRed]}>
+            <Text style={styles.iconGlyph}>✕</Text>
+          </View>
+        ) : (
+          <Image
+            source={require('../../assets/icons/reschedule-sent.png')}
+            style={styles.iconImg}
+            resizeMode="contain"
+          />
+        )}
+      </View>
       <View style={styles.textCol}>
         <Text style={styles.title} numberOfLines={1}>
           {banner.title}
@@ -121,30 +123,41 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     zIndex: 100,
+    minHeight: 106,
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    gap: 12,
+    gap: 24,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: 'rgba(235, 235, 245, 0.96)',
-    borderRadius: 16,
+    borderRadius: 24,
     ...Platform.select({
       ios: {
-        shadowColor: '#000814',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.14,
-        shadowRadius: 16,
+        shadowColor: 'rgba(133, 139, 148, 0.16)',
+        shadowOffset: { width: 8, height: 16 },
+        shadowOpacity: 1,
+        shadowRadius: 24,
       },
       android: {
         elevation: 8,
       },
     }),
   },
+  iconHolder: {
+    width: 48,
+    height: 48,
+    borderRadius: 31,
+    padding: 4,
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
   iconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -156,17 +169,17 @@ const styles = StyleSheet.create({
   },
   iconGlyph: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
   },
   iconImg: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
   },
   textCol: {
     flex: 1,
-    gap: 2,
+    gap: 8,
   },
   title: {
     fontFamily: FONT_FAMILY,
@@ -178,8 +191,10 @@ const styles = StyleSheet.create({
   },
   body: {
     fontFamily: FONT_FAMILY,
-    fontSize: 13,
-    lineHeight: 18,
+    fontWeight: '400',
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.4,
     color: 'rgba(96, 96, 102, 0.96)',
   },
 });
