@@ -128,7 +128,7 @@ export const NotificationSettingsScreen: React.FC = () => {
     setTestingPush(true);
     setTestPushStatus('Checking permission & subscribing...');
     try {
-      const { requestCustomerPushPermission, registerCustomerWebPush } = await import('../../utils/webPush');
+      const { requestCustomerPushPermission, registerCustomerWebPushDetailed } = await import('../../utils/webPush');
       const { API_BASE_URL, getAuthToken } = await import('../../api/trendApi');
       const perm = await requestCustomerPushPermission();
       if (perm === 'denied') {
@@ -139,9 +139,9 @@ export const NotificationSettingsScreen: React.FC = () => {
         setTestPushStatus('Browser does not support Web Push (on iPhone, install TREND to Home Screen first).');
         return;
       }
-      const subscribed = await registerCustomerWebPush();
-      if (!subscribed) {
-        setTestPushStatus('Could not subscribe this device. Please make sure you are signed in and try again.');
+      const subRes = await registerCustomerWebPushDetailed();
+      if (!subRes.ok) {
+        setTestPushStatus(`Could not subscribe (${subRes.reason || 'unknown'}).`);
         return;
       }
       const token = await getAuthToken();

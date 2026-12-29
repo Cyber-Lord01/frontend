@@ -20,16 +20,19 @@ function uint8ArraysEqual(a: Uint8Array, b: Uint8Array): boolean {
   return true;
 }
 
-async function ensureServiceWorkerRegistration(): Promise<ServiceWorkerRegistration | null> {
-  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
+async function ensureServiceWorkerRegistration(): Promise<{ reg: ServiceWorkerRegistration | null; error?: string }> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return { reg: null, error: 'no_service_worker_api' };
+  }
   try {
-    const existing = await navigator.serviceWorker.getRegistration('/sw.js');
-    if (!existing) {
-      await navigator.serviceWorker.register('/sw.js');
+    let reg = await navigator.serviceWorker.getRegistration('/');
+    if (!reg) {
+      reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
     }
-    return await navigator.serviceWorker.ready;
-  } catch {
-    return null;
+    const ready = await navigator.serviceWorker.ready;
+    return { reg: ready || reg };
+  } catch (e: any) {
+    return { reg: null, error: `sw_error:${String(e?.message || e).slice(0, 80)}` };
   }
 }
 
@@ -49,38 +52,27 @@ async function postSubscription(token: string, sub: PushSubscription): Promise<R
   });
 }
 
-/**
- * Subscribes the Customer's browser via PushManager and saves the subscription
- * to POST /api/push/subscribe using the server's public VAPID key.
- * Automatically rotates stale VAPID subscriptions or endpoints owned by a previous account.
- */
-export async function registerCustomerWebPush(): Promise<boolean> {
-  if (
-    Platform.OS !== 'web' ||
-    typeof window === 'undefined' ||
-    !('serviceWorker' in navigator) ||
-    !('PushManager' in window)
-  ) {
-    return false;
-  }
+export async function registerCustomerWebPushDetailed(): Promise<{ ok: boolean; reason?: string }> {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return { ok: false, reason: 'not_web' };
+  if (!('serviceWorker' in navigator)) return { ok: false, reason: 'no_service_worker' };
+  if (!('PushManager' in window)) return { ok: false, reason: 'no_push_manager' };
   if (typeof window.Notification !== 'undefined' && window.Notification.permission !== 'granted') {
-    return false;
+    return { ok: false, reason: `permission_${window.Notification.permission}` };
   }
   try {
     const token = await getAuthToken();
-    if (!token) return false;
+    if (!token) return { ok: false, reason: 'no_auth_token' };
     const keyRes = await fetch(`${API_BASE_URL}/api/push/vapid-key`);
-    if (!keyRes.ok) return false;
+    if (!keyRes.ok) return { ok: false, reason: `vapid_http_${keyRes.status}` };
     const keyData = await keyRes.json();
-    if (!keyData?.publicKey) return false;
+    if (!keyData?.publicKey) return { ok: false, reason: 'vapid_not_configured' };
 
-    const reg = await ensureServiceWorkerRegistration();
-    if (!reg) return false;
+    const { reg, error: swErr } = await ensureServiceWorkerRegistration();
+    if (!reg) return { ok: false, reason: swErr || 'sw_not_ready' };
 
     const expectedKey = urlBase64ToUint8Array(keyData.publicKey);
     let sub = await reg.pushManager.getSubscription();
 
-    // Rotate if an existing subscription was created with a different VAPID key
     if (sub && sub.options?.applicationServerKey) {
       const currentKey = new Uint8Array(sub.options.applicationServerKey);
       if (!uint8ArraysEqual(currentKey, expectedKey)) {
@@ -98,7 +90,6 @@ export async function registerCustomerWebPush(): Promise<boolean> {
 
     let res = await postSubscription(token, sub);
 
-    // If endpoint belonged to a previously signed-in account on this browser, rotate to a fresh endpoint
     if (res.status === 403) {
       await sub.unsubscribe().catch(() => {});
       sub = await reg.pushManager.subscribe({
@@ -108,10 +99,19 @@ export async function registerCustomerWebPush(): Promise<boolean> {
       res = await postSubscription(token, sub);
     }
 
-    return res.ok;
-  } catch {
-    return false;
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      return { ok: false, reason: `subscribe_${res.status}:${errBody?.error || 'failed'}` };
+    }
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, reason: `exception:${String(e?.message || e).slice(0, 100)}` };
   }
+}
+
+export async function registerCustomerWebPush(): Promise<boolean> {
+  const res = await registerCustomerWebPushDetailed();
+  return res.ok;
 }
 
 /**
