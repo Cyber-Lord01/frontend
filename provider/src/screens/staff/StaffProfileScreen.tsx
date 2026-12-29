@@ -193,6 +193,54 @@ export function StaffProfileScreen() {
   const [activeSegment, setActiveSegment] = useState<'profile' | 'bio'>('profile');
   const [authChecked, setAuthChecked] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(true);
+  const [testingPush, setTestingPush] = useState(false);
+  const [testPushStatus, setTestPushStatus] = useState<string | null>(null);
+
+  const handleStaffTestPush = async () => {
+    if (testingPush) return;
+    setTestingPush(true);
+    setTestPushStatus('Checking permission & subscribing...');
+    try {
+      const { requestAlertPermission, registerWebPushSubscription } = await import('../../utils/providerAlerts');
+      const { API_BASE_URL } = await import('../../api/trendApi');
+      const perm = await requestAlertPermission('staff');
+      if (perm === 'denied') {
+        setTestPushStatus('Blocked in browser settings — allow notifications for trend.org.ng in Chrome Site Settings.');
+        return;
+      }
+      if (perm === 'unsupported') {
+        setTestPushStatus('Browser does not support Web Push (on iPhone, install TREND to Home Screen first).');
+        return;
+      }
+      const subscribed = await registerWebPushSubscription('staff');
+      if (!subscribed) {
+        setTestPushStatus('Could not subscribe this device. Please sign in again and retry.');
+        return;
+      }
+      const token = await getAuthToken('staff');
+      const res = await fetch(`${API_BASE_URL}/api/push/test`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          title: 'TREND Staff Push Active',
+          body: 'Your device is subscribed and receiving live Staff appointment alerts!',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.sent > 0) {
+        setTestPushStatus(`✓ Push sent to ${data.sent} device(s)!`);
+      } else {
+        setTestPushStatus(`Push failed (${res.status}): ${data.reason || data.error || 'No active subscription'}`);
+      }
+    } catch (e: any) {
+      setTestPushStatus(`Push error: ${String(e?.message || e)}`);
+    } finally {
+      setTestingPush(false);
+    }
+  };
 
   // Auth guard: after staff logout, pressing Back must NEVER show the Staff Profile screen.
   useFocusEffect(
@@ -404,6 +452,34 @@ export function StaffProfileScreen() {
                     </View>
                   </TouchableOpacity>
                 </View>
+
+                {Platform.OS === 'web' && (
+                  <View style={{ marginBottom: 12, gap: 6 }}>
+                    <TouchableOpacity
+                      onPress={handleStaffTestPush}
+                      disabled={testingPush}
+                      activeOpacity={0.8}
+                      style={{
+                        height: 44,
+                        borderRadius: 22,
+                        borderWidth: 1,
+                        borderColor: 'rgba(0, 8, 20, 0.2)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: '#FFFFFF',
+                      }}
+                    >
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: 'rgba(0, 8, 20, 0.96)' }}>
+                        {testingPush ? 'Testing Push...' : 'Send Test Push Notification'}
+                      </Text>
+                    </TouchableOpacity>
+                    {testPushStatus ? (
+                      <Text style={{ fontSize: 13, color: testPushStatus.startsWith('✓') ? '#16A34A' : '#E53935' }}>
+                        {testPushStatus}
+                      </Text>
+                    ) : null}
+                  </View>
+                )}
 
                 {/* Red Logout Row (358x56) */}
                 <TouchableOpacity
