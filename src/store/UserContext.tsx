@@ -297,9 +297,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .then((token) => {
           if (token) {
             return trendApi.settings.updateNotifications({
+              push: updated.notificationSettings.push,
               sms: updated.notificationSettings.push,
               email: updated.notificationSettings.email,
-            });
+            } as any);
           }
           return null;
         })
@@ -318,6 +319,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async () => {
     try {
+      await import('../utils/webPush')
+        .then(({ unregisterCustomerWebPush }) => unregisterCustomerWebPush())
+        .catch(() => {});
       await clearAuthToken();
       await Promise.all([
         AsyncStorage.removeItem(USER_STORAGE_KEY),
