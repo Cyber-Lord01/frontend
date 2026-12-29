@@ -703,9 +703,29 @@ export const PendingAppointmentDetailScreen = () => {
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* Approved State: Clean full-width Send Notice pill below card (keeps bottom bar 1:1 2-button Figma) */}
+        {appointmentState === 'approved' && (
+          <TouchableOpacity
+            style={styles.sendNoticeFullButton}
+            activeOpacity={0.8}
+            onPress={async () => {
+              if (bookingIdForReschedule) {
+                try {
+                  await trendApi.bookings.sendNotice(bookingIdForReschedule, 'Hello am on my way');
+                } catch {
+                  // best-effort
+                }
+              }
+              Alert.alert('Notice Sent', 'Your beautician and staff have been notified that you are on your way.');
+            }}
+          >
+            <Text style={styles.sendNoticeFullButtonText}>Send notice (I'm on my way)</Text>
+          </TouchableOpacity>
+        )}
       </ScrollView>
 
-      {/* ── Sticky Bottom Action Bar (Figma: height 80px, shadow) ── */}
+      {/* ── Sticky Bottom Action Bar (1:1 Figma: 2 buttons, gap 16, height 48) ── */}
       <View style={[styles.bottomActionBar, { paddingBottom: bottomInset }]}>
         {appointmentState === 'pending' ? (
           <>
@@ -716,7 +736,7 @@ export const PendingAppointmentDetailScreen = () => {
               onPress={handleMessage}
             >
               <MessageMultipleIcon size={20} color="#FFFFFF" />
-              <Text style={styles.contactProviderText}>
+              <Text style={styles.contactProviderText} numberOfLines={1}>
                 {pendingReschedule ? 'Message provider' : 'Message'}
               </Text>
             </TouchableOpacity>
@@ -728,7 +748,7 @@ export const PendingAppointmentDetailScreen = () => {
                 activeOpacity={0.8}
                 onPress={() => setRescheduleSheetOpen(true)}
               >
-                <Text style={[styles.cancelApprovedText, { color: 'rgba(204, 41, 41, 0.9)' }]}>
+                <Text style={[styles.cancelApprovedText, { color: 'rgba(204, 41, 41, 0.9)' }]} numberOfLines={1}>
                   {rescheduleTimerText}
                 </Text>
               </TouchableOpacity>
@@ -738,41 +758,21 @@ export const PendingAppointmentDetailScreen = () => {
                 activeOpacity={0.8}
                 onPress={() => setIsOptionSheetOpen(true)}
               >
-                <Text style={styles.cancelApprovedText}>Cancel</Text>
+                <Text style={styles.cancelApprovedText} numberOfLines={1}>Cancel</Text>
               </TouchableOpacity>
             )}
           </>
         ) : (
           <>
-            {/* Left: Begin Appointment Button */}
+            {/* Left: Begin Appointment Button (1:1 Figma: flex 1, single line) */}
             <TouchableOpacity
               style={styles.beginAppointmentButton}
               activeOpacity={0.85}
               onPress={handleBeginAppointment}
             >
               <LaurelWreathLeftIcon size={20} color="#FFFFFF" />
-              <Text style={styles.beginAppointmentText}>Begin Appointment</Text>
+              <Text style={styles.beginAppointmentText} numberOfLines={1}>Begin Appointment</Text>
               <LaurelWreathRightIcon size={20} color="#FFFFFF" />
-            </TouchableOpacity>
-
-            {/* Middle: Send Notice Button (pushes "on my way" to BO & Staff) */}
-            <TouchableOpacity
-              style={[styles.cancelApprovedButton, { borderColor: 'rgba(0, 8, 20, 0.2)' }]}
-              activeOpacity={0.8}
-              onPress={async () => {
-                if (bookingIdForReschedule) {
-                  try {
-                    await trendApi.bookings.sendNotice(bookingIdForReschedule, 'Hello am on my way');
-                  } catch {
-                    // best-effort
-                  }
-                }
-                Alert.alert('Notice Sent', 'Your beautician and staff have been notified that you are on your way.');
-              }}
-            >
-              <Text style={[styles.cancelApprovedText, { color: 'rgba(0, 8, 20, 0.96)' }]}>
-                Send notice
-              </Text>
             </TouchableOpacity>
 
             {/* Right: 3:00 Reschedule Countdown Pill OR Cancel Button */}
@@ -782,7 +782,7 @@ export const PendingAppointmentDetailScreen = () => {
                 activeOpacity={0.8}
                 onPress={() => setRescheduleSheetOpen(true)}
               >
-                <Text style={[styles.cancelApprovedText, { color: 'rgba(204, 41, 41, 0.9)' }]}>
+                <Text style={[styles.cancelApprovedText, { color: 'rgba(204, 41, 41, 0.9)' }]} numberOfLines={1}>
                   {rescheduleTimerText}
                 </Text>
               </TouchableOpacity>
@@ -792,7 +792,7 @@ export const PendingAppointmentDetailScreen = () => {
                 activeOpacity={0.8}
                 onPress={() => setIsOptionSheetOpen(true)}
               >
-                <Text style={styles.cancelApprovedText}>Cancel</Text>
+                <Text style={styles.cancelApprovedText} numberOfLines={1}>Cancel</Text>
               </TouchableOpacity>
             )}
           </>
@@ -1336,7 +1336,7 @@ const styles = StyleSheet.create({
     color: 'rgba(0, 8, 20, 0.96)',
   },
 
-  // ── Sticky Bottom Action Bar ──
+  // ── Sticky Bottom Action Bar (1:1 Figma: 2 buttons, gap 16) ──
   bottomActionBar: {
     position: 'absolute',
     bottom: 0,
@@ -1348,7 +1348,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingTop: 12,
-    gap: 12,
+    gap: 16,
     borderTopWidth: 1,
     borderTopColor: 'rgba(235, 235, 245, 0.96)',
     shadowColor: 'rgba(133, 139, 148, 0.12)',
@@ -1360,13 +1360,14 @@ const styles = StyleSheet.create({
 
   // Pending State Bottom Buttons
   contactProviderButton: {
-    flex: 1.5,
+    flex: 1,
     height: 48,
     borderRadius: 24,
     backgroundColor: 'rgba(0, 8, 20, 0.96)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 16,
     gap: 8,
     shadowColor: 'rgba(133, 139, 148, 0.08)',
     shadowOffset: { width: 0, height: 6 },
@@ -1376,8 +1377,8 @@ const styles = StyleSheet.create({
   },
   contactProviderText: {
     ...typography.button,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 24,
     color: '#FFFFFF',
   },
   cancelCountdownButton: {
@@ -1386,18 +1387,38 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(192, 192, 204, 0.96)',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   cancelCountdownText: {
     ...typography.button,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 24,
     color: 'rgba(204, 41, 41, 0.9)',
   },
 
-  // Approved State Bottom Buttons (Figma: width 246px Begin, width 96px Cancel, gap 16)
+  // Approved State: Full-width Send Notice button below card
+  sendNoticeFullButton: {
+    width: '100%',
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
+    borderWidth: 1,
+    borderColor: 'rgba(192, 192, 204, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  sendNoticeFullButtonText: {
+    ...typography.button,
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.15,
+    color: 'rgba(0, 8, 20, 0.96)',
+  },
+
+  // Approved State Bottom Buttons (1:1 Figma: flex 1 Begin Appointment + 112px Cancel/3:00, gap 16)
   beginAppointmentButton: {
     flex: 1,
     height: 48,
@@ -1411,23 +1432,25 @@ const styles = StyleSheet.create({
   },
   beginAppointmentText: {
     ...typography.button,
-    textTransform: 'capitalize',
+    fontSize: 16,
+    lineHeight: 24,
     color: '#FFFFFF',
   },
   cancelApprovedButton: {
-    width: 96,
+    minWidth: 112,
     height: 48,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(192, 192, 204, 0.96)',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
   cancelApprovedText: {
     ...typography.button,
-    textTransform: 'capitalize',
+    fontSize: 16,
+    lineHeight: 24,
     color: 'rgba(204, 41, 41, 0.9)',
   },
 
