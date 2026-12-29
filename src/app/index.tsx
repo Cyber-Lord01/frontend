@@ -74,7 +74,7 @@ export default function OnboardingRoute() {
               : role === 'staff'
                 ? '/partner/staff'
                 : '/home';
-          const verifyPath = role === 'staff' ? '/api/staff/me' : '/api/me';
+          const verifyPath = '/api/auth/me';
           candidates.push({ role, token, route, verifyPath });
         };
 
