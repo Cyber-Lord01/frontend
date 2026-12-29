@@ -52,6 +52,9 @@ export function ProviderLogoutScreen() {
       (window as any).__trendIsLoggingOut = true;
     }
     try {
+      await import('../../utils/providerAlerts')
+        .then(({ unregisterWebPushSubscription }) => unregisterWebPushSubscription('business'))
+        .catch(() => {});
       await clearAuthToken('business');
       resetProviderBookingsHydration();
       await Promise.all([

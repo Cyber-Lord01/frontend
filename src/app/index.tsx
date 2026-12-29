@@ -88,14 +88,19 @@ export default function OnboardingRoute() {
 
         if (candidates.length > 0 && active) {
           const picked = candidates[0];
-          // Auto-subscribe Web Push silently if permission is already granted
+          // Auto-subscribe Web Push silently for all 3 roles if permission is already granted
           if (
-            picked.role === 'client' &&
             Platform.OS === 'web' &&
             typeof Notification !== 'undefined' &&
             Notification.permission === 'granted'
           ) {
-            registerCustomerWebPush().catch(() => {});
+            if (picked.role === 'client') {
+              registerCustomerWebPush().catch(() => {});
+            } else {
+              import('../../provider/src/utils/providerAlerts')
+                .then(({ registerWebPushSubscription }) => registerWebPushSubscription(picked.role as 'business' | 'staff'))
+                .catch(() => {});
+            }
           }
 
           // Navigate immediately to the role's home screen
