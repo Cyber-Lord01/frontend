@@ -1043,35 +1043,65 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
             </View>
           )}
 
-          {/* ── Section 1: Revamped Client Card + Reschedule (1:1 Figma UPDATE HERE) ── */}
+          {/* ── Section 1: Revamped Client Card + Reschedule (1:1 Figma Frame 1000006544) ── */}
           <View style={styles.revampedClientCard}>
-            <View style={styles.userDetailsRow}>
-              <View style={styles.avatarContainer}>
-                <View style={styles.avatarFrame}>
-                  {clientAvatarUri ? (
-                    <SafeImage
-                      source={{ uri: clientAvatarUri }}
-                      style={styles.avatarImage}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <DefaultAvatarPlaceholder style={styles.avatarImage} />
-                  )}
-                </View>
+            <View style={styles.revampedUserDetailsRow}>
+              <View style={styles.revampedAvatarFrame}>
+                {clientAvatarUri ? (
+                  <SafeImage
+                    source={{ uri: clientAvatarUri }}
+                    style={styles.revampedAvatarImage}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <DefaultAvatarPlaceholder style={styles.revampedAvatarImage} />
+                )}
               </View>
 
-              <View style={styles.clientInfoBlock}>
-                <Text style={styles.clientNameText}>{clientName}</Text>
-                <Text style={styles.revampedClientMeta}>
-                  {`${isReturningClient ? 'Returning client' : 'New client'} | ${clientGender || 'Client'}`}
+              <View style={styles.revampedClientInfoCol}>
+                <Text style={styles.revampedClientName} numberOfLines={1}>
+                  {clientName}
                 </Text>
+                <View style={styles.revampedMetaRow}>
+                  <View style={styles.revampedMetaItem}>
+                    <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+                      <Path
+                        d="M18 5L10 9H5C3.9 9 3 9.9 3 11V13C3 14.1 3.9 15 5 15H10L18 19V5Z"
+                        stroke="rgba(96, 96, 102, 0.96)"
+                        strokeWidth={1.5}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <Path
+                        d="M8 15L9.5 20"
+                        stroke="rgba(96, 96, 102, 0.96)"
+                        strokeWidth={1.5}
+                        strokeLinecap="round"
+                      />
+                    </Svg>
+                    <Text style={styles.revampedClientMeta}>
+                      {isReturningClient ? 'Returning client' : 'New client'}
+                    </Text>
+                  </View>
+
+                  <View style={styles.revampedMetaDivider} />
+
+                  <View style={styles.revampedMetaItem}>
+                    <AddMaleIcon size={16} color="rgba(96, 96, 102, 0.96)" />
+                    <Text style={styles.revampedClientMeta}>
+                      {clientGender || 'Client'}
+                    </Text>
+                  </View>
+                </View>
               </View>
             </View>
 
             {!isCompleted && appointmentStatus !== 'cancelled' && !isAwaiting && (
               <View style={styles.rescheduleActionRow}>
                 {rescheduleSecondsLeft > 0 && (
-                  <Text style={styles.rescheduleTimerText}>{rescheduleTimerFormatted}</Text>
+                  <View style={styles.rescheduleTimerPill}>
+                    <Text style={styles.rescheduleTimerText}>{rescheduleTimerFormatted}</Text>
+                  </View>
                 )}
                 <TouchableOpacity
                   style={[
