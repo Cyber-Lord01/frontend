@@ -728,7 +728,7 @@ export const PendingAppointmentDetailScreen = () => {
                 activeOpacity={0.8}
                 onPress={() => setRescheduleSheetOpen(true)}
               >
-                <Text style={[styles.cancelApprovedText, { color: '#E53935' }]}>
+                <Text style={[styles.cancelApprovedText, { color: 'rgba(204, 41, 41, 0.9)' }]}>
                   {rescheduleTimerText}
                 </Text>
               </TouchableOpacity>
@@ -782,7 +782,7 @@ export const PendingAppointmentDetailScreen = () => {
                 activeOpacity={0.8}
                 onPress={() => setRescheduleSheetOpen(true)}
               >
-                <Text style={[styles.cancelApprovedText, { color: '#E53935' }]}>
+                <Text style={[styles.cancelApprovedText, { color: 'rgba(204, 41, 41, 0.9)' }]}>
                   {rescheduleTimerText}
                 </Text>
               </TouchableOpacity>

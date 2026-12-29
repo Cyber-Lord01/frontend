@@ -166,15 +166,17 @@ export function ReschedulePopupToast({
 
   return (
     <View style={styles.popupCard}>
-      <Image
-        source={
-          isDeclined
-            ? require('../assets/icons/reschedule-declined.png')
-            : require('../assets/icons/reschedule-accepted.png')
-        }
-        style={styles.popupIconCircle}
-        resizeMode="contain"
-      />
+      <View style={styles.popupIconHolder}>
+        <Image
+          source={
+            isDeclined
+              ? require('../assets/icons/reschedule-declined.png')
+              : require('../assets/icons/reschedule-accepted.png')
+          }
+          style={styles.popupIconImg}
+          resizeMode="contain"
+        />
+      </View>
       <View style={styles.popupTextCol}>
         <Text style={styles.popupTitle}>{title}</Text>
         <Text style={styles.popupBody}>{body}</Text>
@@ -195,8 +197,19 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingHorizontal: 16,
     paddingTop: 24,
-    paddingBottom: 28,
+    paddingBottom: 32,
     gap: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: 'rgba(133, 139, 148, 0.16)',
+        shadowOffset: { width: 0, height: -8 },
+        shadowOpacity: 1,
+        shadowRadius: 20,
+      },
+      android: {
+        elevation: 12,
+      },
+    }),
   },
   title: {
     fontFamily: FONT_FAMILY,
@@ -208,38 +221,38 @@ const styles = StyleSheet.create({
   },
   caption: {
     fontFamily: FONT_FAMILY,
+    fontWeight: '400',
     fontSize: 14,
     lineHeight: 20,
+    letterSpacing: 0.4,
     color: 'rgba(96, 96, 102, 0.96)',
   },
   captionBold: {
-    fontWeight: '600',
+    fontWeight: '500',
     color: 'rgba(0, 8, 20, 0.96)',
   },
+  // ── Frame 1000006541 (1:1 Figma L16000: gap 26, 112x112 radius 24 thumb) ──
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    backgroundColor: 'rgba(247, 247, 247, 0.96)',
-    borderRadius: 16,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(235, 235, 245, 0.96)',
+    gap: 26,
+    paddingVertical: 4,
   },
   thumb: {
-    width: 72,
-    height: 72,
-    borderRadius: 12,
+    width: 112,
+    height: 112,
+    borderRadius: 24,
+    flexShrink: 0,
   },
   thumbFallback: {
-    backgroundColor: 'rgba(235, 235, 245, 0.96)',
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
   },
   fieldsCol: {
     flex: 1,
-    gap: 8,
+    gap: 16,
   },
   fieldGroup: {
-    gap: 2,
+    gap: 8,
   },
   fieldLabel: {
     fontFamily: FONT_FAMILY,
@@ -251,101 +264,109 @@ const styles = StyleSheet.create({
   },
   fieldValue: {
     fontFamily: FONT_FAMILY,
-    fontWeight: '600',
-    fontSize: 15,
-    lineHeight: 22,
-    color: 'rgba(0, 8, 20, 0.96)',
+    fontWeight: '400',
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.4,
+    color: '#000000',
   },
   fieldValueMuted: {
     fontFamily: FONT_FAMILY,
-    fontWeight: '500',
-    fontSize: 15,
-    lineHeight: 22,
+    fontWeight: '400',
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.4,
     color: 'rgba(96, 96, 102, 0.96)',
   },
+  // ── Frame 1000006535 (1:1 Figma L15912: gap 16, height 48) ──
   actionsRow: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 4,
+    justifyContent: 'space-between',
+    gap: 16,
+    height: 48,
+    marginTop: 8,
   },
   declineBtn: {
     flex: 1,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
     borderWidth: 1,
-    borderColor: 'rgba(235, 235, 245, 0.96)',
+    borderColor: 'rgba(192, 192, 204, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 16,
   },
   declineBtnText: {
-    fontFamily: FONT_FAMILY,
-    fontWeight: '600',
-    fontSize: 15,
-    color: '#E53935',
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
+    fontWeight: '500',
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.15,
+    color: 'rgba(204, 41, 41, 0.9)',
   },
   acceptBtn: {
-    flex: 1.4,
+    flex: 1.15,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#0D1117',
+    backgroundColor: 'rgba(0, 8, 20, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 16,
   },
   acceptBtnText: {
-    fontFamily: FONT_FAMILY,
-    fontWeight: '600',
-    fontSize: 15,
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
+    fontWeight: '500',
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.15,
     color: '#FFFFFF',
   },
-  // ── Top Floating Popup Notification (exact Figma: 16px pad, 10px gap, #FFF, Decorative Outline) ──
+  // ── Top Floating Popup Notification (1:1 Figma L3896: radius 24, minHeight 106, gap 24, 48x48 holder) ──
   popupCard: {
     position: 'absolute',
     top: 56,
     left: 16,
     right: 16,
     zIndex: 50,
+    minHeight: 106,
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    gap: 12,
+    gap: 24,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: 'rgba(235, 235, 245, 0.96)',
-    borderRadius: 16,
+    borderRadius: 24,
     ...Platform.select({
       ios: {
-        shadowColor: '#000814',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.12,
-        shadowRadius: 16,
+        shadowColor: 'rgba(133, 139, 148, 0.16)',
+        shadowOffset: { width: 8, height: 16 },
+        shadowOpacity: 1,
+        shadowRadius: 24,
       },
       android: {
-        elevation: 6,
+        elevation: 8,
       },
     }),
   },
-  popupIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  popupIconHolder: {
+    width: 48,
+    height: 48,
+    borderRadius: 31,
+    padding: 4,
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
-  popupIconGreen: {
-    backgroundColor: '#16A34A',
-  },
-  popupIconRed: {
-    backgroundColor: '#E53935',
-  },
-  popupIconText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
+  popupIconImg: {
+    width: 40,
+    height: 40,
   },
   popupTextCol: {
     flex: 1,
-    gap: 2,
+    gap: 8,
   },
   popupTitle: {
     fontFamily: FONT_FAMILY,
@@ -357,8 +378,10 @@ const styles = StyleSheet.create({
   },
   popupBody: {
     fontFamily: FONT_FAMILY,
-    fontSize: 13,
-    lineHeight: 18,
+    fontWeight: '400',
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.4,
     color: 'rgba(96, 96, 102, 0.96)',
   },
 });
