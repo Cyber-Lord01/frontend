@@ -1043,35 +1043,65 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
             </View>
           )}
 
-          {/* ── Section 1: Revamped Client Card + Reschedule (1:1 Figma UPDATE HERE) ── */}
+          {/* ── Section 1: Revamped Client Card + Reschedule (1:1 Figma Frame 1000006544) ── */}
           <View style={styles.revampedClientCard}>
-            <View style={styles.userDetailsRow}>
-              <View style={styles.avatarContainer}>
-                <View style={styles.avatarFrame}>
-                  {clientAvatarUri ? (
-                    <SafeImage
-                      source={{ uri: clientAvatarUri }}
-                      style={styles.avatarImage}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <DefaultAvatarPlaceholder style={styles.avatarImage} />
-                  )}
-                </View>
+            <View style={styles.revampedUserDetailsRow}>
+              <View style={styles.revampedAvatarFrame}>
+                {clientAvatarUri ? (
+                  <SafeImage
+                    source={{ uri: clientAvatarUri }}
+                    style={styles.revampedAvatarImage}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <DefaultAvatarPlaceholder style={styles.revampedAvatarImage} />
+                )}
               </View>
 
-              <View style={styles.clientInfoBlock}>
-                <Text style={styles.clientNameText}>{clientName}</Text>
-                <Text style={styles.revampedClientMeta}>
-                  {`${isReturningClient ? 'Returning client' : 'New client'} | ${clientGender || 'Client'}`}
+              <View style={styles.revampedClientInfoCol}>
+                <Text style={styles.revampedClientName} numberOfLines={1}>
+                  {clientName}
                 </Text>
+                <View style={styles.revampedMetaRow}>
+                  <View style={styles.revampedMetaItem}>
+                    <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+                      <Path
+                        d="M18 5L10 9H5C3.9 9 3 9.9 3 11V13C3 14.1 3.9 15 5 15H10L18 19V5Z"
+                        stroke="rgba(96, 96, 102, 0.96)"
+                        strokeWidth={1.5}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <Path
+                        d="M8 15L9.5 20"
+                        stroke="rgba(96, 96, 102, 0.96)"
+                        strokeWidth={1.5}
+                        strokeLinecap="round"
+                      />
+                    </Svg>
+                    <Text style={styles.revampedClientMeta}>
+                      {isReturningClient ? 'Returning client' : 'New client'}
+                    </Text>
+                  </View>
+
+                  <View style={styles.revampedMetaDivider} />
+
+                  <View style={styles.revampedMetaItem}>
+                    <AddMaleIcon size={16} color="rgba(96, 96, 102, 0.96)" />
+                    <Text style={styles.revampedClientMeta}>
+                      {clientGender || 'Client'}
+                    </Text>
+                  </View>
+                </View>
               </View>
             </View>
 
             {!isCompleted && appointmentStatus !== 'cancelled' && !isAwaiting && (
               <View style={styles.rescheduleActionRow}>
                 {rescheduleSecondsLeft > 0 && (
-                  <Text style={styles.rescheduleTimerText}>{rescheduleTimerFormatted}</Text>
+                  <View style={styles.rescheduleTimerPill}>
+                    <Text style={styles.rescheduleTimerText}>{rescheduleTimerFormatted}</Text>
+                  </View>
                 )}
                 <TouchableOpacity
                   style={[
@@ -2527,7 +2557,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     includeFontPadding: false,
   },
-  // ── Revamped Client Card & Reschedule (1:1 Figma UPDATE HERE) ──
+  // ── Revamped Client Card & Reschedule (1:1 Figma Frame 1000006544) ──
   revampedClientCard: {
     width: '100%',
     backgroundColor: '#FFFFFF',
@@ -2535,30 +2565,92 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(235, 235, 245, 0.96)',
     borderRadius: 16,
     padding: 16,
+    gap: 24,
+  },
+  revampedUserDetailsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 16,
+  },
+  revampedAvatarFrame: {
+    width: 54,
+    height: 54,
+    borderRadius: 56,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
+  revampedAvatarImage: {
+    width: 54,
+    height: 54,
+    borderRadius: 56,
+  },
+  revampedClientInfoCol: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: 8,
+  },
+  revampedClientName: {
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontWeight: '500',
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.5,
+    color: 'rgba(0, 8, 20, 0.96)',
+  },
+  revampedMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  revampedMetaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 4,
+  },
+  revampedMetaDivider: {
+    width: 1,
+    height: 16,
+    backgroundColor: 'rgba(235, 235, 245, 0.96)',
   },
   revampedClientMeta: {
     fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontWeight: '500',
     fontSize: 14,
     lineHeight: 20,
+    letterSpacing: 0.4,
     color: 'rgba(96, 96, 102, 0.96)',
   },
   rescheduleActionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
+    justifyContent: 'center',
+    gap: 16,
+    height: 40,
+  },
+  rescheduleTimerPill: {
+    minWidth: 62,
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(235, 235, 245, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   rescheduleTimerText: {
-    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
-    fontWeight: '600',
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
+    fontWeight: '500',
     fontSize: 16,
     lineHeight: 24,
-    color: '#E53935',
+    letterSpacing: 0.15,
+    color: 'rgba(204, 41, 41, 0.9)',
   },
   reschedulePillButton: {
     flex: 1,
-    height: 44,
+    height: 40,
     borderRadius: 24,
     backgroundColor: 'rgba(0, 8, 20, 0.96)',
     alignItems: 'center',
@@ -2566,17 +2658,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   reschedulePillButtonDisabled: {
-    backgroundColor: 'rgba(235, 235, 245, 0.96)',
+    backgroundColor: 'rgba(247, 247, 247, 0.96)',
   },
   reschedulePillButtonText: {
-    fontFamily: Platform.OS === 'ios' ? 'SF Pro' : 'DM Sans',
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
     fontWeight: '500',
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.15,
     color: '#FFFFFF',
   },
   reschedulePillButtonTextDisabled: {
-    color: 'rgba(96, 96, 102, 0.7)',
+    color: 'rgba(192, 192, 204, 0.96)',
   },
   // ── Revamped Payment Summary ──
   trendFeeGroup: {
