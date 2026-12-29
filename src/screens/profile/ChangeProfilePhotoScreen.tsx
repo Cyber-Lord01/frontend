@@ -33,7 +33,7 @@ import { SafeImage } from '../../components/ui/SafeImage';
 
 export function ChangeProfilePhotoScreen() {
   const safeRouter = useSafeRouter();
-  const { profileData, setAvatarUri } = useUserContext();
+  const { profileData, updateProfile } = useUserContext();
 
   const existingAvatar = profileData.avatarUri || null;
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
@@ -116,21 +116,21 @@ export function ChangeProfilePhotoScreen() {
     }
   };
 
-  const handleSaveChanges = () => {
+  const handleSaveChanges = async () => {
     if (!selectedPhoto || isSaving) return;
 
     setIsSaving(true);
-    setAvatarUri(selectedPhoto);
-
-    // Fast, responsive feedback: quick 350ms spinner then brief 450ms toast
-    setTimeout(() => {
+    try {
+      await updateProfile({ avatarUri: selectedPhoto });
       setIsSaving(false);
       setShowSuccessToast(true);
-
       setTimeout(() => {
         safeRouter.replace('/profile' as any);
       }, 500);
-    }, 350);
+    } catch {
+      setIsSaving(false);
+      Alert.alert('Upload Failed', 'Unable to save your profile photo right now. Please try again.');
+    }
   };
 
   const spin = rotateAnim.interpolate({

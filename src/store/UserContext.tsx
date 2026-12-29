@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { usePathname } from 'expo-router';
 import { trendApi, getAuthToken, clearAuthToken } from '../api/trendApi';
 import { normalizeImageUrl } from '../utils/imageUrl';
 
@@ -128,6 +129,48 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     loadProfile();
   }, []);
+
+  const pathname = usePathname();
+  const lastHydratedTokenRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getAuthToken()
+      .then(async (token) => {
+        if (!active) return;
+        if (!token) {
+          lastHydratedTokenRef.current = null;
+          return;
+        }
+        const tokenChanged = token !== lastHydratedTokenRef.current;
+        const avatarIsMissingOrBlob =
+          !profileData.avatarUri || /^blob:/i.test(profileData.avatarUri.trim());
+        if (!tokenChanged && !avatarIsMissingOrBlob) return;
+        lastHydratedTokenRef.current = token;
+        const res = await trendApi.auth.me();
+        if (!active || !res.ok || !res.data) return;
+        const user = res.data.user || res.data;
+        if (user.role && user.role !== 'client') return;
+        const remoteAvatar = normalizeImageUrl(user.image, { rejectBlob: true });
+        setProfileData((prev) => {
+          const merged: UserProfileData = {
+            ...prev,
+            fullName: user.name ?? prev.fullName,
+            username: user.username ?? user.name ?? prev.username,
+            phone: user.phone ?? prev.phone,
+            email: user.email ?? prev.email,
+            avatarUri: remoteAvatar ?? normalizeImageUrl(prev.avatarUri, { rejectBlob: true }),
+            isLoggedIn: true,
+          };
+          AsyncStorage.setItem(USER_STORAGE_KEY, JSON.stringify(merged)).catch(() => {});
+          return merged;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [pathname, profileData.avatarUri]);
 
   const updateProfile = useCallback(async (updates: Partial<UserProfileData>) => {
     let nextProfile: UserProfileData | null = null;

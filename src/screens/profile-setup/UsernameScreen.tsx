@@ -80,7 +80,7 @@ const onCreateAccount = async (_username: string): Promise<boolean> => {
 export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
   // ── State ───────────────────────────────────────────────────────────────
   const safeRouter = useSafeRouter();
-  const { setUsername: setContextUsername, profileData } = useUserContext();
+  const { setUsername: setContextUsername, updateProfile, profileData } = useUserContext();
   const [username, setUsername] = useState('');
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -195,6 +195,7 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
             const url = up.data?.url || up.data?.secure_url;
             if (up.ok && url) {
               await trendApi.profile.update({ name: trimmed, image: url });
+              await updateProfile({ avatarUri: url, isLoggedIn: true });
             }
           } catch {}
         }
