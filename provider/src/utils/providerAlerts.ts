@@ -25,11 +25,11 @@ function uint8ArraysEqual(a: Uint8Array, b: Uint8Array): boolean {
 async function ensureServiceWorkerRegistration(): Promise<ServiceWorkerRegistration | null> {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
   try {
-    const existing = await navigator.serviceWorker.getRegistration('/sw.js');
-    if (!existing) {
-      await navigator.serviceWorker.register('/sw.js');
+    let reg = await navigator.serviceWorker.getRegistration('/');
+    if (!reg) {
+      reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
     }
-    return await navigator.serviceWorker.ready;
+    return (await navigator.serviceWorker.ready) || reg;
   } catch {
     return null;
   }
