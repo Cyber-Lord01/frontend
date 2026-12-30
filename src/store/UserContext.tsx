@@ -89,6 +89,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         const token = await getAuthToken();
+        if (!token) {
+          setProfileData({ ...initialProfile, isLoggedIn: false });
+          return;
+        }
         if (token) {
           const res = await trendApi.auth.me();
           if (res.ok && res.data) {
