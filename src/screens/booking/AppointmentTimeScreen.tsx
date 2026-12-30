@@ -228,11 +228,52 @@ export const AppointmentTimeScreen = ({ navigation }: { navigation?: any }) => {
 
   const today = useMemo(() => new Date(), []);
   const dynamic90Days = useMemo(() => generateDynamic90Days(today), [today]);
-  const [carouselDays, setCarouselDays] = useState<DayCardItem[]>(() => generateDynamic90Days(today));
 
-  // Selected Day & Time - strictly start unselected (null)
-  const [selectedDay, setSelectedDay] = useState<DayCardItem | null>(null);
-  const [selectedTimeId, setSelectedTimeId] = useState<string | null>(null);
+  // Parse stored "Month Day, Year" back into a DayCardItem so Back / Refresh preserves selection
+  const resolveStoredDay = (days: DayCardItem[]): DayCardItem | null => {
+    const stored = bookingStore.getAppointmentDate();
+    if (!stored) return null;
+    const m = stored.match(/^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/);
+    if (!m) return null;
+    const monthName = m[1];
+    const dayNum = parseInt(m[2], 10);
+    const year = parseInt(m[3], 10);
+    const existing = days.find(
+      (d) => d.dayNum === dayNum && d.month.toLowerCase() === monthName.toLowerCase() && d.year === year
+    );
+    if (existing) return existing;
+    const mIdx = MONTH_NAMES.findIndex((mn) => mn.toLowerCase() === monthName.toLowerCase());
+    if (mIdx < 0) return null;
+    const dt = new Date(year, mIdx, dayNum);
+    return {
+      id: `day_${year}_${mIdx}_${dayNum}`,
+      dayName: WEEKDAY_NAMES[dt.getDay()],
+      dayNum,
+      month: MONTH_NAMES[mIdx],
+      year,
+      isBooked: false,
+    };
+  };
+
+  const resolveStoredTimeId = (): string | null => {
+    const storedTime = bookingStore.getAppointmentTime();
+    if (!storedTime) return null;
+    const found = TIME_SLOTS_DATA.find((t) => t.time.toLowerCase() === storedTime.toLowerCase());
+    return found ? found.id : null;
+  };
+
+  const [carouselDays, setCarouselDays] = useState<DayCardItem[]>(() => {
+    const base = generateDynamic90Days(today);
+    const stored = resolveStoredDay(base);
+    if (stored && !base.some((d) => d.dayNum === stored.dayNum && d.month === stored.month && d.year === stored.year)) {
+      return [...base, stored];
+    }
+    return base;
+  });
+
+  // Hydrate Selected Day & Time from bookingStore so Back from Specialist or Refresh preserves them
+  const [selectedDay, setSelectedDay] = useState<DayCardItem | null>(() => resolveStoredDay(dynamic90Days));
+  const [selectedTimeId, setSelectedTimeId] = useState<string | null>(() => resolveStoredTimeId());
   const [timeSlots, setTimeSlots] = useState<TimeSlotOption[]>(TIME_SLOTS_DATA);
 
   // Fetch live backend availability whenever the user picks a day
@@ -296,15 +337,6 @@ export const AppointmentTimeScreen = ({ navigation }: { navigation?: any }) => {
 
   // Loading indicator state
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const loadingTimerRef = useRef<any>(null);
-
-  useEffect(() => {
-    return () => {
-      if (loadingTimerRef.current) {
-        clearTimeout(loadingTimerRef.current);
-      }
-    };
-  }, []);
 
   // Calendar Modal State
   const [isCalendarOpen, setIsCalendarOpen] = useState<boolean>(false);
@@ -312,40 +344,38 @@ export const AppointmentTimeScreen = ({ navigation }: { navigation?: any }) => {
   const [calendarYear, setCalendarYear] = useState<number>(today.getFullYear());
   const [calendarTab, setCalendarTab] = useState<'Month' | 'Year'>('Month');
 
-  // Reset selection on focus if coming fresh
+  // Hydrate selection on focus (preserving date & time when returning from Specialist)
   useFocusEffect(
     React.useCallback(() => {
       setIsLoading(false);
-      if (!bookingStore.getAppointmentDate()) {
+      setIsCalendarOpen(false);
+      const restoredDay = resolveStoredDay(dynamic90Days);
+      if (restoredDay) {
+        setSelectedDay(restoredDay);
+      } else {
         setSelectedDay(null);
       }
-      if (!bookingStore.getAppointmentTime()) {
+      const restoredTimeId = resolveStoredTimeId();
+      if (restoredTimeId) {
+        setSelectedTimeId(restoredTimeId);
+      } else {
         setSelectedTimeId(null);
       }
-    }, [])
+    }, [dynamic90Days])
   );
 
-  // Sync to bookingStore
-  useEffect(() => {
-    if (selectedDay) {
-      bookingStore.setAppointmentDate(`${selectedDay.month} ${selectedDay.dayNum}, ${selectedDay.year}`);
-    } else {
-      bookingStore.setAppointmentDate('');
-    }
-  }, [selectedDay]);
-
-  // Handle back navigation safely - resets selection so returning is clean
+  // Handle back navigation safely: close open calendar sheet first, otherwise go one step back
   const handleGoBack = () => {
-    setSelectedDay(null);
-    setSelectedTimeId(null);
-    bookingStore.setAppointmentDate('');
-    bookingStore.setAppointmentTime('');
+    if (isCalendarOpen) {
+      setIsCalendarOpen(false);
+      return;
+    }
     if (navigation?.canGoBack && navigation.canGoBack()) {
       safeRouter.back();
     } else if (safeRouter.canGoBack()) {
       safeRouter.back();
     } else {
-      safeRouter.replace('/home' as any);
+      safeRouter.replace('/appointment-type' as any);
     }
   };
 
@@ -373,19 +403,14 @@ export const AppointmentTimeScreen = ({ navigation }: { navigation?: any }) => {
     }
   };
 
-  // Next Button - shows 4-dot animated loader while navigating to next page
+  // Next Button — navigate immediately to Specialist step without setTimeout races
   const handleNext = () => {
     if (!selectedDay || !selectedTimeId) return;
     const chosenTime = TIME_SLOTS_DATA.find((t) => t.id === selectedTimeId)?.time || '';
     bookingStore.setAppointmentDate(`${selectedDay.month} ${selectedDay.dayNum}, ${selectedDay.year}`);
     bookingStore.setAppointmentTime(chosenTime);
-
-    // Show loading indicator overlay when moving to next page
-    setIsLoading(true);
-    loadingTimerRef.current = setTimeout(() => {
-      setIsLoading(false);
-      safeRouter.push('/appointment-specialist');
-    }, 650);
+    setIsCalendarOpen(false);
+    safeRouter.push('/appointment-specialist');
   };
 
   // Calendar modal month switch

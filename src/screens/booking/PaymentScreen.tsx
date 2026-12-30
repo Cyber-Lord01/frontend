@@ -18,6 +18,7 @@ import { ArrowLeft, Check, ChevronUp, ChevronDown, X } from 'lucide-react-native
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { bookingStore } from '../../utils/bookingStore';
 import { useBookingSessionGuard } from '../../utils/useBookingSessionGuard';
+import { useWebSheetBackHandler } from '../../utils/useWebSheetBackHandler';
 import { useBookingContext } from '../../store/BookingContext';
 import { typography } from '../../constants/theme';
 import { NativeDockSpacer } from '../../components/ui/NativeDockSpacer';
@@ -71,6 +72,7 @@ export const PaymentScreen = ({ navigation }: { navigation?: any }) => {
   const [isEstimateModalRendered, setIsEstimateModalRendered] = useState<boolean>(false);
   const backdropAnim = useRef(new Animated.Value(0)).current;
   const sheetTranslateY = useRef(new Animated.Value(600)).current;
+  useWebSheetBackHandler(isEstimateModalRendered, () => closeEstimateModal(), 'payment_estimate_sheet');
 
   const openEstimateModal = () => {
     setIsEstimateModalRendered(true);

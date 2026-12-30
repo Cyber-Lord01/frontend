@@ -16,6 +16,7 @@ import { useNativeDock } from '../utils/useNativeDock';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { typography } from '../constants/theme';
+import { useWebSheetBackHandler } from '../utils/useWebSheetBackHandler';
 
 const ITEM_HEIGHT = 40;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -52,6 +53,7 @@ export const MonthFilterModal: React.FC<MonthFilterModalProps> = ({
   onSelect,
   isDayDisabled,
 }) => {
+  useWebSheetBackHandler(visible, onClose, 'calendar_sheet');
   const { hasDock, dockHeight } = useNativeDock();
   const bottomExtra = hasDock ? dockHeight : 0;
 
