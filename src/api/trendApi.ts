@@ -60,21 +60,31 @@ export function clearPendingAuthDraft(): void {
 }
 
 export function peekAuthTokenSync(): string | null | undefined {
-  if (cachedToken !== undefined) return cachedToken;
   if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
     try {
       const t = window.localStorage.getItem(CUSTOMER_TOKEN_KEY);
       cachedToken = t || null;
       return cachedToken;
     } catch {
-      return null;
+      return cachedToken ?? null;
     }
   }
+  if (cachedToken !== undefined) return cachedToken;
   return undefined;
 }
 
 export async function getAuthToken(): Promise<string | null> {
-  if (cachedToken !== undefined) {
+  if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+    try {
+      const t = window.localStorage.getItem(CUSTOMER_TOKEN_KEY);
+      if (t) {
+        cachedToken = t;
+        return t;
+      }
+    } catch {
+      // fall through to AsyncStorage
+    }
+  } else if (cachedToken !== undefined) {
     return cachedToken;
   }
   try {
