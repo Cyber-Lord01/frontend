@@ -22,6 +22,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { AcceptAppointmentLoader } from '../../components/AcceptAppointmentLoader';
 import { CancelAppointmentWarningModal } from '../../components/CancelAppointmentWarningModal';
 import { RescheduleAppointmentModal } from '../../components/RescheduleAppointmentModal';
+import { DashboardNotificationBanner } from '../../components/DashboardNotificationBanner';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { appointmentStore, awaitingAppointmentStore, ongoingAppointmentStore } from '../../store/appointmentStore';
 import { trendApi } from '../../api/trendApi';
@@ -936,6 +937,7 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
+      <DashboardNotificationBanner />
 
       {/* ── Fixed Page Header (64px, 1:1 Figma) ── */}
       <View style={[styles.headerContainer, { paddingTop: insets.top }]}>
