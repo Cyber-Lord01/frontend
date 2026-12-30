@@ -317,13 +317,14 @@ export const PendingAppointmentDetailScreen = () => {
       : 'pending';
 
   // Client-side Appointment Reschedule Request state (1:1 Figma node 7294-15175)
-  const bookingIdForReschedule = String(targetAppointment?.id || params.id || '');
+  const bookingIdForReschedule = String((params.id as string) || targetAppointment?.id || '');
   const [pendingReschedule, setPendingReschedule] = useState<PendingRescheduleData | null>(null);
   const [rescheduleSheetOpen, setRescheduleSheetOpen] = useState(false);
   const [rescheduleSecondsLeft, setRescheduleSecondsLeft] = useState(0);
   const [rescheduleSubmitting, setRescheduleSubmitting] = useState(false);
   const [rescheduleToast, setRescheduleToast] = useState<'accepted_updating' | 'accepted_done' | 'declined' | null>(null);
   const [lastReschedulePattern, setLastReschedulePattern] = useState<'date' | 'time' | 'both'>('date');
+  const lastOpenedRescheduleAtRef = React.useRef<number | null>(null);
 
   useEffect(() => {
     if (!bookingIdForReschedule) return;
@@ -331,19 +332,37 @@ export const PendingAppointmentDetailScreen = () => {
     const checkReschedule = async () => {
       try {
         const res = await trendApi.bookings.getById(bookingIdForReschedule);
-        const raw = res?.data?.booking?.reschedule_request ?? res?.data?.reschedule_request;
-        if (!mounted) return;
+        if (!mounted || !res?.ok || !res.data) return;
+        const bk = res.data.booking || res.data;
+        const raw = bk?.reschedule_request;
         const parsed: PendingRescheduleData | null =
           typeof raw === 'string' ? JSON.parse(raw) : raw || null;
-        if (parsed && Number(parsed.expires_at) > Date.now()) {
-          const secs = Math.max(0, Math.floor((Number(parsed.expires_at) - Date.now()) / 1000));
-          setPendingReschedule((prev) => {
-            if (!prev) setRescheduleSheetOpen(true);
-            return parsed;
-          });
+
+        // Compute remaining seconds using server clock when available to avoid phone clock skew
+        const serverNow = Number(bk?.server_now);
+        const serverRemaining = Number(bk?.reschedule_remaining_seconds);
+        let secs = 0;
+        if (parsed) {
+          if (Number.isFinite(serverRemaining) && bk?.reschedule_remaining_seconds !== undefined) {
+            secs = Math.max(0, Math.floor(serverRemaining));
+          } else if (Number.isFinite(serverNow) && serverNow > 0) {
+            secs = Math.max(0, Math.floor((Number(parsed.expires_at) - serverNow) / 1000));
+          } else {
+            secs = Math.max(0, Math.floor((Number(parsed.expires_at) - Date.now()) / 1000));
+          }
+        }
+
+        if (parsed && secs > 0) {
+          const reqStamp = Number((parsed as any).requested_at || parsed.expires_at || 1);
+          setPendingReschedule(parsed);
           setLastReschedulePattern(parsed.pattern || 'date');
           setRescheduleSecondsLeft(secs);
+          if (lastOpenedRescheduleAtRef.current !== reqStamp) {
+            lastOpenedRescheduleAtRef.current = reqStamp;
+            setRescheduleSheetOpen(true);
+          }
         } else {
+          lastOpenedRescheduleAtRef.current = null;
           setPendingReschedule(null);
           setRescheduleSecondsLeft(0);
         }
@@ -352,7 +371,7 @@ export const PendingAppointmentDetailScreen = () => {
       }
     };
     checkReschedule();
-    const poll = setInterval(checkReschedule, 5000);
+    const poll = setInterval(checkReschedule, 3000);
     return () => {
       mounted = false;
       clearInterval(poll);
