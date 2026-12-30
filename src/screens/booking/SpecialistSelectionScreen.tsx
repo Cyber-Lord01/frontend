@@ -75,9 +75,12 @@ export const SpecialistSelectionScreen: React.FC<SpecialistSelectionScreenProps>
     };
   }, [isFromReview, isAddOnSpecialist, mode]);
 
-  // Specialist selection and notes always start in a clean, unselected empty state
-  const [selectedSpecialistIds, setSelectedSpecialistIds] = useState<string[]>([]);
-  const [noteText, setNoteText] = useState<string>('');
+  // Hydrate specialist selection & note from bookingStore on initial flow so Back / Refresh preserves them
+  const [selectedSpecialistIds, setSelectedSpecialistIds] = useState<string[]>(() => {
+    if (isFromReview || isAddOnSpecialist) return [];
+    return bookingStore.getSelectedSpecialists().map((s) => s.id);
+  });
+  const [noteText, setNoteText] = useState<string>(() => bookingStore.getSpecialistNote() || '');
   const [liveSpecialists, setLiveSpecialists] = useState<SpecialistItem[]>([]);
   const [specialistsLoaded, setSpecialistsLoaded] = useState<boolean>(false);
 

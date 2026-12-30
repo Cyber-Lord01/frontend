@@ -36,6 +36,8 @@ export const MOCK_SPECIALISTS: SpecialistItem[] = [];
 
 type Listener = () => void;
 
+const BOOKING_DRAFT_STORAGE_KEY = '@trend_booking_draft_v1';
+
 class BookingStore {
   private serviceId: string = '';
   private serviceName: string = '';
@@ -72,6 +74,89 @@ class BookingStore {
   private paymentType: string | null = null;
   private paymentDetails: BookingPaymentDetails | null = null;
   private listeners: Set<Listener> = new Set();
+
+  constructor() {
+    this.hydrateFromSession();
+  }
+
+  private hydrateFromSession() {
+    if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return;
+    try {
+      const raw = window.sessionStorage.getItem(BOOKING_DRAFT_STORAGE_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.serviceId === 'string') this.serviceId = d.serviceId;
+      if (typeof d.serviceName === 'string') this.serviceName = d.serviceName;
+      if (d.serviceImage !== undefined) this.serviceImage = d.serviceImage;
+      if (d.selectedStyle && typeof d.selectedStyle === 'object') this.selectedStyle = d.selectedStyle;
+      if (typeof d.salonName === 'string') this.salonName = d.salonName;
+      if (typeof d.salonAddress === 'string') this.salonAddress = d.salonAddress;
+      if (typeof d.salonId === 'string') this.salonId = d.salonId;
+      if (typeof d.duration === 'string') this.duration = d.duration;
+      if (typeof d.rating === 'string') this.rating = d.rating;
+      if (typeof d.basePrice === 'number') this.basePrice = d.basePrice;
+      if (typeof d.homeServiceFee === 'number') this.homeServiceFee = d.homeServiceFee;
+      if (typeof d.inPersonFee === 'number') this.inPersonFee = d.inPersonFee;
+      if (d.availableAddOns && typeof d.availableAddOns === 'object') this.availableAddOns = d.availableAddOns;
+      if (Array.isArray(d.availablePackages)) this.availablePackages = d.availablePackages;
+      if (Array.isArray(d.selectedAddOnIds)) this.selectedAddOnIds = new Set(d.selectedAddOnIds);
+      if (typeof d.selectedPackageId === 'string' || d.selectedPackageId === null) this.selectedPackageId = d.selectedPackageId;
+      if (d.selectedSpecialist) this.selectedSpecialist = d.selectedSpecialist;
+      if (Array.isArray(d.selectedSpecialists)) this.selectedSpecialists = d.selectedSpecialists;
+      if (d.addOnSpecialist) this.addOnSpecialist = d.addOnSpecialist;
+      if (typeof d.specialistNote === 'string') this.specialistNote = d.specialistNote;
+      if (typeof d.appointmentDate === 'string') this.appointmentDate = d.appointmentDate;
+      if (typeof d.appointmentTime === 'string') this.appointmentTime = d.appointmentTime;
+      if (typeof d.appointmentType === 'string') this.appointmentType = d.appointmentType;
+      if (typeof d.allowedServiceType === 'string') this.allowedServiceType = d.allowedServiceType;
+      if (typeof d.couponApplied === 'boolean') this.couponApplied = d.couponApplied;
+      if (typeof d.usePoints === 'boolean') this.usePoints = d.usePoints;
+      if (typeof d.paymentType === 'string' || d.paymentType === null) this.paymentType = d.paymentType;
+      if (d.paymentDetails) this.paymentDetails = d.paymentDetails;
+    } catch {
+      // Ignore corrupt sessionStorage
+    }
+  }
+
+  private persistToSession() {
+    if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return;
+    try {
+      const payload = {
+        serviceId: this.serviceId,
+        serviceName: this.serviceName,
+        serviceImage: typeof this.serviceImage === 'string' || (this.serviceImage && typeof this.serviceImage.uri === 'string') ? this.serviceImage : null,
+        selectedStyle: this.selectedStyle,
+        salonName: this.salonName,
+        salonAddress: this.salonAddress,
+        salonId: this.salonId,
+        duration: this.duration,
+        rating: this.rating,
+        basePrice: this.basePrice,
+        homeServiceFee: this.homeServiceFee,
+        inPersonFee: this.inPersonFee,
+        availableAddOns: this.availableAddOns,
+        availablePackages: this.availablePackages,
+        selectedAddOnIds: Array.from(this.selectedAddOnIds),
+        selectedPackageId: this.selectedPackageId,
+        selectedSpecialist: this.selectedSpecialist,
+        selectedSpecialists: this.selectedSpecialists,
+        addOnSpecialist: this.addOnSpecialist,
+        specialistNote: this.specialistNote,
+        appointmentDate: this.appointmentDate,
+        appointmentTime: this.appointmentTime,
+        appointmentType: this.appointmentType,
+        allowedServiceType: this.allowedServiceType,
+        couponApplied: this.couponApplied,
+        usePoints: this.usePoints,
+        paymentType: this.paymentType,
+        paymentDetails: this.paymentDetails,
+      };
+      window.sessionStorage.setItem(BOOKING_DRAFT_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Non-fatal quota/privacy error
+    }
+  }
 
   getServiceId(): string {
     return this.serviceId;
@@ -499,6 +584,7 @@ class BookingStore {
   }
 
   private notify() {
+    this.persistToSession();
     this.listeners.forEach((listener) => listener());
   }
 }

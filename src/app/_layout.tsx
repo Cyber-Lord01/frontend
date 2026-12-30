@@ -176,11 +176,7 @@ function CustomerAuthGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!needsAuth) return;
-    if (syncToken === null) {
-      redirectCustomerToRoleSelection();
-      return;
-    }
-    if (syncToken !== undefined) return;
+    if (syncToken && typeof syncToken === 'string') return;
     let active = true;
     getAuthToken()
       .then((tok) => {
@@ -194,8 +190,7 @@ function CustomerAuthGuard({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {
         if (!active) return;
-        setAsyncAuthState({ path: norm, allowed: false });
-        redirectCustomerToRoleSelection();
+        setAsyncAuthState({ path: norm, allowed: true });
       });
     return () => {
       active = false;
@@ -204,7 +199,7 @@ function CustomerAuthGuard({ children }: { children: React.ReactNode }) {
 
   if (!needsAuth) return <>{children}</>;
   if (syncToken && typeof syncToken === 'string') return <>{children}</>;
-  if (syncToken === undefined && asyncAuthState?.path === norm && asyncAuthState.allowed) {
+  if (asyncAuthState?.path === norm && asyncAuthState.allowed) {
     return <>{children}</>;
   }
   return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />;
@@ -285,6 +280,7 @@ export default function RootLayout() {
 
                 <CustomerAuthGuard>
                 <Stack
+                  initialRouteName="index"
                   screenOptions={{
                     headerShown: false, // We use our own custom headers
                     animation: 'fade',
@@ -294,18 +290,7 @@ export default function RootLayout() {
                     contentStyle: { backgroundColor: '#FFFFFF' },
                   }}
                 >
-                {/* ─── Quick Action Sheets (Drawer / Bottom Sheet Presentation) ─ */}
-                <Stack.Screen
-                  name="appointment-day"
-                  options={{
-                    presentation: 'transparentModal',
-                    animation: 'slide_from_bottom',
-                  }}
-                />
-                <Stack.Screen name="add-card" />
-                <Stack.Screen name="bank-transfer" />
-
-                {/* ─── Onboarding ─────────────────────────────────────────── */}
+                {/* ─── Onboarding (Initial Route) ─────────────────────────── */}
                 <Stack.Screen name="index" />
 
                 {/* ─── Auth Screens ───────────────────────────────────────── */}
@@ -315,10 +300,25 @@ export default function RootLayout() {
                 <Stack.Screen name="email-verification" />
                 <Stack.Screen name="phone-verification" />
                 <Stack.Screen name="sign-up-success" />
+
+                {/* ─── Booking Flow Screens ───────────────────────────────── */}
+                <Stack.Screen name="appointment-type" />
                 <Stack.Screen name="appointment-time" />
+                <Stack.Screen name="appointment-specialist" />
+                <Stack.Screen name="booking-review" />
+                <Stack.Screen name="payment" />
+                <Stack.Screen name="add-card" />
+                <Stack.Screen name="bank-transfer" />
                 <Stack.Screen name="style-selection" />
                 <Stack.Screen name="add-one-product" />
                 <Stack.Screen name="booking-success" />
+                <Stack.Screen
+                  name="appointment-day"
+                  options={{
+                    presentation: 'transparentModal',
+                    animation: 'slide_from_bottom',
+                  }}
+                />
 
                 {/* ─── Profile Setup Wizard ───────────────────────────────── */}
                 <Stack.Screen name="user-location" />
