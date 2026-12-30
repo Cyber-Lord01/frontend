@@ -65,13 +65,13 @@ function mapRemoteBooking(row: any): Appointment {
     serviceName,
     serviceImage: row.service_image || row.service?.images?.[0],
     duration: row.duration ? `${row.duration}min` : '30min',
-    rating: row.rating ? String(row.rating) : '5.0',
+    rating: row.rating && Number(row.rating) > 0 ? String(row.rating) : 'New',
     styleName: row.style_name || serviceName,
     specialist: {
       id: String(row.staff_id || row.staff?.id || row.owner_id || 'sp-1'),
       name: row.staff_name || row.staff?.name || row.owner_name || 'Specialist',
       role: row.staff_title || row.staff?.title || (!row.staff_name && row.owner_name ? 'Business Owner' : 'Specialist'),
-      rating: '5.0',
+      rating: row.staff_rating && Number(row.staff_rating) > 0 ? String(row.staff_rating) : 'New',
       avatarUri: row.staff_image || row.staff?.image || row.owner_image || row.business_logo,
     },
     paymentMethod: (() => {

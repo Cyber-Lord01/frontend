@@ -221,6 +221,7 @@ export async function apiRequest<T = any>(
       method,
       headers: requestHeaders,
       body: fetchBody,
+      cache: 'no-store',
       signal: controller?.signal,
     });
 
