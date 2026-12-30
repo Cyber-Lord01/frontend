@@ -118,9 +118,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setProfileData(merged);
             AsyncStorage.setItem(USER_STORAGE_KEY, JSON.stringify(merged)).catch(() => {});
           } else if (res.status === 401) {
-            await clearAuthToken();
-            await AsyncStorage.removeItem(USER_STORAGE_KEY);
-            setProfileData({ ...DEFAULT_PROFILE, isLoggedIn: false });
+            const currentTok = await getAuthToken();
+            if (currentTok === token) {
+              await clearAuthToken();
+              await AsyncStorage.removeItem(USER_STORAGE_KEY);
+              setProfileData({ ...DEFAULT_PROFILE, isLoggedIn: false });
+            }
           }
         }
       } catch (err) {

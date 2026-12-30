@@ -33,6 +33,7 @@ import { UserProvider } from '../store/UserContext';
 import { BookingProvider } from '../store/BookingContext';
 import { FavoritesProvider } from '../store/FavoritesContext';
 import { MessagesProvider } from '../store/MessagesContext';
+import { ClientRescheduleWatcher } from '../components/ClientRescheduleWatcher';
 import { InAppShareModal } from '../components/InAppShareModal';
 import { BookmarkBottomSheetModal } from '../components/BookmarkBottomSheetModal';
 import { GlobalTopToast } from '../components/ui/GlobalTopToast';
@@ -350,6 +351,9 @@ export default function RootLayout() {
 
               {/* ─── Global Top Toast Notification ─────────────────────── */}
               <GlobalTopToast />
+
+              {/* ─── Global Client Reschedule Request Watcher ──────────── */}
+              <ClientRescheduleWatcher />
 
               {/* ─── Global Native Back Exit Confirmation Dialog ───────── */}
               <ExitAppDialog />
