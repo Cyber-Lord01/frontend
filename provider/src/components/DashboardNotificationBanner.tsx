@@ -63,7 +63,7 @@ export function DashboardNotificationBanner() {
     };
 
     poll();
-    const interval = setInterval(poll, 15000);
+    const interval = setInterval(poll, 8000);
     return () => {
       active = false;
       clearInterval(interval);
@@ -81,6 +81,12 @@ export function DashboardNotificationBanner() {
   const isAccepted = banner.type === 'reschedule_accepted';
   const isDeclined = banner.type === 'reschedule_declined';
 
+  const iconSource = isAccepted
+    ? require('../../assets/icons/reschedule-accepted.png')
+    : isDeclined
+      ? require('../../assets/icons/reschedule-declined.png')
+      : require('../../assets/icons/reschedule-sent.png');
+
   return (
     <TouchableOpacity
       style={styles.card}
@@ -88,21 +94,11 @@ export function DashboardNotificationBanner() {
       onPress={() => setBanner(null)}
     >
       <View style={styles.iconHolder}>
-        {isAccepted ? (
-          <View style={[styles.iconCircle, styles.iconGreen]}>
-            <Text style={styles.iconGlyph}>✓</Text>
-          </View>
-        ) : isDeclined ? (
-          <View style={[styles.iconCircle, styles.iconRed]}>
-            <Text style={styles.iconGlyph}>✕</Text>
-          </View>
-        ) : (
-          <Image
-            source={require('../../assets/icons/reschedule-sent.png')}
-            style={styles.iconImg}
-            resizeMode="contain"
-          />
-        )}
+        <Image
+          source={iconSource}
+          style={styles.iconImg}
+          resizeMode="contain"
+        />
       </View>
       <View style={styles.textCol}>
         <Text style={styles.title} numberOfLines={1}>
@@ -154,28 +150,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   },
-  iconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconGreen: {
-    backgroundColor: '#16A34A',
-  },
-  iconRed: {
-    backgroundColor: '#E53935',
-  },
-  iconGlyph: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
-  },
   iconImg: {
     width: 40,
     height: 40,
-    borderRadius: 20,
   },
   textCol: {
     flex: 1,
