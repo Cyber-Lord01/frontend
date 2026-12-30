@@ -1098,11 +1098,11 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
 
             {!isCompleted && appointmentStatus !== 'cancelled' && !isAwaiting && (
               <View style={styles.rescheduleActionRow}>
-                {rescheduleSecondsLeft > 0 && (
-                  <View style={styles.rescheduleTimerPill}>
-                    <Text style={styles.rescheduleTimerText}>{rescheduleTimerFormatted}</Text>
-                  </View>
-                )}
+                <View style={styles.rescheduleTimerPill}>
+                  <Text style={styles.rescheduleTimerText}>
+                    {rescheduleSecondsLeft > 0 ? rescheduleTimerFormatted : '3:00'}
+                  </Text>
+                </View>
                 <TouchableOpacity
                   style={[
                     styles.reschedulePillButton,
@@ -1117,6 +1117,7 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
                       styles.reschedulePillButtonText,
                       rescheduleSecondsLeft > 0 && styles.reschedulePillButtonTextDisabled,
                     ]}
+                    numberOfLines={1}
                   >
                     {rescheduleSecondsLeft > 0 ? 'Request sent' : 'Reschedule Appointment'}
                   </Text>
@@ -1501,7 +1502,7 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
 
       {/* ── 1:1 Figma 5-Second Reschedule Request Sent Toast + Undo (L13182) ── */}
       {showRescheduleToast && (
-        <View style={[styles.rescheduleToast, { top: insets.top + 12 }]}>
+        <View style={[styles.rescheduleToast, { bottom: 84 + bottomInset }]}>
           <View style={styles.rescheduleToastTopRow}>
             <View style={styles.rescheduleToastIconHolder}>
               <Image
@@ -2567,9 +2568,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: 'rgba(235, 235, 245, 0.96)',
-    borderRadius: 16,
-    padding: 16,
-    gap: 24,
+    borderRadius: 24,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+    gap: 32,
   },
   revampedUserDetailsRow: {
     flexDirection: 'row',
@@ -2629,18 +2631,16 @@ const styles = StyleSheet.create({
   rescheduleActionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     gap: 16,
     height: 40,
   },
   rescheduleTimerPill: {
-    minWidth: 62,
+    minWidth: 72,
     height: 40,
     paddingHorizontal: 14,
     borderRadius: 24,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: 'rgba(235, 235, 245, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
   },
