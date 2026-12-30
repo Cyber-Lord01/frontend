@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { usePathname } from 'expo-router';
 import { trendApi, getAuthToken, extractArray } from '../api/trendApi';
 import { useUserContext } from './UserContext';
 
@@ -88,56 +89,58 @@ const formatCurrentTime = () => {
 
 export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { profileData } = useUserContext();
+  const pathname = usePathname();
+  const isMessagesTab = Boolean(pathname && pathname.toLowerCase().includes('/messages'));
   const [conversations, setConversations] = useState<MessageConversation[]>(DEFAULT_CONVERSATIONS);
   const [messagesMap, setMessagesMap] = useState<Record<string, MessageItem[]>>(DEFAULT_MESSAGES);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load persisted conversations and messages and re-hydrate when auth changes
+  // Load persisted conversations and messages and re-hydrate when auth changes or Messages tab opens
   useEffect(() => {
     const loadStorage = async () => {
       try {
-        setConversations([]);
-        setMessagesMap({});
-
         const token = await getAuthToken();
-        if (token) {
-          const res = await trendApi.conversations.list();
-          if (res.ok && res.data) {
-            const remoteRows = extractArray<any>(res.data, ['conversations']);
-            if (remoteRows.length > 0) {
-              const mapped: MessageConversation[] = remoteRows.map((c: any, idx: number) => ({
-                id: String(c.user_id || c.peer || c.partner_id || c.id || `remote_${idx}`),
-                name:
-                  c.role === 'support' || c.peer === 'trend_support'
-                    ? 'TREND Support'
-                    : c.name || c.partner_name || c.business_name || 'Salon Specialist',
-                avatar:
-                  c.role === 'support' || c.peer === 'trend_support'
-                    ? TREND_SUPPORT_LOGO
-                    : c.image || c.avatar || null,
-                lastMessage: c.last_message || c.lastMessage || '',
-                time:
-                  c.last_at || c.last_message_at || c.updated_at
-                    ? new Date(c.last_at || c.last_message_at || c.updated_at).toLocaleTimeString(
-                        [],
-                        {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        }
-                      )
-                    : formatCurrentTime(),
-                unreadCount: Number(c.unread ?? c.unread_count ?? c.unreadCount ?? 0),
-                salonId: String(c.business_id || c.user_id || c.id || ''),
-                isSupport: c.role === 'support' || c.peer === 'trend_support',
-              }));
-              setConversations(mapped);
-              AsyncStorage.setItem(CONVERSATIONS_STORAGE_KEY, JSON.stringify(mapped)).catch(
-                () => {}
-              );
-            } else {
-              setConversations([]);
-              AsyncStorage.setItem(CONVERSATIONS_STORAGE_KEY, '[]').catch(() => {});
-            }
+        if (!token) {
+          setConversations([]);
+          setMessagesMap({});
+          return;
+        }
+        const res = await trendApi.conversations.list();
+        if (res.ok && res.data) {
+          const remoteRows = extractArray<any>(res.data, ['conversations']);
+          if (remoteRows.length > 0) {
+            const mapped: MessageConversation[] = remoteRows.map((c: any, idx: number) => ({
+              id: String(c.user_id || c.peer || c.partner_id || c.id || `remote_${idx}`),
+              name:
+                c.role === 'support' || c.peer === 'trend_support'
+                  ? 'TREND Support'
+                  : c.name || c.partner_name || c.business_name || 'Salon Specialist',
+              avatar:
+                c.role === 'support' || c.peer === 'trend_support'
+                  ? TREND_SUPPORT_LOGO
+                  : c.image || c.avatar || null,
+              lastMessage: c.last_message || c.lastMessage || '',
+              time:
+                c.last_at || c.last_message_at || c.updated_at
+                  ? new Date(c.last_at || c.last_message_at || c.updated_at).toLocaleTimeString(
+                      [],
+                      {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      }
+                    )
+                  : formatCurrentTime(),
+              unreadCount: Number(c.unread ?? c.unread_count ?? c.unreadCount ?? 0),
+              salonId: String(c.business_id || c.user_id || c.id || ''),
+              isSupport: c.role === 'support' || c.peer === 'trend_support',
+            }));
+            setConversations(mapped);
+            AsyncStorage.setItem(CONVERSATIONS_STORAGE_KEY, JSON.stringify(mapped)).catch(
+              () => {}
+            );
+          } else {
+            setConversations([]);
+            AsyncStorage.setItem(CONVERSATIONS_STORAGE_KEY, '[]').catch(() => {});
           }
         }
       } catch (e) {
@@ -183,7 +186,7 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     }, 8000);
     return () => clearInterval(timer);
-  }, [profileData?.isLoggedIn]);
+  }, [profileData?.isLoggedIn, isMessagesTab]);
 
   // Persist state updates
   const saveState = useCallback(
