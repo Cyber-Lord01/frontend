@@ -167,9 +167,9 @@ export const UserProfileScreen = ({ navigation }: { navigation?: any }) => {
    * Navigate to the next step (UserGenderScreen).
    * Photo is optional, so this button is always enabled.
    */
-  const handleNext = () => {
+  const handleNext = async () => {
     if (profileImageUri) {
-      setAvatarUri(profileImageUri);
+      await setAvatarUri(profileImageUri);
     }
     if (navigation?.navigate) {
       navigation.navigate('UserGender');

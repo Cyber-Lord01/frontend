@@ -16,6 +16,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useSafeRouter } from '../../utils/safeNavigation';
 import { OnboardingHeroVideo } from '../../components/OnboardingHeroVideo';
 import { WebMobileViewport } from '../../components/WebMobileViewport';
+import { useUserContext } from '../../store/UserContext';
+import { getAuthToken } from '../../api/trendApi';
 
 /**
  * Unified Role-Selection / Onboarding Screen (1:1 Figma CSS Converter Tokens)
@@ -27,9 +29,18 @@ import { WebMobileViewport } from '../../components/WebMobileViewport';
  */
 export const RoleSelectionScreen: React.FC = () => {
   const safeRouter = useSafeRouter();
+  const { updateProfile } = useUserContext();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const screenHeight = windowHeight > 0 ? windowHeight : 844;
+
+  const handleSkip = useCallback(async () => {
+    const token = await getAuthToken().catch(() => null);
+    if (!token) {
+      await updateProfile({ isLoggedIn: false });
+    }
+    safeRouter.replace('/home' as any);
+  }, [safeRouter, updateProfile]);
 
   useFocusEffect(
     useCallback(() => {
@@ -83,7 +94,7 @@ export const RoleSelectionScreen: React.FC = () => {
                 { top: Platform.OS === 'web' ? 48 : Math.max(insets.top + 18, 54) },
               ]}
               activeOpacity={0.8}
-              onPress={() => safeRouter.replace('/home' as any)}
+              onPress={handleSkip}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityRole="button"
               accessibilityLabel="Skip and browse as guest"
