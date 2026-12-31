@@ -42,13 +42,24 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const rows = extractArray<any>(res.data, ['conversations']);
         if (rows.length === 0) return;
 
+        const parseUtcTimestamp = (raw: any): Date => {
+          const s = String(raw || '').trim();
+          if (!s) return new Date();
+          const normalized =
+            /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(s) && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(s)
+              ? `${s.replace(' ', 'T')}Z`
+              : s;
+          const d = new Date(normalized);
+          return Number.isFinite(d.getTime()) ? d : new Date();
+        };
+
         const mapped: Conversation[] = rows.map((c: any, idx: number) => ({
           id: String(c.user_id || c.peer || c.id || `remote_conv_${idx}`),
           staffId: String(c.user_id || c.peer || c.partner_id || c.id || `remote_${idx}`),
           lastMessagePreview: c.last_message || c.lastMessage || '',
           lastMessageTime:
             c.last_at || c.last_message_at || c.updated_at
-              ? new Date(c.last_at || c.last_message_at || c.updated_at).toLocaleTimeString([], {
+              ? parseUtcTimestamp(c.last_at || c.last_message_at || c.updated_at).toLocaleTimeString([], {
                   hour: '2-digit',
                   minute: '2-digit',
                 })
