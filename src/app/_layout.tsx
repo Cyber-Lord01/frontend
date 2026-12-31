@@ -217,20 +217,26 @@ export default function RootLayout() {
     }
   }, [pathname]);
 
-  // Global Web Push sync on every page load/refresh + service worker subscription rotation
+  // Global Web Push sync scoped strictly to the active route's role so Client,
+  // Business Owner, and Staff never overwrite/unsubscribe each other's browser endpoint.
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const normPath = String(pathname || '').trim().toLowerCase();
     const syncPush = () => {
       if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-      import('../utils/webPush')
-        .then(({ registerCustomerWebPush }) => registerCustomerWebPush())
-        .catch(() => {});
-      import('../../provider/src/utils/providerAlerts')
-        .then(({ registerWebPushSubscription }) => {
-          registerWebPushSubscription('business').catch(() => {});
-          registerWebPushSubscription('staff').catch(() => {});
-        })
-        .catch(() => {});
+      if (normPath.startsWith('/partner/staff')) {
+        import('../../provider/src/utils/providerAlerts')
+          .then(({ registerWebPushSubscription }) => registerWebPushSubscription('staff'))
+          .catch(() => {});
+      } else if (normPath.startsWith('/partner')) {
+        import('../../provider/src/utils/providerAlerts')
+          .then(({ registerWebPushSubscription }) => registerWebPushSubscription('business'))
+          .catch(() => {});
+      } else {
+        import('../utils/webPush')
+          .then(({ registerCustomerWebPush }) => registerCustomerWebPush())
+          .catch(() => {});
+      }
     };
     syncPush();
     const onSwMessage = (event: MessageEvent) => {

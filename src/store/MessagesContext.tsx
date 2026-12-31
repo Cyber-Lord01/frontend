@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { usePathname } from 'expo-router';
 import { trendApi, getAuthToken, extractArray } from '../api/trendApi';
@@ -87,6 +87,58 @@ const formatCurrentTime = () => {
   return `${hours}:${mins}`;
 };
 
+const parseUtcDate = (raw?: string | number | null): Date => {
+  if (typeof raw === 'number') {
+    return new Date(raw > 1e12 ? raw : raw * 1000);
+  }
+  const s = String(raw || '').trim();
+  if (!s) return new Date();
+  const normalized =
+    /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(s) && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(s)
+      ? `${s.replace(' ', 'T')}Z`
+      : s;
+  const d = new Date(normalized);
+  return Number.isFinite(d.getTime()) ? d : new Date();
+};
+
+const formatServerTime = (raw?: string | number | null): string => {
+  if (!raw) return formatCurrentTime();
+  return parseUtcDate(raw).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const showIncomingMessageNotification = (senderName: string, preview: string) => {
+  if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
+  if (Notification.permission !== 'granted') return;
+  const title = senderName ? `New message from ${senderName}` : 'New message on TREND';
+  const body = (preview || 'You have a new message.').slice(0, 140);
+  try {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.ready
+        .then((reg) =>
+          reg.showNotification(title, {
+            body,
+            icon: '/icon-192.png',
+            badge: '/badge-96.png',
+            tag: `trend-msg-${Date.now()}`,
+            data: { url: '/home/messages', type: 'message' },
+          })
+        )
+        .catch(() => {
+          try {
+            new Notification(title, { body, icon: '/icon-192.png' });
+          } catch {}
+        });
+      return;
+    }
+    new Notification(title, { body, icon: '/icon-192.png' });
+  } catch {
+    // non-fatal
+  }
+};
+
 export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { profileData } = useUserContext();
   const pathname = usePathname();
@@ -94,6 +146,7 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [conversations, setConversations] = useState<MessageConversation[]>(DEFAULT_CONVERSATIONS);
   const [messagesMap, setMessagesMap] = useState<Record<string, MessageItem[]>>(DEFAULT_MESSAGES);
   const [isLoaded, setIsLoaded] = useState(false);
+  const prevUnreadTotalRef = useRef<number>(-1);
 
   // Load persisted conversations and messages and re-hydrate when auth changes or Messages tab opens
   useEffect(() => {
@@ -103,6 +156,7 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (!token) {
           setConversations([]);
           setMessagesMap({});
+          prevUnreadTotalRef.current = -1;
           return;
         }
         const res = await trendApi.conversations.list();
@@ -120,25 +174,18 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                   ? TREND_SUPPORT_LOGO
                   : c.image || c.avatar || null,
               lastMessage: c.last_message || c.lastMessage || '',
-              time:
-                c.last_at || c.last_message_at || c.updated_at
-                  ? new Date(c.last_at || c.last_message_at || c.updated_at).toLocaleTimeString(
-                      [],
-                      {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      }
-                    )
-                  : formatCurrentTime(),
+              time: formatServerTime(c.last_at || c.last_message_at || c.updated_at),
               unreadCount: Number(c.unread ?? c.unread_count ?? c.unreadCount ?? 0),
               salonId: String(c.business_id || c.user_id || c.id || ''),
               isSupport: c.role === 'support' || c.peer === 'trend_support',
             }));
+            prevUnreadTotalRef.current = mapped.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
             setConversations(mapped);
             AsyncStorage.setItem(CONVERSATIONS_STORAGE_KEY, JSON.stringify(mapped)).catch(
               () => {}
             );
           } else {
+            prevUnreadTotalRef.current = 0;
             setConversations([]);
             AsyncStorage.setItem(CONVERSATIONS_STORAGE_KEY, '[]').catch(() => {});
           }
@@ -169,17 +216,19 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               ? TREND_SUPPORT_LOGO
               : c.image || c.avatar || null,
           lastMessage: c.last_message || c.lastMessage || '',
-          time:
-            c.last_at || c.last_message_at || c.updated_at
-              ? new Date(c.last_at || c.last_message_at || c.updated_at).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })
-              : formatCurrentTime(),
+          time: formatServerTime(c.last_at || c.last_message_at || c.updated_at),
           unreadCount: Number(c.unread ?? c.unread_count ?? c.unreadCount ?? 0),
           salonId: String(c.business_id || c.user_id || c.id || ''),
           isSupport: c.role === 'support' || c.peer === 'trend_support',
         }));
+        const nextUnreadTotal = mapped.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+        if (prevUnreadTotalRef.current >= 0 && nextUnreadTotal > prevUnreadTotalRef.current) {
+          const newest = mapped.find((c) => c.unreadCount > 0) || mapped[0];
+          if (newest) {
+            showIncomingMessageNotification(newest.name, newest.lastMessage);
+          }
+        }
+        prevUnreadTotalRef.current = nextUnreadTotal;
         setConversations(mapped);
       } catch {
         // Non-fatal background sync
@@ -414,9 +463,7 @@ export const MessagesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           text: cleanCaption || undefined,
           image: hasMedia ? { uri: m.media_url.trim() } : undefined,
           sender: isMe ? 'user' : 'salon',
-          time: m.created_at
-            ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            : formatCurrentTime(),
+          time: formatServerTime(m.created_at),
         };
       });
       setMessagesMap((prev) => {

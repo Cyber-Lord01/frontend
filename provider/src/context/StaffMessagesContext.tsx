@@ -16,9 +16,19 @@ import { useStaffLoginStore } from './StaffLoginContext';
 const TREND_SUPPORT_LOGO = require('../../../assets/images/trend-beauty-logo.jpg');
 const DEFAULT_AVATAR: any = TREND_SUPPORT_LOGO;
 
+function parseUtcDate(raw?: string): Date {
+  const s = String(raw || '').trim();
+  if (!s) return new Date();
+  const normalized =
+    /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(s) && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(s)
+      ? `${s.replace(' ', 'T')}Z`
+      : s;
+  const d = new Date(normalized);
+  return Number.isFinite(d.getTime()) ? d : new Date();
+}
+
 function formatCurrentTime(iso?: string): string {
-  const now = iso ? new Date(iso) : new Date();
-  const valid = Number.isFinite(now.getTime()) ? now : new Date();
+  const valid = iso ? parseUtcDate(iso) : new Date();
   let hours = valid.getHours();
   const minutes = valid.getMinutes();
   hours = hours % 12;
@@ -341,7 +351,7 @@ export const StaffMessagesProvider: React.FC<{ children: React.ReactNode }> = ({
           const isMe = staffUserIdRef.current
             ? String(m.sender_id) === staffUserIdRef.current
             : String(m.recipient_id) === peerId;
-          const ts = m.created_at ? new Date(m.created_at).getTime() : Date.now();
+          const ts = m.created_at ? parseUtcDate(m.created_at).getTime() : Date.now();
           return {
             id: String(m.id),
             sender: isMe ? 'me' : 'other',
