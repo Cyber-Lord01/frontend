@@ -34,6 +34,7 @@ import { BookingProvider } from '../store/BookingContext';
 import { FavoritesProvider } from '../store/FavoritesContext';
 import { MessagesProvider } from '../store/MessagesContext';
 import { ClientRescheduleWatcher } from '../components/ClientRescheduleWatcher';
+import { ClientNotificationBanner } from '../components/ClientNotificationBanner';
 import { InAppShareModal } from '../components/InAppShareModal';
 import { BookmarkBottomSheetModal } from '../components/BookmarkBottomSheetModal';
 import { GlobalTopToast } from '../components/ui/GlobalTopToast';
@@ -360,6 +361,9 @@ export default function RootLayout() {
 
               {/* ─── Global Client Reschedule Request Watcher ──────────── */}
               <ClientRescheduleWatcher />
+
+              {/* ─── Global Swipeable Client Notification Banner ────────── */}
+              <ClientNotificationBanner />
 
               {/* ─── Global Native Back Exit Confirmation Dialog ───────── */}
               <ExitAppDialog />

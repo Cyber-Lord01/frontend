@@ -11,7 +11,7 @@ const FONT_FAMILY = Platform.select({
 
 interface BannerNotif {
   id: string;
-  type: 'reschedule_accepted' | 'reschedule_declined' | 'client_notice' | 'booking_started' | 'message';
+  type: string;
   title: string;
   body: string;
   role: ProviderAuthRole;
@@ -21,8 +21,13 @@ const MATCH_TYPES = new Set([
   'reschedule_accepted',
   'reschedule_declined',
   'client_notice',
+  'booking_created',
+  'booking_pending',
   'booking_started',
+  'booking_completed',
+  'booking_cancelled',
   'message',
+  'admin_message',
 ]);
 const SHOWN_IDS_STORAGE_KEY = '@trend_shown_partner_banner_ids_v1';
 const MAX_NOTIFICATION_AGE_MS = 15 * 60 * 1000; // 15 minutes
