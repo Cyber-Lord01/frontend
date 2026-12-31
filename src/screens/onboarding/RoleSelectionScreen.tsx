@@ -34,13 +34,17 @@ export const RoleSelectionScreen: React.FC = () => {
   const { height: windowHeight } = useWindowDimensions();
   const screenHeight = windowHeight > 0 ? windowHeight : 844;
 
-  const handleSkip = useCallback(async () => {
+  const handleClientEntry = useCallback(async () => {
     const token = await getAuthToken().catch(() => null);
     if (!token) {
       await updateProfile({ isLoggedIn: false });
     }
     safeRouter.replace('/home' as any);
   }, [safeRouter, updateProfile]);
+
+  const handleBusinessOwnerEntry = useCallback(() => {
+    safeRouter.replace('/partner/dashboard' as any);
+  }, [safeRouter]);
 
   useFocusEffect(
     useCallback(() => {
@@ -87,30 +91,16 @@ export const RoleSelectionScreen: React.FC = () => {
               />
               <Text style={styles.brandText}>Trend</Text>
             </View>
-
-            <TouchableOpacity
-              style={[
-                styles.skipPill,
-                { top: Platform.OS === 'web' ? 48 : Math.max(insets.top + 18, 54) },
-              ]}
-              activeOpacity={0.8}
-              onPress={handleSkip}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              accessibilityRole="button"
-              accessibilityLabel="Skip and browse as guest"
-            >
-              <Text style={styles.skipText}>Skip</Text>
-            </TouchableOpacity>
           </OnboardingHeroVideo>
 
           {/* Lower action controls matching 1:1 Figma */}
           <SafeAreaView style={styles.contentSection} edges={['bottom']}>
             <View style={styles.actionsStack}>
-              {/* Primary CTA: Client (358x48, radius 24, dark primary) */}
+              {/* Primary CTA: Client (358x48, radius 24, dark primary) -> /home directly */}
               <TouchableOpacity
                 style={styles.primaryButton}
                 activeOpacity={0.85}
-                onPress={() => safeRouter.push('/sign-up' as any)}
+                onPress={handleClientEntry}
                 accessibilityRole="button"
                 accessibilityLabel="Client"
               >
@@ -122,7 +112,7 @@ export const RoleSelectionScreen: React.FC = () => {
                 <TouchableOpacity
                   style={styles.secondaryButton}
                   activeOpacity={0.82}
-                  onPress={() => safeRouter.push('/partner' as any)}
+                  onPress={handleBusinessOwnerEntry}
                   accessibilityRole="button"
                   accessibilityLabel="Business owner"
                 >

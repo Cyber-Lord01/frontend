@@ -25,6 +25,9 @@ import { addCreatedService, Service } from '../../hooks/useServices';
 import { StaffMember, useStaff } from '../../hooks/useStaff';
 import { triggerLightHaptic } from '../../utils/haptics';
 import { formatDurationCompact, getServicePricing } from '../../utils/servicePricing';
+import { getAuthToken } from '../../api/trendApi';
+import { setPendingPostAuth } from '../../../../src/utils/pendingPostAuth';
+import { AuthPromptSheet } from '../../../../src/components/AuthPromptSheet';
 
 const FONT_MEDIUM = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_500Medium';
 const FONT_REGULAR = Platform.OS === 'ios' ? 'SF Pro' : 'DMSans_400Regular';
@@ -175,6 +178,7 @@ export const ReviewScreen: React.FC = () => {
 
   const { ownerName, ownerPhoto } = useProviderProfile();
   const [isLoading, setIsLoading] = useState(false);
+  const [isAuthSheetOpen, setIsAuthSheetOpen] = useState(false);
 
   // Back button returns to Step 3 (Add-ons) with draft intact per Figma flow
   const handleBack = () => {
@@ -202,6 +206,16 @@ export const ReviewScreen: React.FC = () => {
     }
     if (!isStep2Valid) {
       safeRouter.push('/business-services-staff' as any);
+      return;
+    }
+
+    const token = await getAuthToken('business').catch(() => null);
+    if (!token) {
+      setPendingPostAuth('business', {
+        pathname: '/business-services-review',
+        label: 'publish your service',
+      });
+      setIsAuthSheetOpen(true);
       return;
     }
 
@@ -414,6 +428,22 @@ export const ReviewScreen: React.FC = () => {
         dotGap={20}
         overlayOpacity={0.1}
         dotColor="rgba(0, 8, 20, 0.96)"
+      />
+
+      <AuthPromptSheet
+        visible={isAuthSheetOpen}
+        title="Sign up to publish your service"
+        description="Create a business account or sign in to publish — your service details, pricing, photos, and add-ons are saved."
+        primaryLabel="Create Business Account"
+        onCreateAccount={() => {
+          setIsAuthSheetOpen(false);
+          safeRouter.push('/sign-up-business-owner' as any);
+        }}
+        onSignIn={() => {
+          setIsAuthSheetOpen(false);
+          safeRouter.push('/login-business-owner' as any);
+        }}
+        onClose={() => setIsAuthSheetOpen(false)}
       />
 
       <NativeDockSpacer backgroundColor="#FFFFFF" />

@@ -80,12 +80,19 @@ class BookingStore {
   }
 
   private hydrateFromSession() {
-    if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return;
+    if (typeof window === 'undefined') return;
     try {
-      const raw = window.sessionStorage.getItem(BOOKING_DRAFT_STORAGE_KEY);
+      const raw =
+        window.sessionStorage?.getItem(BOOKING_DRAFT_STORAGE_KEY) ||
+        window.localStorage?.getItem(BOOKING_DRAFT_STORAGE_KEY);
       if (!raw) return;
       const d = JSON.parse(raw);
       if (!d || typeof d !== 'object') return;
+      if (d._expiresAt && Number(d._expiresAt) < Date.now()) {
+        window.sessionStorage?.removeItem(BOOKING_DRAFT_STORAGE_KEY);
+        window.localStorage?.removeItem(BOOKING_DRAFT_STORAGE_KEY);
+        return;
+      }
       if (typeof d.serviceId === 'string') this.serviceId = d.serviceId;
       if (typeof d.serviceName === 'string') this.serviceName = d.serviceName;
       if (d.serviceImage !== undefined) this.serviceImage = d.serviceImage;
@@ -115,14 +122,15 @@ class BookingStore {
       if (typeof d.paymentType === 'string' || d.paymentType === null) this.paymentType = d.paymentType;
       if (d.paymentDetails) this.paymentDetails = d.paymentDetails;
     } catch {
-      // Ignore corrupt sessionStorage
+      // Ignore corrupt storage
     }
   }
 
   private persistToSession() {
-    if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return;
+    if (typeof window === 'undefined') return;
     try {
       const payload = {
+        _expiresAt: Date.now() + 2 * 60 * 60 * 1000,
         serviceId: this.serviceId,
         serviceName: this.serviceName,
         serviceImage: typeof this.serviceImage === 'string' || (this.serviceImage && typeof this.serviceImage.uri === 'string') ? this.serviceImage : null,
@@ -152,7 +160,9 @@ class BookingStore {
         paymentType: this.paymentType,
         paymentDetails: this.paymentDetails,
       };
-      window.sessionStorage.setItem(BOOKING_DRAFT_STORAGE_KEY, JSON.stringify(payload));
+      const serialized = JSON.stringify(payload);
+      window.sessionStorage?.setItem(BOOKING_DRAFT_STORAGE_KEY, serialized);
+      window.localStorage?.setItem(BOOKING_DRAFT_STORAGE_KEY, serialized);
     } catch {
       // Non-fatal quota/privacy error
     }

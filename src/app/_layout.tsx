@@ -136,7 +136,6 @@ const CUSTOMER_PROTECTED_EXACT = new Set<string>([
   '/review-appointment',
   '/review-experience',
   '/customer-review',
-  '/booking-review',
   '/booking-success',
   '/successful-booking',
   '/payment',

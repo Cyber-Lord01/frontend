@@ -256,6 +256,18 @@ export const BusinessOwnerLoginScreen: React.FC<BusinessOwnerLoginScreenProps> =
     } catch {}
 
     setIsLoading(false);
+    try {
+      const { consumePendingPostAuth } = await import('../../../../src/utils/pendingPostAuth');
+      const pending = await consumePendingPostAuth('business');
+      if (pending?.pathname) {
+        safeRouter.resetRoot(
+          pending.params
+            ? ({ pathname: pending.pathname, params: pending.params } as any)
+            : (pending.pathname as any)
+        );
+        return;
+      }
+    } catch {}
     safeRouter.resetRoot('/dashboard' as any);
   };
 
@@ -298,6 +310,18 @@ export const BusinessOwnerLoginScreen: React.FC<BusinessOwnerLoginScreenProps> =
       if (res.created || !hasBusiness) {
         safeRouter.push('/business-owner-profile' as any);
       } else {
+        try {
+          const { consumePendingPostAuth } = await import('../../../../src/utils/pendingPostAuth');
+          const pending = await consumePendingPostAuth('business');
+          if (pending?.pathname) {
+            safeRouter.resetRoot(
+              pending.params
+                ? ({ pathname: pending.pathname, params: pending.params } as any)
+                : (pending.pathname as any)
+            );
+            return;
+          }
+        } catch {}
         safeRouter.resetRoot('/dashboard' as any);
       }
     },

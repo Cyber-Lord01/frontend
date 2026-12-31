@@ -45,7 +45,9 @@ import { shareStore } from '../../utils/shareStore';
 import { useSkeletonCadence } from '../../hooks/useSkeletonCadence';
 import { TextSkeleton } from '../../components/ui/TextSkeleton';
 import { useLiveCatalog, formatNaira, formatDuration } from '../../hooks/useLiveCatalog';
-import { trendApi } from '../../api/trendApi';
+import { trendApi, getAuthToken } from '../../api/trendApi';
+import { setPendingPostAuth } from '../../utils/pendingPostAuth';
+import { AuthPromptSheet } from '../../components/AuthPromptSheet';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -625,6 +627,7 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [isSortModalOpen, setIsSortModalOpen] = useState(false);
+  const [isContactAuthSheetOpen, setIsContactAuthSheetOpen] = useState(false);
   const categoryTabsScrollRef = useRef<ScrollView>(null);
   const categoryLayouts = useRef<{ [key: string]: { x: number; width: number } }>({});
   const fadeAnim = useRef(new Animated.Value(1)).current;
@@ -1071,12 +1074,22 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
             <TouchableOpacity
               style={styles.contactButton}
               activeOpacity={0.7}
-              onPress={() =>
+              onPress={async () => {
+                const token = await getAuthToken().catch(() => null);
+                if (!token) {
+                  setPendingPostAuth('client', {
+                    pathname: '/chat/[id]',
+                    params: { id: salon.ownerId || salon.id, name: salon.name },
+                    label: `message ${salon.name}`,
+                  });
+                  setIsContactAuthSheetOpen(true);
+                  return;
+                }
                 safeRouter.push({
                   pathname: '/chat/[id]',
                   params: { id: salon.ownerId || salon.id, name: salon.name },
-                } as any)
-              }
+                } as any);
+              }}
             >
               <ContactIcon size={20} color="#141B34" />
               <Text style={styles.actionButtonText}>Contact</Text>
@@ -1249,6 +1262,21 @@ export const SalonDetailScreen = ({ salonId }: { salonId?: string }) => {
           )}
         </Animated.View>
       </ScrollView>
+
+      <AuthPromptSheet
+        visible={isContactAuthSheetOpen}
+        title="Sign up to message this salon"
+        description={`Create an account or sign in to chat with ${salon.name} — we'll open this conversation right after you sign in.`}
+        onCreateAccount={() => {
+          setIsContactAuthSheetOpen(false);
+          safeRouter.push('/sign-up' as any);
+        }}
+        onSignIn={() => {
+          setIsContactAuthSheetOpen(false);
+          safeRouter.push('/sign-in' as any);
+        }}
+        onClose={() => setIsContactAuthSheetOpen(false)}
+      />
 
       {/* ─── Salon Sort / Filter Modal ────────────────────────────────────── */}
       <SalonSortModal

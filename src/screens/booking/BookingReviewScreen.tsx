@@ -33,6 +33,9 @@ import {
 } from 'lucide-react-native';
 import { formatDisplayLocation } from '../../utils/locationFormatter';
 import { bookingStore, SpecialistItem } from '../../utils/bookingStore';
+import { getAuthToken } from '../../api/trendApi';
+import { setPendingPostAuth } from '../../utils/pendingPostAuth';
+import { AuthPromptSheet } from '../../components/AuthPromptSheet';
 import { useBookingSessionGuard } from '../../utils/useBookingSessionGuard';
 import { AddOnCatalogItem } from '../../constants/addOneCatalog';
 import { PACKAGE_CATALOG, PackageItem } from '../../constants/packageCatalog';
@@ -283,13 +286,24 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
     });
   };
 
-  const handlePay = () => {
+  const [isAuthSheetOpen, setIsAuthSheetOpen] = useState(false);
+
+  const handlePay = async () => {
     if (!hasSpecialist || (selectedSpecialists.length === 0 && !selectedSpecialist)) {
       setSpecialistError(true);
       scrollViewRef.current?.scrollTo({ y: 0, animated: true });
       return;
     }
     setSpecialistError(false);
+    const token = await getAuthToken().catch(() => null);
+    if (!token) {
+      setPendingPostAuth('client', {
+        pathname: '/payment',
+        label: 'complete your booking',
+      });
+      setIsAuthSheetOpen(true);
+      return;
+    }
     safeRouter.push('/payment');
   };
 
@@ -912,6 +926,21 @@ export const BookingReviewScreen = ({ navigation }: { navigation?: any }) => {
           bookingStore.setAppointmentType(type);
         }}
         onClose={() => setIsTypeModalVisible(false)}
+      />
+
+      <AuthPromptSheet
+        visible={isAuthSheetOpen}
+        title="Sign up to complete your booking"
+        description="Create an account or sign in to proceed to payment — your selected service, date, time, and specialist are saved."
+        onCreateAccount={() => {
+          setIsAuthSheetOpen(false);
+          safeRouter.push('/sign-up' as any);
+        }}
+        onSignIn={() => {
+          setIsAuthSheetOpen(false);
+          safeRouter.push('/sign-in' as any);
+        }}
+        onClose={() => setIsAuthSheetOpen(false)}
       />
     </SafeAreaView>
   );

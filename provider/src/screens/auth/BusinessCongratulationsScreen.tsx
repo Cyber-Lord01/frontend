@@ -403,6 +403,18 @@ export const BusinessCongratulationsScreen: React.FC = () => {
       } catch (err) {
         console.warn('Failed to reset tutorial state:', err);
       }
+      try {
+        const { consumePendingPostAuth } = await import('../../../../src/utils/pendingPostAuth');
+        const pending = await consumePendingPostAuth('business');
+        if (pending?.pathname) {
+          safeRouter.resetRoot(
+            pending.params
+              ? ({ pathname: pending.pathname, params: pending.params } as any)
+              : (pending.pathname as any)
+          );
+          return;
+        }
+      } catch {}
       safeRouter.resetRoot({
         pathname: '/dashboard',
         params: { fromSignup: 'true' },

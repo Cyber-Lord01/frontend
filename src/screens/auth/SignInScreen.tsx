@@ -255,7 +255,15 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
           .catch(() => {});
       }
 
-      if (navigation?.navigate) {
+      const { consumePendingPostAuth } = await import('../../utils/pendingPostAuth');
+      const pending = await consumePendingPostAuth('client');
+      if (pending?.pathname) {
+        safeRouter.resetRoot(
+          pending.params
+            ? ({ pathname: pending.pathname, params: pending.params } as any)
+            : (pending.pathname as any)
+        );
+      } else if (navigation?.navigate) {
         navigation.navigate('Home');
       } else {
         safeRouter.resetRoot('/home' as any);
@@ -291,10 +299,20 @@ export const SignInScreen = ({ navigation }: { navigation?: any }) => {
 
       if (res.created) {
         safeRouter.push('/user-location' as any);
-      } else if (navigation?.navigate) {
-        navigation.navigate('Home');
       } else {
-        safeRouter.resetRoot('/home' as any);
+        const { consumePendingPostAuth } = await import('../../utils/pendingPostAuth');
+        const pending = await consumePendingPostAuth('client');
+        if (pending?.pathname) {
+          safeRouter.resetRoot(
+            pending.params
+              ? ({ pathname: pending.pathname, params: pending.params } as any)
+              : (pending.pathname as any)
+          );
+        } else if (navigation?.navigate) {
+          navigation.navigate('Home');
+        } else {
+          safeRouter.resetRoot('/home' as any);
+        }
       }
     },
     [navigation, safeRouter, updateProfile]

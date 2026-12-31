@@ -52,7 +52,9 @@ import {
   hydrateProviderBookingsFromApi,
   resetProviderBookingsHydration,
 } from '../../store/appointmentStore';
-import { trendApi } from '../../api/trendApi';
+import { trendApi, peekAuthTokenSync } from '../../api/trendApi';
+import { setPendingPostAuth } from '../../../../src/utils/pendingPostAuth';
+import { AuthPromptSheet } from '../../../../src/components/AuthPromptSheet';
 import {
   getAlertPermissionState,
   requestAlertPermission,
@@ -487,9 +489,10 @@ export const ProviderDashboardScreen: React.FC = () => {
     setShowDashboardOverlayAfterReport,
     justSignedUp,
     setJustSignedUp,
-    isGuestMode,
+    isGuestMode: rawIsGuestMode,
     setGuestMode,
   } = useProviderOnboarding();
+  const isGuestMode = rawIsGuestMode || !peekAuthTokenSync('business');
   const [guestGateAction, setGuestGateAction] = useState<string | null>(null);
 
   // Show a clean confirmation-style notification pop-up once dashboard is ready (web only, never during tutorial or Guest preview)
@@ -776,14 +779,14 @@ export const ProviderDashboardScreen: React.FC = () => {
             >
               {/* Luminous Lux (Full dynamic name) */}
               <Text style={styles.businessName} numberOfLines={1}>
-                {isGuestMode ? 'Your Salon (Guest Preview)' : business.name}
+                {isGuestMode ? 'Welcome to TREND' : business.name}
               </Text>
 
               {/* Business Address Row */}
               <View style={styles.addressRow}>
                 <Location01Icon size={16} color="rgba(96, 96, 102, 0.96)" />
                 <Text style={styles.addressText} numberOfLines={1}>
-                  {isGuestMode ? 'Explore mode — Nigeria' : formatDisplayLocation(business.address)}
+                  {isGuestMode ? 'Set up your salon' : formatDisplayLocation(business.address)}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -803,53 +806,6 @@ export const ProviderDashboardScreen: React.FC = () => {
               />
             </TutorialTarget>
           </View>
-
-          {/* ── Business Guest Mode Banner ── */}
-          {isGuestMode && (
-            <View style={styles.noServiceBannerCard}>
-              <View style={styles.noServiceBannerHeader}>
-                <View style={styles.noServiceDot} />
-                <Text style={styles.noServiceBannerBadge}>Guest Preview</Text>
-              </View>
-              <Text style={styles.noServiceBannerTitle}>
-                Explore Trend Business freely
-              </Text>
-              <Text style={styles.noServiceBannerMeta}>
-                Create a business account when you&apos;re ready to publish services, add staff, and accept bookings.
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 2 }}>
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  style={styles.noServiceBannerBtn}
-                  onPress={() => {
-                    setGuestMode(false);
-                    safeRouter.push('/sign-up' as any);
-                  }}
-                >
-                  <Text style={styles.noServiceBannerBtnText}>Create Account</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  style={[
-                    styles.noServiceBannerBtn,
-                    {
-                      backgroundColor: '#FFFFFF',
-                      borderWidth: 1,
-                      borderColor: 'rgba(192, 192, 204, 0.96)',
-                    },
-                  ]}
-                  onPress={() => {
-                    setGuestMode(false);
-                    safeRouter.push('/login' as any);
-                  }}
-                >
-                  <Text style={[styles.noServiceBannerBtnText, { color: 'rgba(0, 8, 20, 0.96)' }]}>
-                    Sign In
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
 
           {/* ── 0-Service Go-Live Banner (shown after tutorial until at least 1 service is added) ── */}
           {!isGuestMode && !isServicesLoading && services.length === 0 && phase === 'done' && (
@@ -1444,62 +1400,32 @@ export const ProviderDashboardScreen: React.FC = () => {
         </TouchableOpacity>
       </Modal>
 
-      {/* ── Business Guest Auth Prompt Modal ── */}
-      <Modal
+      {/* ── Business Auth Prompt Sheet ── */}
+      <AuthPromptSheet
         visible={guestGateAction !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setGuestGateAction(null)}
-      >
-        <TouchableOpacity
-          style={styles.alertModalBackdrop}
-          activeOpacity={1}
-          onPress={() => setGuestGateAction(null)}
-        >
-          <TouchableOpacity activeOpacity={1} style={styles.alertModalCard}>
-            <Text style={styles.alertModalTitle}>Create a Business Account</Text>
-            <Text style={styles.alertModalMessage}>
-              Sign up or sign in to {guestGateAction || 'perform this action'} and manage your salon on Trend.
-            </Text>
-
-            <View style={styles.alertModalButtons}>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                style={styles.alertModalPrimaryBtn}
-                onPress={() => {
-                  setGuestGateAction(null);
-                  setGuestMode(false);
-                  safeRouter.push('/sign-up' as any);
-                }}
-              >
-                <Text style={styles.alertModalPrimaryText}>Create business account</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                activeOpacity={0.85}
-                style={styles.alertModalSecondaryBtn}
-                onPress={() => {
-                  setGuestGateAction(null);
-                  setGuestMode(false);
-                  safeRouter.push('/login' as any);
-                }}
-              >
-                <Text style={styles.alertModalSecondaryText}>Sign in</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                activeOpacity={0.7}
-                style={{ paddingVertical: 8, alignItems: 'center' }}
-                onPress={() => setGuestGateAction(null)}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '500', color: '#6E717A' }}>
-                  Continue exploring
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
+        title="Sign up to manage your salon"
+        description={`Create a business account or sign in to ${guestGateAction || 'continue'} — your progress is saved and you will return right here.`}
+        primaryLabel="Create Business Account"
+        onCreateAccount={() => {
+          setPendingPostAuth('business', {
+            pathname: '/dashboard',
+            label: guestGateAction || 'manage your salon',
+          });
+          setGuestGateAction(null);
+          setGuestMode(false);
+          safeRouter.push('/sign-up-business-owner' as any);
+        }}
+        onSignIn={() => {
+          setPendingPostAuth('business', {
+            pathname: '/dashboard',
+            label: guestGateAction || 'manage your salon',
+          });
+          setGuestGateAction(null);
+          setGuestMode(false);
+          safeRouter.push('/login-business-owner' as any);
+        }}
+        onClose={() => setGuestGateAction(null)}
+      />
 
       {/* ── 4-Dot Dimmed Loading Overlay after Returning from Payouts or Report Success ── */}
       <LoadingOverlay

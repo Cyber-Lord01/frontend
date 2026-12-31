@@ -657,7 +657,7 @@ export const HomeScreen = () => {
                 <Text style={[styles.greetingText, !profileData.isLoggedIn && styles.guestGreetingText]}>
                   {profileData.isLoggedIn
                     ? `Hello! ${profileData.username || 'Fabulous'}`
-                    : 'Guest'}
+                    : 'Welcome to TREND'}
                 </Text>
                 {profileData.isLoggedIn ? (
                   <View style={styles.locationRow}>

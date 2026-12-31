@@ -398,11 +398,23 @@ export const SignUpSuccessScreen = ({ navigation }: { navigation?: any }) => {
       });
     }, 1200);
 
-    // After 5.2s, transition to /home and reset root navigation so onboarding stack is cleared
+    // After 5.2s, transition to any saved pending post-auth action (e.g. /payment) or /home
     const navTimeout = setTimeout(() => {
       getAuthToken()
-        .then((tok) => {
+        .then(async (tok) => {
           updateProfile({ isLoggedIn: Boolean(tok) });
+          if (tok) {
+            const { consumePendingPostAuth } = await import('../../utils/pendingPostAuth');
+            const pending = await consumePendingPostAuth('client');
+            if (pending?.pathname) {
+              safeRouter.resetRoot(
+                pending.params
+                  ? ({ pathname: pending.pathname, params: pending.params } as any)
+                  : (pending.pathname as any)
+              );
+              return;
+            }
+          }
           safeRouter.resetRoot('/home');
         })
         .catch(() => {
