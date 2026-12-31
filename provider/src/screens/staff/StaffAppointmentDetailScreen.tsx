@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   Platform,
   Linking,
+  Alert,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -269,17 +270,21 @@ export function StaffAppointmentDetailScreen() {
     triggerLightHaptic();
     setNotifying(true);
     try {
-      await trendApi.bookings.sendNotice(
+      const res = await trendApi.bookings.sendNotice(
         appointment.id,
         'Your specialist is ready — please arrive at the salon to begin your appointment.',
         'staff'
       );
+      if (res.ok) {
+        setShowArrivalToast(true);
+        setTimeout(() => setShowArrivalToast(false), 4500);
+      } else {
+        Alert.alert('Could Not Notify Client', res.error || 'Please try again.');
+      }
     } catch {
-      // best-effort
+      Alert.alert('Could Not Notify Client', 'Network error. Please try again.');
     } finally {
       setNotifying(false);
-      setShowArrivalToast(true);
-      setTimeout(() => setShowArrivalToast(false), 4500);
     }
   };
 
@@ -294,11 +299,24 @@ export function StaffAppointmentDetailScreen() {
 
   const handleOpenMessage = () => {
     triggerLightHaptic();
+    const clientId = String((appointment as any).clientId || '').trim();
+    const clientAvatar =
+      String((appointment as any).clientAvatarUrl || '').trim() ||
+      (typeof (appointment.client?.photo as any)?.uri === 'string'
+        ? (appointment.client.photo as any).uri
+        : '');
+    if (!clientId) {
+      Alert.alert('Unable to Open Chat', 'Client account details are still loading. Please try again in a moment.');
+      return;
+    }
     safeRouter.push({
       pathname: STAFF_ROUTES.CHAT as any,
       params: {
-        id: appointment.id,
-        name: appointment.client.name || 'Client',
+        conversationId: clientId,
+        participantId: clientId,
+        participantName: appointment.client.name || 'Client',
+        participantRole: 'Client',
+        participantAvatar: clientAvatar,
       },
     } as any);
   };

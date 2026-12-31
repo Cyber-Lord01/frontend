@@ -51,28 +51,31 @@ async function postSubscription(token: string, sub: PushSubscription): Promise<R
   });
 }
 
-export async function registerWebPushSubscription(role: 'business' | 'staff' = 'business'): Promise<boolean> {
-  if (
-    Platform.OS !== 'web' ||
-    typeof window === 'undefined' ||
-    !('serviceWorker' in navigator) ||
-    !('PushManager' in window)
-  ) {
-    return false;
+export async function registerWebPushSubscriptionDetailed(
+  role: 'business' | 'staff' = 'business'
+): Promise<{ ok: boolean; reason?: string }> {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') {
+    return { ok: false, reason: 'not_web' };
+  }
+  if (!('serviceWorker' in navigator)) {
+    return { ok: false, reason: 'no_service_worker' };
+  }
+  if (!('PushManager' in window)) {
+    return { ok: false, reason: 'no_push_manager' };
   }
   if (typeof window.Notification !== 'undefined' && window.Notification.permission !== 'granted') {
-    return false;
+    return { ok: false, reason: `permission_${window.Notification.permission}` };
   }
   try {
     const token = await getAuthToken(role);
-    if (!token) return false;
+    if (!token) return { ok: false, reason: `no_${role}_auth_token` };
     const keyRes = await fetch(`${API_BASE_URL}/api/push/vapid-key`);
-    if (!keyRes.ok) return false;
+    if (!keyRes.ok) return { ok: false, reason: `vapid_http_${keyRes.status}` };
     const keyData = await keyRes.json();
-    if (!keyData?.publicKey) return false;
+    if (!keyData?.publicKey) return { ok: false, reason: 'vapid_not_configured' };
 
     const reg = await ensureServiceWorkerRegistration();
-    if (!reg) return false;
+    if (!reg) return { ok: false, reason: 'sw_not_ready' };
 
     const expectedKey = urlBase64ToUint8Array(keyData.publicKey);
     let sub = await reg.pushManager.getSubscription();
@@ -105,10 +108,19 @@ export async function registerWebPushSubscription(role: 'business' | 'staff' = '
       res = await postSubscription(token, sub);
     }
 
-    return res.ok;
-  } catch {
-    return false;
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      return { ok: false, reason: `subscribe_${res.status}:${errBody?.error || 'failed'}` };
+    }
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, reason: `exception:${String(e?.message || e).slice(0, 100)}` };
   }
+}
+
+export async function registerWebPushSubscription(role: 'business' | 'staff' = 'business'): Promise<boolean> {
+  const res = await registerWebPushSubscriptionDetailed(role);
+  return res.ok;
 }
 
 export async function unregisterWebPushSubscription(role: 'business' | 'staff' = 'business'): Promise<boolean> {

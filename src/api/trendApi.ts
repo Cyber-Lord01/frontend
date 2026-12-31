@@ -103,10 +103,15 @@ export async function setAuthToken(token: string | null): Promise<void> {
   const tokenChanged = prevToken !== cachedToken;
   try {
     if (tokenChanged) {
-      await AsyncStorage.multiRemove(['@trend_conversations_v2', '@trend_messages_v2']).catch(() => {});
+      await Promise.all([
+        AsyncStorage.removeItem('@trend_conversations_v2'),
+        AsyncStorage.removeItem('@trend_messages_v2'),
+        AsyncStorage.removeItem('@trend_appointments_v3'),
+      ]).catch(() => {});
       if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
         window.localStorage.removeItem('@trend_conversations_v2');
         window.localStorage.removeItem('@trend_messages_v2');
+        window.localStorage.removeItem('@trend_appointments_v3');
       }
     }
     if (token) {

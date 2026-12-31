@@ -70,52 +70,59 @@ export async function setActiveProviderRole(role: ProviderAuthRole): Promise<voi
 }
 
 export function peekAuthTokenSync(role: ProviderAuthRole = 'business'): string | null | undefined {
-  if (role === 'staff') {
-    if (cachedStaffToken !== undefined) return cachedStaffToken;
-    if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
-      try {
-        const t = window.localStorage.getItem(STAFF_TOKEN_KEY);
-        cachedStaffToken = t || null;
-        return cachedStaffToken;
-      } catch {
-        return null;
-      }
-    }
-    return undefined;
-  }
-  if (cachedBusinessToken !== undefined) return cachedBusinessToken;
   if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
     try {
-      const t = window.localStorage.getItem(BUSINESS_TOKEN_KEY);
+      const key = role === 'staff' ? STAFF_TOKEN_KEY : BUSINESS_TOKEN_KEY;
+      const t = window.localStorage.getItem(key);
+      if (role === 'staff') {
+        cachedStaffToken = t || null;
+        return cachedStaffToken;
+      }
       cachedBusinessToken = t || null;
       return cachedBusinessToken;
     } catch {
-      return null;
+      return role === 'staff' ? (cachedStaffToken ?? null) : (cachedBusinessToken ?? null);
     }
   }
-  return undefined;
+  if (role === 'staff') {
+    return cachedStaffToken;
+  }
+  return cachedBusinessToken;
 }
 
 export async function getAuthToken(role?: ProviderAuthRole): Promise<string | null> {
   const effectiveRole = role ?? (await getActiveProviderRole());
-  if (effectiveRole === 'staff') {
-    if (cachedStaffToken !== undefined) return cachedStaffToken;
+  const key = effectiveRole === 'staff' ? STAFF_TOKEN_KEY : BUSINESS_TOKEN_KEY;
+  if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
     try {
-      const token = await AsyncStorage.getItem(STAFF_TOKEN_KEY);
+      const t = window.localStorage.getItem(key);
+      if (t) {
+        if (effectiveRole === 'staff') cachedStaffToken = t;
+        else cachedBusinessToken = t;
+        return t;
+      }
+    } catch {
+      // fall through to AsyncStorage
+    }
+  } else if (effectiveRole === 'staff' && cachedStaffToken !== undefined) {
+    return cachedStaffToken;
+  } else if (effectiveRole !== 'staff' && cachedBusinessToken !== undefined) {
+    return cachedBusinessToken;
+  }
+  try {
+    const token = await AsyncStorage.getItem(key);
+    if (effectiveRole === 'staff') {
       cachedStaffToken = token || null;
       return cachedStaffToken;
-    } catch {
-      cachedStaffToken = null;
-      return null;
     }
-  }
-  if (cachedBusinessToken !== undefined) return cachedBusinessToken;
-  try {
-    const token = await AsyncStorage.getItem(BUSINESS_TOKEN_KEY);
     cachedBusinessToken = token || null;
     return cachedBusinessToken;
   } catch {
-    cachedBusinessToken = null;
+    if (effectiveRole === 'staff') {
+      cachedStaffToken = null;
+    } else {
+      cachedBusinessToken = null;
+    }
     return null;
   }
 }

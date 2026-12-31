@@ -122,6 +122,7 @@ export function ProviderInChatScreen() {
     id?: string;
     name?: string;
     role?: string;
+    avatar?: string;
     recipientName?: string;
     prefilledMessage?: string;
     initialMessage?: string;
@@ -138,7 +139,7 @@ export function ProviderInChatScreen() {
   });
   const clientName = targetName || conversation.name;
   const firstName = clientName.split(' ')[0] || conversation.firstName;
-  const avatarSource = conversation.avatar;
+  const avatarSource = conversation.avatar || (params.avatar ? String(params.avatar).trim() : null);
   const messages = conversation.messages;
   const [isInitialLoading, setIsInitialLoading] = useState(messages.length === 0);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
