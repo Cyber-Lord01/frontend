@@ -37,6 +37,9 @@ import {
   trendApi,
   getPendingAuthDraft,
   clearPendingAuthDraft,
+  getAuthToken,
+  setAuthToken,
+  extractToken,
 } from '../../api/trendApi';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -157,6 +160,30 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
       const rawEmail = (draft.email || (!draft.phone ? profileData?.email : '') || '').trim();
       const isGoogleSignup = !draft.password && profileData?.signupMethod === 'email';
 
+      const syncSignupProfileAndAvatar = async () => {
+        const localAvatar = profileData?.avatarUri?.trim();
+        if (localAvatar) {
+          if (/^https?:\/\//i.test(localAvatar)) {
+            await trendApi.profile.update({ name: trimmed, image: localAvatar }).catch(() => null);
+            await updateProfile({ avatarUri: localAvatar, isLoggedIn: true });
+            return;
+          }
+          try {
+            const up = await trendApi.uploads.uploadMedia(localAvatar, 'avatar.jpg');
+            const url = up.data?.url || up.data?.secure_url;
+            if (up.ok && url) {
+              await trendApi.profile.update({ name: trimmed, image: url });
+              await updateProfile({ avatarUri: url, isLoggedIn: true });
+              return;
+            }
+          } catch (err) {
+            console.warn('[UsernameScreen] Avatar upload failed during signup:', err);
+          }
+        }
+        await trendApi.profile.update({ name: trimmed }).catch(() => null);
+        await updateProfile({ isLoggedIn: true });
+      };
+
       if (draft.password && (rawPhone || rawEmail)) {
         const locParts = String(profileData?.location || '')
           .split(',')
@@ -188,19 +215,25 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
           return;
         }
 
-        clearPendingAuthDraft();
-        if (profileData?.avatarUri) {
-          try {
-            const up = await trendApi.uploads.uploadMedia(profileData.avatarUri, 'avatar.jpg');
-            const url = up.data?.url || up.data?.secure_url;
-            if (up.ok && url) {
-              await trendApi.profile.update({ name: trimmed, image: url });
-              await updateProfile({ avatarUri: url, isLoggedIn: true });
-            }
-          } catch {}
+        const regToken = extractToken(registerRes.data);
+        if (regToken) {
+          await setAuthToken(regToken);
         }
+        const verifiedToken = await getAuthToken();
+        if (!verifiedToken) {
+          setUsernameError('Account created, but session could not be saved. Please sign in to continue.');
+          return;
+        }
+
+        clearPendingAuthDraft();
+        await syncSignupProfileAndAvatar();
       } else if (isGoogleSignup) {
-        await trendApi.profile.update({ name: trimmed }).catch(() => null);
+        const existingToken = await getAuthToken();
+        if (!existingToken) {
+          setUsernameError('Your signup session expired. Please go back to Sign Up and try again.');
+          return;
+        }
+        await syncSignupProfileAndAvatar();
       } else {
         setUsernameError('Your signup session expired. Please go back to Sign Up and try again.');
         return;
@@ -221,7 +254,7 @@ export const UsernameScreen = ({ navigation }: { navigation?: any }) => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [isSubmitting, username, setContextUsername, profileData, safeRouter]);
+  }, [isSubmitting, username, setContextUsername, updateProfile, profileData, safeRouter]);
 
   const handleBack = () => {
     if (navigation?.goBack) {

@@ -23,6 +23,7 @@ import { useSafeRouter } from '../../utils/safeNavigation';
 import Svg, { Path } from 'react-native-svg';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { useUserContext } from '../../store/UserContext';
+import { getAuthToken } from '../../api/trendApi';
 
 const CONFETTI_IMAGE = require('../../../assets/images/custom/booking_success_confetti.png');
 const CHARACTERS_IMAGE = require('../../../assets/images/custom/booking_success_characters.png');
@@ -399,8 +400,15 @@ export const SignUpSuccessScreen = ({ navigation }: { navigation?: any }) => {
 
     // After 5.2s, transition to /home and reset root navigation so onboarding stack is cleared
     const navTimeout = setTimeout(() => {
-      updateProfile({ isLoggedIn: true });
-      safeRouter.resetRoot('/home');
+      getAuthToken()
+        .then((tok) => {
+          updateProfile({ isLoggedIn: Boolean(tok) });
+          safeRouter.resetRoot('/home');
+        })
+        .catch(() => {
+          updateProfile({ isLoggedIn: false });
+          safeRouter.resetRoot('/home');
+        });
     }, 5200);
 
     return () => {

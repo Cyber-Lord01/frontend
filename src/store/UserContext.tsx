@@ -141,6 +141,21 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const lastHydratedTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
+    const signupWizardPaths = [
+      '/sign-up',
+      '/phone-verification',
+      '/email-verification',
+      '/user-location',
+      '/user-profile',
+      '/user-gender',
+      '/username',
+    ];
+    if (
+      pathname &&
+      signupWizardPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+    ) {
+      return;
+    }
     let active = true;
     getAuthToken()
       .then(async (token) => {
