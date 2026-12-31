@@ -942,11 +942,13 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
     setTimeout(() => {
       setIsCancelling(false);
       // Direct in-chat retention screen with prefilled support message
+      const clientUserId = String((liveBooking as any)?.client_id || (appointment as any)?.clientId || '').trim();
       safeRouter.push({
         pathname: '/chat' as any,
         params: {
-          id: (params.id as string) || '1',
+          id: clientUserId || (params.id as string) || '1',
           name: clientName || 'Client',
+          avatar: clientAvatarUri || '',
           role: 'Customer',
           prefilledMessage: `Hello ${clientName || 'there'}, we are contacting you regarding the cancellation of your ${serviceName || 'appointment'}. We would love to know how we can assist you.`,
         },
@@ -1488,11 +1490,17 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
             style={styles.messageClientFullButton}
             activeOpacity={0.88}
             onPress={() => {
+              const clientUserId = String((liveBooking as any)?.client_id || (appointment as any)?.clientId || '').trim();
+              if (!clientUserId) {
+                Alert.alert('Unable to Open Chat', 'Client details are still loading. Please try again in a moment.');
+                return;
+              }
               safeRouter.push({
                 pathname: '/chat' as any,
                 params: {
-                  id: (params.id as string) || '1',
+                  id: clientUserId,
                   name: clientName || 'Client',
+                  avatar: clientAvatarUri || '',
                   role: 'Customer',
                 },
               } as any);

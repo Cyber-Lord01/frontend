@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Image, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Image, PanResponder, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { usePathname } from 'expo-router';
 import { peekAuthTokenSync, trendApi, type ProviderAuthRole } from '../api/trendApi';
 
@@ -11,13 +11,19 @@ const FONT_FAMILY = Platform.select({
 
 interface BannerNotif {
   id: string;
-  type: 'reschedule_accepted' | 'reschedule_declined' | 'client_notice';
+  type: 'reschedule_accepted' | 'reschedule_declined' | 'client_notice' | 'booking_started' | 'message';
   title: string;
   body: string;
   role: ProviderAuthRole;
 }
 
-const MATCH_TYPES = new Set(['reschedule_accepted', 'reschedule_declined', 'client_notice']);
+const MATCH_TYPES = new Set([
+  'reschedule_accepted',
+  'reschedule_declined',
+  'client_notice',
+  'booking_started',
+  'message',
+]);
 const SHOWN_IDS_STORAGE_KEY = '@trend_shown_partner_banner_ids_v1';
 const MAX_NOTIFICATION_AGE_MS = 15 * 60 * 1000; // 15 minutes
 
@@ -90,10 +96,60 @@ export function DashboardNotificationBanner() {
   const pathname = usePathname() || '';
   const [banner, setBanner] = useState<BannerNotif | null>(null);
   const activeBannerIdRef = useRef<string | null>(null);
+  const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const opacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     activeBannerIdRef.current = banner?.id || null;
-  }, [banner?.id]);
+    if (banner) {
+      pan.setValue({ x: 0, y: 0 });
+      opacity.setValue(1);
+    }
+  }, [banner?.id, pan, opacity]);
+
+  const dismissBanner = (toX = 0, toY = -120) => {
+    Animated.parallel([
+      Animated.timing(pan, {
+        toValue: { x: toX, y: toY },
+        duration: 180,
+        useNativeDriver: Platform.OS !== 'web',
+      }),
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: 180,
+        useNativeDriver: Platform.OS !== 'web',
+      }),
+    ]).start(() => {
+      setBanner(null);
+      pan.setValue({ x: 0, y: 0 });
+      opacity.setValue(1);
+    });
+  };
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 6 || Math.abs(g.dy) > 6,
+        onPanResponderMove: (_, g) => {
+          pan.setValue({ x: g.dx, y: Math.min(20, g.dy) });
+        },
+        onPanResponderRelease: (_, g) => {
+          if (g.dy < -24 || g.vy < -0.5) {
+            dismissBanner(g.dx, -140);
+          } else if (g.dx > 55 || g.vx > 0.6) {
+            dismissBanner(360, 0);
+          } else if (g.dx < -55 || g.vx < -0.6) {
+            dismissBanner(-360, 0);
+          } else {
+            Animated.spring(pan, {
+              toValue: { x: 0, y: 0 },
+              useNativeDriver: Platform.OS !== 'web',
+            }).start();
+          }
+        },
+      }),
+    [pan]
+  );
 
   useEffect(() => {
     const norm = pathname.trim().toLowerCase().replace(/\/+$/, '');
@@ -165,7 +221,7 @@ export function DashboardNotificationBanner() {
 
   if (!banner) return null;
 
-  const isAccepted = banner.type === 'reschedule_accepted';
+  const isAccepted = banner.type === 'reschedule_accepted' || banner.type === 'booking_started';
   const isDeclined = banner.type === 'reschedule_declined';
 
   const iconSource = isAccepted
@@ -175,27 +231,38 @@ export function DashboardNotificationBanner() {
       : require('../../assets/icons/reschedule-sent.png');
 
   return (
-    <TouchableOpacity
-      style={styles.card}
-      activeOpacity={0.9}
-      onPress={() => setBanner(null)}
+    <Animated.View
+      {...panResponder.panHandlers}
+      style={[
+        styles.card,
+        {
+          opacity,
+          transform: [{ translateX: pan.x }, { translateY: pan.y }],
+        },
+      ]}
     >
-      <View style={styles.iconHolder}>
-        <Image
-          source={iconSource}
-          style={styles.iconImg}
-          resizeMode="contain"
-        />
-      </View>
-      <View style={styles.textCol}>
-        <Text style={styles.title} numberOfLines={1}>
-          {banner.title}
-        </Text>
-        <Text style={styles.body} numberOfLines={2}>
-          {banner.body}
-        </Text>
-      </View>
-    </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.cardInner}
+        activeOpacity={0.9}
+        onPress={() => dismissBanner(0, -120)}
+      >
+        <View style={styles.iconHolder}>
+          <Image
+            source={iconSource}
+            style={styles.iconImg}
+            resizeMode="contain"
+          />
+        </View>
+        <View style={styles.textCol}>
+          <Text style={styles.title} numberOfLines={1}>
+            {banner.title}
+          </Text>
+          <Text style={styles.body} numberOfLines={2}>
+            {banner.body}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    </Animated.View>
   );
 }
 
@@ -232,6 +299,12 @@ const styles = StyleSheet.create({
         boxShadow: '0px 8px 22px rgba(0, 8, 20, 0.12)',
       } as any,
     }),
+  },
+  cardInner: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   iconHolder: {
     width: 38,

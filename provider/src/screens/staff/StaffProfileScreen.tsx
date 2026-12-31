@@ -201,7 +201,7 @@ export function StaffProfileScreen() {
     setTestingPush(true);
     setTestPushStatus('Checking permission & subscribing...');
     try {
-      const { requestAlertPermission, registerWebPushSubscription } = await import('../../utils/providerAlerts');
+      const { requestAlertPermission, registerWebPushSubscriptionDetailed } = await import('../../utils/providerAlerts');
       const { API_BASE_URL } = await import('../../api/trendApi');
       const perm = await requestAlertPermission('staff');
       if (perm === 'denied') {
@@ -212,9 +212,9 @@ export function StaffProfileScreen() {
         setTestPushStatus('Browser does not support Web Push (on iPhone, install TREND to Home Screen first).');
         return;
       }
-      const subscribed = await registerWebPushSubscription('staff');
-      if (!subscribed) {
-        setTestPushStatus('Could not subscribe this device. Please sign in again and retry.');
+      const subRes = await registerWebPushSubscriptionDetailed('staff');
+      if (!subRes.ok) {
+        setTestPushStatus(`Could not subscribe this device (${subRes.reason || 'unknown'}). Please sign in again and retry.`);
         return;
       }
       const token = await getAuthToken('staff');

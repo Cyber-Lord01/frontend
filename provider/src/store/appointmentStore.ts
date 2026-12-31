@@ -430,14 +430,15 @@ export const appointmentStore = {
           paymentType: target.paymentType || (target.paymentMethod === 'cash' ? 'Cash Payment' : 'Inter - Bank Transfer'),
         });
       }
+    }
+    if (id) {
       getAuthToken('business')
         .then((token) =>
           token ? trendApi.bookings.cancel(id, 'Cancelled by business', 'business') : null
         )
         .catch(() => {});
-      return true;
     }
-    return false;
+    return true;
   },
 
   resetAppointments: () => {
@@ -779,14 +780,15 @@ export const awaitingAppointmentStore = {
           paymentType: target.paymentMethod === 'cash' ? 'Cash Payment' : 'Inter - Bank Transfer',
         });
       }
+    }
+    if (id) {
       getAuthToken('business')
         .then((token) =>
           token ? trendApi.bookings.cancel(id, 'Cancelled by business', 'business') : null
         )
         .catch(() => {});
-      return true;
     }
-    return false;
+    return true;
   },
 
   clearAwaitingAppointments: () => {

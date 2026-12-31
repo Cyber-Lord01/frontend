@@ -120,34 +120,48 @@ export function StaffChatScreen() {
     participantId?: string;
     participantName?: string;
     participantRole?: string;
+    participantAvatar?: string;
+    id?: string;
+    name?: string;
   }>();
 
-  const convId = params.conversationId || 'conv_default';
+  const resolvedParticipantId = params.participantId || params.id;
+  const convId = params.conversationId || resolvedParticipantId || 'conv_default';
+  const rawName = params.participantName || params.name || '';
   const isSupportChat =
     convId === 'trend_support' ||
-    params.participantId === 'trend_support' ||
-    (params.participantName || '').toLowerCase() === 'trend support' ||
+    resolvedParticipantId === 'trend_support' ||
+    rawName.toLowerCase() === 'trend support' ||
     (params.participantRole || '').toLowerCase().includes('support');
   const participantName = isSupportChat
     ? 'TREND Support'
-    : params.participantName || 'Colleague';
+    : rawName || 'Client';
   const participantRole = params.participantRole || 'Staff';
   const roleLabel = isSupportChat
     ? 'Official Support'
+    : participantRole.toLowerCase().includes('client') || participantRole.toLowerCase().includes('customer')
+    ? 'Client'
     : participantRole.toLowerCase().includes('owner')
     ? 'Owner'
     : 'Staff';
+  const resolvedAvatarSource = isSupportChat
+    ? TREND_SUPPORT_LOGO
+    : params.participantAvatar && String(params.participantAvatar).trim()
+    ? { uri: String(params.participantAvatar).trim() }
+    : roleLabel === 'Client'
+    ? null
+    : PROFILE_AVATAR;
 
   const { getMessagesForConversation, fetchMessages, sendMessage, sendImageMessage } = useStaffMessages();
   const messages = getMessagesForConversation(convId);
 
   useEffect(() => {
-    fetchMessages(convId, params.participantId).catch(() => {});
+    fetchMessages(convId, resolvedParticipantId).catch(() => {});
     const poll = setInterval(() => {
-      fetchMessages(convId, params.participantId).catch(() => {});
+      fetchMessages(convId, resolvedParticipantId).catch(() => {});
     }, 3500);
     return () => clearInterval(poll);
-  }, [convId, params.participantId, fetchMessages]);
+  }, [convId, resolvedParticipantId, fetchMessages]);
 
   const [inputText, setInputText] = useState('');
   const [photoSheetVisible, setPhotoSheetVisible] = useState(false);
@@ -181,13 +195,13 @@ export function StaffChatScreen() {
   const handleSendText = useSingleFlight(() => {
     if (!hasInput) return;
     triggerLightHaptic();
-    sendMessage(convId, inputText, params.participantId);
+    sendMessage(convId, inputText, resolvedParticipantId);
     setInputText('');
   });
 
   const handleSendWavingIllustration = useSingleFlight(() => {
     triggerLightHaptic();
-    sendImageMessage(convId, WAVING_PERSON_ILLUSTRATION);
+    sendImageMessage(convId, WAVING_PERSON_ILLUSTRATION, resolvedParticipantId);
   });
 
   const [isEntryShimmer, setIsEntryShimmer] = useState(true);
@@ -203,7 +217,7 @@ export function StaffChatScreen() {
     setPhotoSheetVisible(false);
     setIsUploadingPhoto(true);
     try {
-      await Promise.resolve(sendImageMessage(convId, img));
+      await Promise.resolve(sendImageMessage(convId, img, resolvedParticipantId));
     } finally {
       setTimeout(() => setIsUploadingPhoto(false), 350);
     }
@@ -285,7 +299,8 @@ export function StaffChatScreen() {
           {/* Profile & Name */}
           <View style={styles.profileAndNameRow}>
             <SafeImage
-              source={isSupportChat ? TREND_SUPPORT_LOGO : PROFILE_AVATAR}
+              source={resolvedAvatarSource}
+              fallbackType="avatar"
               style={styles.headerAvatar}
             />
             <View style={styles.headerTextCol}>

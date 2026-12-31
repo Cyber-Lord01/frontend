@@ -91,6 +91,11 @@ function mapBackendStaffBooking(row: any): StaffAppointment {
 
   return {
     id: String(row.id),
+    clientId: String(row.client_id || ''),
+    clientAvatarUrl:
+      typeof row.client_image === 'string' && row.client_image.trim().length > 0
+        ? row.client_image.trim()
+        : '',
     client: {
       name: row.client_name || 'Client',
       photo: clientPhoto,

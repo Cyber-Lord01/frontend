@@ -42,6 +42,8 @@ export interface AppointmentPackage {
 
 export interface StaffAppointment {
   id: string;
+  clientId?: string;
+  clientAvatarUrl?: string;
   client: AppointmentClient;
   service: AppointmentService;
   specialist: AppointmentSpecialist;
