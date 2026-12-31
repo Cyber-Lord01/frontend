@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { trendApi } from '../api/trendApi';
+import { usePathname } from 'expo-router';
+import { peekAuthTokenSync, trendApi, type ProviderAuthRole } from '../api/trendApi';
 
 const FONT_FAMILY = Platform.select({
   ios: 'SF Pro',
@@ -13,48 +14,134 @@ interface BannerNotif {
   type: 'reschedule_accepted' | 'reschedule_declined' | 'client_notice';
   title: string;
   body: string;
+  role: ProviderAuthRole;
 }
 
 const MATCH_TYPES = new Set(['reschedule_accepted', 'reschedule_declined', 'client_notice']);
+const SHOWN_IDS_STORAGE_KEY = '@trend_shown_partner_banner_ids_v1';
+const MAX_NOTIFICATION_AGE_MS = 15 * 60 * 1000; // 15 minutes
+
+const PUBLIC_PARTNER_PREFIXES = [
+  '/partner/login-business-owner',
+  '/partner/sign-up-business-owner',
+  '/partner/business-name',
+  '/partner/business-location',
+  '/partner/business-owner-profile',
+  '/partner/category',
+  '/partner/amenities',
+  '/partner/business-photos',
+  '/partner/business-otp',
+  '/partner/congratulations',
+  '/partner/add-google-account',
+  '/partner/staff-login-code',
+  '/partner/staff/login-code',
+  '/partner/staff-login-form',
+  '/partner/staff-login-success',
+  '/partner/forgot-password',
+];
+
+const memoryShownIds = new Set<string>();
+
+function loadShownIds(): Set<string> {
+  if (typeof window !== 'undefined' && typeof window.sessionStorage !== 'undefined') {
+    try {
+      const raw = window.sessionStorage.getItem(SHOWN_IDS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          for (const id of parsed) {
+            if (typeof id === 'string') memoryShownIds.add(id);
+          }
+        }
+      }
+    } catch {
+      // non-fatal
+    }
+  }
+  return memoryShownIds;
+}
+
+function recordShownId(id: string) {
+  memoryShownIds.add(id);
+  if (typeof window !== 'undefined' && typeof window.sessionStorage !== 'undefined') {
+    try {
+      const recent = Array.from(memoryShownIds).slice(-100);
+      window.sessionStorage.setItem(SHOWN_IDS_STORAGE_KEY, JSON.stringify(recent));
+    } catch {
+      // non-fatal
+    }
+  }
+}
+
+function isRecentNotification(item: any): boolean {
+  const rawTs = item?.created_at ?? item?.createdAt;
+  if (!rawTs) return true;
+  const parsedMs =
+    typeof rawTs === 'number'
+      ? rawTs > 1e12
+        ? rawTs
+        : rawTs * 1000
+      : Date.parse(String(rawTs).includes('T') ? String(rawTs) : `${String(rawTs)}Z`);
+  if (!Number.isFinite(parsedMs)) return true;
+  return Date.now() - parsedMs <= MAX_NOTIFICATION_AGE_MS;
+}
 
 export function DashboardNotificationBanner() {
+  const pathname = usePathname() || '';
   const [banner, setBanner] = useState<BannerNotif | null>(null);
-  const seenIdsRef = useRef<Set<string>>(new Set());
-  const initializedRef = useRef(false);
+  const activeBannerIdRef = useRef<string | null>(null);
 
   useEffect(() => {
+    activeBannerIdRef.current = banner?.id || null;
+  }, [banner?.id]);
+
+  useEffect(() => {
+    const norm = pathname.trim().toLowerCase().replace(/\/+$/, '');
+    if (
+      !norm.startsWith('/partner') ||
+      norm === '/partner' ||
+      PUBLIC_PARTNER_PREFIXES.some((p) => norm === p || norm.startsWith(`${p}/`))
+    ) {
+      return;
+    }
+
+    const isStaffRoute = norm.startsWith('/partner/staff');
+    const role: ProviderAuthRole = isStaffRoute ? 'staff' : 'business';
+    const token = peekAuthTokenSync(role);
+    if (token === null) return;
+
     let active = true;
+    const shownIds = loadShownIds();
+
     const poll = async () => {
       try {
-        const res = await trendApi.notifications.list('business');
+        const res = await trendApi.notifications.list(role);
+        if (!active || !res?.ok) return;
         const items: any[] = Array.isArray(res?.data?.notifications)
           ? res.data.notifications
           : Array.isArray(res?.data)
             ? res.data
             : [];
-        if (!active) return;
 
-        if (!initializedRef.current) {
-          initializedRef.current = true;
-          for (const it of items) {
-            if (it?.id) seenIdsRef.current.add(String(it.id));
-          }
-          return;
-        }
+        const fresh = items.find((it) => {
+          if (!it?.id) return false;
+          const id = String(it.id);
+          if (shownIds.has(id)) return false;
+          if (!MATCH_TYPES.has(String(it.type || ''))) return false;
+          if (Number(it.is_read) === 1 || it.is_read === true) return false;
+          return isRecentNotification(it);
+        });
 
-        const fresh = items.find(
-          (it) =>
-            it?.id &&
-            !seenIdsRef.current.has(String(it.id)) &&
-            MATCH_TYPES.has(String(it.type || ''))
-        );
         if (fresh) {
-          seenIdsRef.current.add(String(fresh.id));
+          const id = String(fresh.id);
+          recordShownId(id);
+          trendApi.notifications.markRead(id, role).catch(() => {});
           setBanner({
-            id: String(fresh.id),
+            id,
             type: fresh.type,
             title: String(fresh.title || 'TREND Update'),
             body: String(fresh.body || ''),
+            role,
           });
         }
       } catch {
@@ -63,16 +150,16 @@ export function DashboardNotificationBanner() {
     };
 
     poll();
-    const interval = setInterval(poll, 8000);
+    const interval = setInterval(poll, 4000);
     return () => {
       active = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (!banner) return;
-    const t = setTimeout(() => setBanner(null), 6000);
+    const t = setTimeout(() => setBanner(null), 6500);
     return () => clearTimeout(t);
   }, [banner?.id]);
 
@@ -114,11 +201,13 @@ export function DashboardNotificationBanner() {
 
 const styles = StyleSheet.create({
   card: {
-    position: 'absolute',
-    top: Platform.OS === 'ios' ? 56 : 44,
+    position: (Platform.OS === 'web' ? 'fixed' : 'absolute') as any,
+    top: Platform.OS === 'ios' ? 56 : Platform.OS === 'web' ? 16 : 44,
     left: 16,
     right: 16,
-    zIndex: 100,
+    maxWidth: 440,
+    alignSelf: 'center',
+    zIndex: 99999,
     minHeight: 106,
     flexDirection: 'row',
     alignItems: 'center',
@@ -136,8 +225,11 @@ const styles = StyleSheet.create({
         shadowRadius: 24,
       },
       android: {
-        elevation: 8,
+        elevation: 10,
       },
+      web: {
+        boxShadow: '8px 16px 24px rgba(133, 139, 148, 0.16)',
+      } as any,
     }),
   },
   iconHolder: {

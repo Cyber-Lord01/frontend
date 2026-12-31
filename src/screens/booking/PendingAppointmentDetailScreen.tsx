@@ -8,6 +8,7 @@ import {
   Platform,
   Alert,
   Modal,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
@@ -426,7 +427,26 @@ export const PendingAppointmentDetailScreen = () => {
   const [isOptionSheetOpen, setIsOptionSheetOpen] = useState<boolean>(false);
   const [clientRescheduleOpen, setClientRescheduleOpen] = useState<boolean>(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState<boolean>(false);
+  const [noticeSending, setNoticeSending] = useState<boolean>(false);
+  const [noticeSent, setNoticeSent] = useState<boolean>(false);
+  const [noticeFeedbackToast, setNoticeFeedbackToast] = useState<{
+    kind: 'success' | 'error';
+    title: string;
+    message: string;
+  } | null>(null);
   const { salons: liveSalons } = useLiveCatalog();
+
+  useEffect(() => {
+    if (!noticeFeedbackToast) return;
+    const t = setTimeout(() => setNoticeFeedbackToast(null), 4500);
+    return () => clearTimeout(t);
+  }, [noticeFeedbackToast]);
+
+  useEffect(() => {
+    if (!noticeSent) return;
+    const t = setTimeout(() => setNoticeSent(false), 15000);
+    return () => clearTimeout(t);
+  }, [noticeSent]);
 
   if (!hasAppointment) {
     return (
@@ -723,23 +743,67 @@ export const PendingAppointmentDetailScreen = () => {
           </View>
         </View>
 
-        {/* Approved State: Clean full-width Send Notice pill below card (keeps bottom bar 1:1 2-button Figma) */}
-        {appointmentState === 'approved' && (
+        {/* Approved In-Person State ONLY: Clean full-width Send Notice pill below card (never shown for Home Service) */}
+        {appointmentState === 'approved' && !String(appointmentType || '').toLowerCase().includes('home') && (
           <TouchableOpacity
-            style={styles.sendNoticeFullButton}
+            style={[
+              styles.sendNoticeFullButton,
+              noticeSent && styles.sendNoticeFullButtonSent,
+              noticeSending && styles.sendNoticeFullButtonDisabled,
+            ]}
             activeOpacity={0.8}
+            disabled={noticeSending}
             onPress={async () => {
-              if (bookingIdForReschedule) {
-                try {
-                  await trendApi.bookings.sendNotice(bookingIdForReschedule, 'Hello am on my way');
-                } catch {
-                  // best-effort
-                }
+              if (noticeSending) return;
+              if (!bookingIdForReschedule) {
+                setNoticeFeedbackToast({
+                  kind: 'error',
+                  title: 'Could not send notice',
+                  message: 'Missing appointment ID. Please go back and reopen this appointment.',
+                });
+                return;
               }
-              Alert.alert('Notice Sent', 'Your beautician and staff have been notified that you are on your way.');
+              setNoticeSending(true);
+              try {
+                const res = await trendApi.bookings.sendNotice(
+                  bookingIdForReschedule,
+                  'Hello am on my way'
+                );
+                if (!res.ok) {
+                  setNoticeFeedbackToast({
+                    kind: 'error',
+                    title: 'Could not send notice',
+                    message: res.error || 'Unable to notify your beautician right now. Please try again.',
+                  });
+                  return;
+                }
+                setNoticeSent(true);
+                setNoticeFeedbackToast({
+                  kind: 'success',
+                  title: 'Notice sent',
+                  message: 'Your beautician and staff have been notified that you are on your way.',
+                });
+              } catch {
+                setNoticeFeedbackToast({
+                  kind: 'error',
+                  title: 'Could not send notice',
+                  message: 'Network error while sending notice. Please try again.',
+                });
+              } finally {
+                setNoticeSending(false);
+              }
             }}
           >
-            <Text style={styles.sendNoticeFullButtonText}>Send notice (I'm on my way)</Text>
+            {noticeSending ? (
+              <View style={styles.sendNoticeButtonRow}>
+                <ActivityIndicator size="small" color="rgba(0, 8, 20, 0.96)" />
+                <Text style={styles.sendNoticeFullButtonText}>Sending notice...</Text>
+              </View>
+            ) : noticeSent ? (
+              <Text style={styles.sendNoticeFullButtonSentText}>Notice sent ✓</Text>
+            ) : (
+              <Text style={styles.sendNoticeFullButtonText}>Send notice (I'm on my way)</Text>
+            )}
           </TouchableOpacity>
         )}
       </ScrollView>
@@ -817,6 +881,27 @@ export const PendingAppointmentDetailScreen = () => {
           </>
         )}
       </View>
+
+      {noticeFeedbackToast && (
+        <TouchableOpacity
+          activeOpacity={0.9}
+          onPress={() => setNoticeFeedbackToast(null)}
+          style={[
+            styles.noticeToastCard,
+            noticeFeedbackToast.kind === 'error' && styles.noticeToastCardError,
+          ]}
+        >
+          <Text
+            style={[
+              styles.noticeToastTitle,
+              noticeFeedbackToast.kind === 'error' && styles.noticeToastTitleError,
+            ]}
+          >
+            {noticeFeedbackToast.title}
+          </Text>
+          <Text style={styles.noticeToastMessage}>{noticeFeedbackToast.message}</Text>
+        </TouchableOpacity>
+      )}
 
       <ReschedulePopupToast
         type={rescheduleToast}
@@ -1435,6 +1520,74 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     letterSpacing: 0.15,
     color: 'rgba(0, 8, 20, 0.96)',
+  },
+  sendNoticeFullButtonSent: {
+    backgroundColor: '#ECFDF3',
+    borderColor: '#1F9E2E',
+  },
+  sendNoticeFullButtonDisabled: {
+    opacity: 0.72,
+  },
+  sendNoticeButtonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  sendNoticeFullButtonSentText: {
+    ...typography.button,
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0.15,
+    color: '#147A22',
+  },
+  noticeToastCard: {
+    position: (Platform.OS === 'web' ? 'fixed' : 'absolute') as any,
+    top: Platform.OS === 'ios' ? 60 : 20,
+    left: 16,
+    right: 16,
+    maxWidth: 440,
+    alignSelf: 'center',
+    zIndex: 99999,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(31, 158, 46, 0.28)',
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    gap: 4,
+    ...Platform.select({
+      ios: {
+        shadowColor: 'rgba(0, 8, 20, 0.16)',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 1,
+        shadowRadius: 20,
+      },
+      android: {
+        elevation: 10,
+      },
+      web: {
+        boxShadow: '0px 10px 24px rgba(0, 8, 20, 0.14)',
+      } as any,
+    }),
+  },
+  noticeToastCardError: {
+    borderColor: 'rgba(204, 41, 41, 0.32)',
+  },
+  noticeToastTitle: {
+    ...typography.button,
+    fontSize: 15,
+    lineHeight: 20,
+    color: '#147A22',
+  },
+  noticeToastTitleError: {
+    color: 'rgba(204, 41, 41, 0.92)',
+  },
+  noticeToastMessage: {
+    ...typography.body,
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(0, 8, 20, 0.72)',
   },
 
   // Approved State Bottom Buttons (1:1 Figma: flex 1 Begin Appointment + 112px Cancel/3:00, gap 16)

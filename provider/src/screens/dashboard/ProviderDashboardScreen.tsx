@@ -53,7 +53,6 @@ import {
   resetProviderBookingsHydration,
 } from '../../store/appointmentStore';
 import { trendApi } from '../../api/trendApi';
-import { DashboardNotificationBanner } from '../../components/DashboardNotificationBanner';
 import {
   getAlertPermissionState,
   requestAlertPermission,
@@ -724,7 +723,6 @@ export const ProviderDashboardScreen: React.FC = () => {
   return (
     <View style={styles.screenContainer}>
       <StatusBar style="dark" />
-      <DashboardNotificationBanner />
 
       {isDashboardLoading ? (
         <ProviderDashboardSkeleton />

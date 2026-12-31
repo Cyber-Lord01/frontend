@@ -22,7 +22,6 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { AcceptAppointmentLoader } from '../../components/AcceptAppointmentLoader';
 import { CancelAppointmentWarningModal } from '../../components/CancelAppointmentWarningModal';
 import { RescheduleAppointmentModal } from '../../components/RescheduleAppointmentModal';
-import { DashboardNotificationBanner } from '../../components/DashboardNotificationBanner';
 import { NativeDockSpacer } from '../../components/NativeDockSpacer';
 import { appointmentStore, awaitingAppointmentStore, ongoingAppointmentStore } from '../../store/appointmentStore';
 import { trendApi } from '../../api/trendApi';
@@ -482,21 +481,24 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
   const appointment = params.id ? appointmentStore.getAppointmentById(params.id) : undefined;
   const [liveBooking, setLiveBooking] = useState<any>(null);
 
-  useEffect(() => {
-    let active = true;
-    if (!params.id) return;
-    trendApi.bookings
-      .getById(String(params.id), 'business')
-      .then((res) => {
-        if (active && res.ok && res.data) {
-          setLiveBooking(res.data.booking || res.data);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
+  const refreshLiveBooking = useCallback(async () => {
+    if (!params.id) return null;
+    try {
+      const res = await trendApi.bookings.getById(String(params.id), 'business');
+      if (res.ok && res.data) {
+        const next = res.data.booking || res.data;
+        setLiveBooking(next);
+        return next;
+      }
+    } catch {
+      // non-fatal
+    }
+    return null;
   }, [params.id]);
+
+  useEffect(() => {
+    refreshLiveBooking();
+  }, [refreshLiveBooking]);
 
   const appointmentStatus: 'awaiting' | 'cancelled' | 'completed' | 'upfront' | 'request' =
     isUpfront
@@ -692,10 +694,16 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelStep, setCancelStep] = useState<1 | 2>(1);
 
-  // Reschedule request state (3:00 countdown + 5s Undo toast)
+  // Reschedule request state (3:00 countdown + 5s Undo toast + live client response sync)
   const [showRescheduleModal, setShowRescheduleModal] = useState(false);
   const [rescheduleSecondsLeft, setRescheduleSecondsLeft] = useState(0);
   const [showRescheduleToast, setShowRescheduleToast] = useState(false);
+  const [rescheduleOutcome, setRescheduleOutcome] = useState<'accepted' | 'declined' | null>(null);
+  const pendingRescheduleTargetRef = useRef<{
+    date?: string;
+    start?: string;
+    undoneLocally?: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (rescheduleSecondsLeft <= 0) return;
@@ -704,6 +712,15 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
     }, 1000);
     return () => clearInterval(id);
   }, [rescheduleSecondsLeft > 0]);
+
+  // Poll booking every 3s while a reschedule request is pending so timer stops and date/time updates live
+  useEffect(() => {
+    if (rescheduleSecondsLeft <= 0) return;
+    const pollId = setInterval(() => {
+      refreshLiveBooking();
+    }, 3000);
+    return () => clearInterval(pollId);
+  }, [rescheduleSecondsLeft > 0, refreshLiveBooking]);
 
   useEffect(() => {
     if (!showRescheduleToast) return;
@@ -715,18 +732,61 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
     rescheduleSecondsLeft % 60
   ).padStart(2, '0')}`;
 
-  // Hydrate existing pending reschedule countdown from liveBooking so refresh preserves the 3:00 timer
+  // Hydrate existing pending reschedule countdown from liveBooking using server clock,
+  // and immediately stop the countdown + report outcome when client accepts or declines.
   useEffect(() => {
+    if (!liveBooking) return;
     const raw = (liveBooking as any)?.reschedule_request;
-    if (!raw) return;
-    try {
-      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-      if (parsed && Number(parsed.expires_at) > Date.now()) {
-        const secs = Math.max(0, Math.floor((Number(parsed.expires_at) - Date.now()) / 1000));
-        setRescheduleSecondsLeft(secs);
+    let parsed: any = null;
+    if (raw) {
+      try {
+        parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      } catch {
+        parsed = null;
       }
-    } catch {}
-  }, [(liveBooking as any)?.reschedule_request]);
+    }
+
+    let secs = 0;
+    if (parsed) {
+      const serverRemaining = Number((liveBooking as any)?.reschedule_remaining_seconds);
+      const serverNow = Number((liveBooking as any)?.server_now);
+      if (
+        (liveBooking as any)?.reschedule_remaining_seconds !== undefined &&
+        Number.isFinite(serverRemaining)
+      ) {
+        secs = Math.max(0, Math.floor(serverRemaining));
+      } else if (Number.isFinite(serverNow) && serverNow > 0) {
+        secs = Math.max(0, Math.floor((Number(parsed.expires_at) - serverNow) / 1000));
+      } else {
+        secs = Math.max(0, Math.floor((Number(parsed.expires_at) - Date.now()) / 1000));
+      }
+    }
+
+    if (parsed && secs > 0) {
+      pendingRescheduleTargetRef.current = {
+        date: parsed.date ? String(parsed.date) : undefined,
+        start: parsed.start ? String(parsed.start) : undefined,
+        undoneLocally: false,
+      };
+      setRescheduleSecondsLeft(secs);
+    } else if (pendingRescheduleTargetRef.current) {
+      const target = pendingRescheduleTargetRef.current;
+      pendingRescheduleTargetRef.current = null;
+      setRescheduleSecondsLeft(0);
+      setShowRescheduleToast(false);
+      if (!target.undoneLocally) {
+        const liveDate = String((liveBooking as any)?.date || '');
+        const liveStart = String((liveBooking as any)?.start_time || '');
+        const dateMatches = !target.date || liveDate === target.date;
+        const startMatches = !target.start || liveStart === target.start;
+        if ((target.date || target.start) && dateMatches && startMatches) {
+          setRescheduleOutcome('accepted');
+        } else {
+          setRescheduleOutcome('declined');
+        }
+      }
+    }
+  }, [liveBooking]);
 
   const handleSendRescheduleRequest = async (payload: {
     date?: string;
@@ -738,11 +798,13 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
       Alert.alert('Unable to Reschedule', 'Missing appointment ID. Please go back and open this booking again.');
       return;
     }
+    const targetDate = payload.date || (liveBooking as any)?.date;
+    const targetStart = payload.start || (liveBooking as any)?.start_time;
     const res = await trendApi.bookings.rescheduleRequest(
       bookingId,
       {
-        date: payload.date || (liveBooking as any)?.date,
-        start: payload.start || (liveBooking as any)?.start_time,
+        date: targetDate,
+        start: targetStart,
       },
       'business'
     );
@@ -750,12 +812,21 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
       Alert.alert('Could Not Send Request', res.error || 'Unable to send reschedule request right now.');
       return;
     }
+    pendingRescheduleTargetRef.current = {
+      date: targetDate ? String(targetDate) : undefined,
+      start: targetStart ? String(targetStart) : undefined,
+      undoneLocally: false,
+    };
+    setRescheduleOutcome(null);
     setShowRescheduleModal(false);
     setRescheduleSecondsLeft(180);
     setShowRescheduleToast(true);
   };
 
   const handleUndoReschedule = async () => {
+    if (pendingRescheduleTargetRef.current) {
+      pendingRescheduleTargetRef.current.undoneLocally = true;
+    }
     setShowRescheduleToast(false);
     setRescheduleSecondsLeft(0);
     const bookingId = String((liveBooking as any)?.id || params.id || '');
@@ -937,7 +1008,6 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
-      <DashboardNotificationBanner />
 
       {/* ── Fixed Page Header (64px, 1:1 Figma) ── */}
       <View style={[styles.headerContainer, { paddingTop: insets.top }]}>
@@ -1099,32 +1169,57 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
             </View>
 
             {!isCompleted && appointmentStatus !== 'cancelled' && !isAwaiting && (
-              <View style={styles.rescheduleActionRow}>
-                <View style={styles.rescheduleTimerPill}>
-                  <Text style={styles.rescheduleTimerText}>
-                    {rescheduleSecondsLeft > 0 ? rescheduleTimerFormatted : '3:00'}
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  style={[
-                    styles.reschedulePillButton,
-                    rescheduleSecondsLeft > 0 && styles.reschedulePillButtonDisabled,
-                  ]}
-                  disabled={rescheduleSecondsLeft > 0}
-                  activeOpacity={0.85}
-                  onPress={() => setShowRescheduleModal(true)}
-                >
-                  <Text
+              <>
+                <View style={styles.rescheduleActionRow}>
+                  <View style={styles.rescheduleTimerPill}>
+                    <Text style={styles.rescheduleTimerText}>
+                      {rescheduleSecondsLeft > 0 ? rescheduleTimerFormatted : '3:00'}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
                     style={[
-                      styles.reschedulePillButtonText,
-                      rescheduleSecondsLeft > 0 && styles.reschedulePillButtonTextDisabled,
+                      styles.reschedulePillButton,
+                      rescheduleSecondsLeft > 0 && styles.reschedulePillButtonDisabled,
                     ]}
-                    numberOfLines={1}
+                    disabled={rescheduleSecondsLeft > 0}
+                    activeOpacity={0.85}
+                    onPress={() => setShowRescheduleModal(true)}
                   >
-                    {rescheduleSecondsLeft > 0 ? 'Request sent' : 'Reschedule Appointment'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
+                    <Text
+                      style={[
+                        styles.reschedulePillButtonText,
+                        rescheduleSecondsLeft > 0 && styles.reschedulePillButtonTextDisabled,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {rescheduleSecondsLeft > 0 ? 'Request sent' : 'Reschedule Appointment'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+                {rescheduleOutcome && (
+                  <View
+                    style={[
+                      styles.rescheduleOutcomePill,
+                      rescheduleOutcome === 'accepted'
+                        ? styles.rescheduleOutcomePillAccepted
+                        : styles.rescheduleOutcomePillDeclined,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.rescheduleOutcomeText,
+                        rescheduleOutcome === 'accepted'
+                          ? styles.rescheduleOutcomeTextAccepted
+                          : styles.rescheduleOutcomeTextDeclined,
+                      ]}
+                    >
+                      {rescheduleOutcome === 'accepted'
+                        ? '✓ Reschedule accepted — appointment updated'
+                        : 'Reschedule request declined by client'}
+                    </Text>
+                  </View>
+                )}
+              </>
             )}
           </View>
 
@@ -2779,5 +2874,34 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     letterSpacing: 0.15,
     color: 'rgba(0, 8, 20, 0.96)',
+  },
+  rescheduleOutcomePill: {
+    marginTop: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rescheduleOutcomePillAccepted: {
+    backgroundColor: '#ECFDF3',
+    borderColor: 'rgba(31, 158, 46, 0.32)',
+  },
+  rescheduleOutcomePillDeclined: {
+    backgroundColor: '#FEF2F2',
+    borderColor: 'rgba(204, 41, 41, 0.3)',
+  },
+  rescheduleOutcomeText: {
+    fontFamily: Platform.OS === 'ios' ? 'Inter' : 'Inter_500Medium',
+    fontWeight: '500',
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  rescheduleOutcomeTextAccepted: {
+    color: '#147A22',
+  },
+  rescheduleOutcomeTextDeclined: {
+    color: 'rgba(204, 41, 41, 0.92)',
   },
 });
