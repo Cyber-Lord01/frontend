@@ -1511,42 +1511,11 @@ export const ProviderAppointmentDetailScreen: React.FC = () => {
             { paddingBottom: bottomInset },
           ]}
         >
-          {countdownSeconds > 0 ? (
-            <View style={styles.waitingForCustomerButton}>
-              <Text style={styles.waitingForCustomerButtonText}>
-                Waiting for customer to start  {countdownFormatted}
-              </Text>
-            </View>
-          ) : (
-            <View style={styles.awaitingActionButtonsRow}>
-              <TouchableOpacity
-                style={styles.cancelButton}
-                activeOpacity={0.8}
-                onPress={handleCancel}
-              >
-                <Text style={styles.cancelButtonText}>Cancel</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.messageButton}
-                activeOpacity={0.88}
-                onPress={() => {
-                  safeRouter.push({
-                    pathname: '/chat' as any,
-                    params: {
-                      id: (params.id as string) || '1',
-                      name: clientName || 'Client',
-                      role: 'Customer',
-                    },
-                  } as any);
-                }}
-                onLongPress={handleBeginAppointment}
-              >
-                <Chatting01Icon size={24} color="#FFFFFF" />
-                <Text style={styles.messageButtonText}>Message Client</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+          <View style={styles.waitingForCustomerButton}>
+            <Text style={styles.waitingForCustomerButtonText}>
+              Waiting for customer to start
+            </Text>
+          </View>
         </View>
       ) : (
         <View
