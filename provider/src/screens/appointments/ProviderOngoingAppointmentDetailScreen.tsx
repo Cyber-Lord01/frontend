@@ -439,25 +439,25 @@ export function ProviderOngoingAppointmentDetailScreen() {
   // Header must always show the service name, not client or staff
   const headerTitle = serviceName;
 
-  const clientStatus =
-    params.clientStatus ||
-    appointment?.clientStatus ||
-    DEFAULT_ONGOING_DETAIL.client.badge;
+  const clientVisits = Math.max(1, Number(liveBooking?.client_visits || 1));
 
   const isReturningClient =
-    clientStatus?.toLowerCase().includes('returning') ||
+    clientVisits > 1 ||
     (params as any).isReturning === 'true' ||
     (appointment?.clientStatus?.toLowerCase().includes('returning') ?? false);
 
-  const clientGender =
+  const clientStatus = isReturningClient ? 'Returning Client' : 'New Client';
+
+  const rawClientGender =
+    liveBooking?.client_gender ||
     params.gender ||
     appointment?.gender ||
-    DEFAULT_ONGOING_DETAIL.client.gender;
+    '';
+  const clientGender = rawClientGender
+    ? rawClientGender.charAt(0).toUpperCase() + rawClientGender.slice(1)
+    : 'Not set';
 
-  const clientMembership =
-    params.membership ||
-    appointment?.membership ||
-    DEFAULT_ONGOING_DETAIL.client.membership;
+  const clientVisitsLabel = `${clientVisits} ${clientVisits === 1 ? 'visit' : 'visits'}`;
 
   const liveFormattedPrice =
     liveBooking?.price !== undefined && liveBooking?.price !== null
@@ -756,15 +756,15 @@ export function ProviderOngoingAppointmentDetailScreen() {
             {/* Vertical Divider: Line 183 (56px) */}
             <View style={styles.verticalDivider} />
 
-            {/* Col 2: Badge (Total points: 58x104px, padding: 8px 10px, gap: 8px) */}
+            {/* Col 2: Status (real Returning / New from client_visits) */}
             <View style={styles.activityColumnCol2}>
               <View style={styles.activityIconCircle}>
                 <CheckmarkBadge02Icon size={20} color="rgba(26, 130, 255, 0.9)" />
               </View>
               <View style={styles.activityTextGroupCol2}>
-                <Text style={styles.activityLabel}>Badge</Text>
+                <Text style={styles.activityLabel}>Status</Text>
                 <Text style={styles.activityValueBadge}>
-                  {(params as any).badgeStatus || (isReturningClient ? 'Subscriber' : 'Non')}
+                  {isReturningClient ? 'Returning' : 'New'}
                 </Text>
               </View>
             </View>
@@ -772,14 +772,14 @@ export function ProviderOngoingAppointmentDetailScreen() {
             {/* Vertical Divider: Line 182 (56px) */}
             <View style={styles.verticalDivider} />
 
-            {/* Col 3: Membership (Total appointments: 97x104px, padding: 8px 10px, gap: 8px) */}
+            {/* Col 3: Visits (real count from backend bookings) */}
             <View style={styles.activityColumnCol3}>
               <View style={styles.activityIconCircle}>
                 <User03Icon size={20} color="#141B34" />
               </View>
               <View style={styles.activityTextGroupCol3}>
-                <Text style={styles.activityLabel}>Membership</Text>
-                <Text style={styles.activityValueMembership}>{clientMembership}</Text>
+                <Text style={styles.activityLabel}>Visits</Text>
+                <Text style={styles.activityValueMembership}>{clientVisitsLabel}</Text>
               </View>
             </View>
           </View>
